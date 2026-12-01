@@ -1,0 +1,10 @@
+{
+  "name": "KedaiRepair POS & Resit",
+  "short_name": "KedaiRepair",
+  "description": "Sistem POS Jualan & Imbas Resit Pintar (Belian Kedai vs Ambilan Peribadi) untuk Kedai Repair Komputer",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary"
+}

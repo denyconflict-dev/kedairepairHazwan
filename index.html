@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>KedaiRepair POS &amp; Pengurus Resit</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Tesseract.js untuk bacaan resit OCR secara percuma di pelayar -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">💻</div>
+        <div>
+          <h1 id="shopTitle">KedaiRepair POS</h1>
+          <p class="subtitle">Jualan • Belian Kedai • Ambilan</p>
+        </div>
+      </div>
+      <button id="btnSettings" class="icon-btn" title="Tetapan &amp; API Key" aria-label="Tetapan">⚙️</button>
+    </header>
+
+    <!-- Main Content Views -->
+    <main class="main-content">
+      <!-- 1. DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <div class="period-bar">
+          <span class="period-label">Ringkasan Kewangan</span>
+          <select id="dashPeriod" class="select-sm">
+            <option value="today">Hari Ini</option>
+            <option value="month" selected>Bulan Ini</option>
+            <option value="all">Semua Masa</option>
+          </select>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-sales">
+            <span class="kpi-label">Jumlah Jualan (Masuk)</span>
+            <strong id="kpiSales" class="kpi-value">RM 0.00</strong>
+            <span id="kpiSalesCount" class="kpi-sub">0 transaksi</span>
+          </div>
+          <div class="kpi-card kpi-shop">
+            <span class="kpi-label">Belian Kedai (Kos)</span>
+            <strong id="kpiShop" class="kpi-value">RM 0.00</strong>
+            <span id="kpiShopCount" class="kpi-sub">0 resit</span>
+          </div>
+          <div class="kpi-card kpi-personal">
+            <span class="kpi-label">Ambilan Peribadi</span>
+            <strong id="kpiPersonal" class="kpi-value">RM 0.00</strong>
+            <span id="kpiPersonalCount" class="kpi-sub">0 resit</span>
+          </div>
+          <div class="kpi-card kpi-profit">
+            <span class="kpi-label">Untung Kedai (Jualan - Belian)</span>
+            <strong id="kpiProfit" class="kpi-value">RM 0.00</strong>
+            <span id="kpiNetAfterDraw" class="kpi-sub">Baki tunai: RM 0.00</span>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <button class="btn btn-primary" data-goto="pos">➕ Rekod Jualan POS</button>
+          <button class="btn btn-accent" data-goto="receipt">📷 Muat Naik Resit</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Transaksi Terkini</h2>
+            <button class="link-btn" data-goto="records">Lihat Semua →</button>
+          </div>
+          <div id="recentList" class="tx-list">
+            <p class="empty-msg">Belum ada transaksi. Mula rekod jualan atau imbas resit!</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. POS JUALAN -->
+      <section id="view-pos" class="view">
+        <div class="card">
+          <h2>Servis &amp; Barang Pantas (Kedai Komputer)</h2>
+          <div id="presetGrid" class="preset-grid"></div>
+        </div>
+
+        <div class="card">
+          <h2>Tambah Item Manual</h2>
+          <div class="form-row">
+            <input type="text" id="customItemName" placeholder="Nama servis / barang (cth: Tukar Bateri Asus)" />
+            <input type="number" id="customItemPrice" placeholder="RM" step="0.01" min="0" class="input-price" />
+            <button id="btnAddCustomItem" class="btn btn-secondary">+</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Bil Semasa</h2>
+            <button id="btnClearCart" class="link-btn danger">Kosongkan</button>
+          </div>
+          <div id="cartItems" class="cart-list">
+            <p class="empty-msg">Tiada item dipilih lagi.</p>
+          </div>
+
+          <div class="pos-checkout">
+            <div class="form-grid">
+              <div>
+                <label for="customerName">Nama Pelanggan (Pilihan)</label>
+                <input type="text" id="customerName" placeholder="cth: En. Ahmad / Walk-in" />
+              </div>
+              <div>
+                <label for="paymentMethod">Kaedah Bayaran</label>
+                <select id="paymentMethod">
+                  <option value="Tunai">Tunai</option>
+                  <option value="DuitNow QR">DuitNow QR</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="Kad">Kad Debit/Kredit</option>
+                </select>
+              </div>
+            </div>
+            <div class="total-bar">
+              <span>JUMLAH BAYARAN</span>
+              <strong id="cartTotal">RM 0.00</strong>
+            </div>
+            <button id="btnCompleteSale" class="btn btn-primary btn-lg full-width">✅ Sahkan &amp; Rekod Jualan</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. IMBAS / MUAT NAIK RESIT (DUIT KELUAR) -->
+      <section id="view-receipt" class="view">
+        <div class="card permission-card">
+          <h2>📷 Muat Naik / Ambil Gambar Resit</h2>
+          <p class="hint">
+            Tak perlu simpan kertas resit! Gambar resit disimpan terus dalam telefon/pelayar dan sistem akan kesan automatik sama ada ia <strong>Belian Kedai</strong> atau <strong>Ambilan Peribadi</strong>.
+          </p>
+
+          <div id="permissionStatus" class="permission-badge">
+            Status Akses Kamera/Galeri: <strong id="permText">Menunggu kebenaran pengguna</strong>
+          </div>
+
+          <div class="upload-actions">
+            <button id="btnRequestCamera" class="btn btn-primary">📸 Buka Kamera (Minta Permission)</button>
+            <label for="fileReceiptInput" class="btn btn-secondary file-btn">
+              🖼️ Pilih Dari Galeri / Fail
+            </label>
+            <input type="file" id="fileReceiptInput" accept="image/*" hidden />
+          </div>
+
+          <!-- Live Camera Preview -->
+          <div id="cameraBox" class="camera-box hidden">
+            <video id="cameraVideo" autoplay playsinline></video>
+            <div class="camera-controls">
+              <button id="btnCapturePhoto" class="btn btn-accent">⚪ Tangkap Gambar Resit</button>
+              <button id="btnCloseCamera" class="btn btn-secondary">Tutup Kamera</button>
+            </div>
+          </div>
+          <canvas id="captureCanvas" hidden></canvas>
+        </div>
+
+        <!-- Preview & Auto-Detection Result -->
+        <div id="receiptAnalyzerCard" class="card hidden">
+          <div class="card-header">
+            <h2>Analisis Resit Automatik</h2>
+            <span id="scanBadge" class="badge">Mengimbas...</span>
+          </div>
+
+          <div class="receipt-preview-wrap">
+            <img id="receiptPreviewImg" alt="Pratonton Resit" />
+          </div>
+
+          <div id="aiReasonBox" class="ai-reason hidden"></div>
+
+          <form id="receiptForm" class="receipt-form">
+            <label>Jenis Duit Keluar (Pengkelasan Pintar)</label>
+            <div class="category-toggle">
+              <button type="button" class="cat-btn active" data-cat="belian_kedai">
+                🏪 Belian Kedai
+                <small>Stok, alat ganti, bil kedai</small>
+              </button>
+              <button type="button" class="cat-btn" data-cat="ambilan_peribadi">
+                👤 Ambilan Peribadi
+                <small>Kegunaan sendiri / keluarga</small>
+              </button>
+            </div>
+            <input type="hidden" id="recCategory" value="belian_kedai" />
+
+            <div id="subCategoryWrap" style="margin-bottom: 10px;">
+              <label for="recSubCategory">Sub-Kategori Kedai (Padanan Niagawan)</label>
+              <select id="recSubCategory">
+                <option value="stok_parts">🔩 Stok &amp; Alat Ganti (Belian / Kos Jualan)</option>
+                <option value="pos_sub_repair">🚚 Pos / Kurier Sub-Repair Motherboard (Kos Jualan / Pos &amp; Kurier)</option>
+                <option value="upah_sub_repair">🔧 Upah Sub-Repair Supplier (Kos Sub-Kontrak)</option>
+                <option value="operasi_kedai">⚡ Bil Utiliti, Sewa &amp; Operasi Kedai (Perbelanjaan)</option>
+              </select>
+            </div>
+
+            <div class="form-grid">
+              <div>
+                <label for="recMerchant">Nama Kedai / Pembekal</label>
+                <input type="text" id="recMerchant" required placeholder="cth: Lowyat / Shopee / 99 Speedmart" />
+              </div>
+              <div>
+                <label for="recAmount">Jumlah (RM)</label>
+                <input type="number" id="recAmount" step="0.01" min="0.01" required placeholder="0.00" />
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div>
+                <label for="recDate">Tarikh Resit</label>
+                <input type="date" id="recDate" required />
+              </div>
+              <div>
+                <label for="recPayment">Sumber Duit</label>
+                <select id="recPayment">
+                  <option value="Tunai Kedai">Tunai Kedai (Laci)</option>
+                  <option value="Akaun Bank Syarikat">Akaun Bank Syarikat</option>
+                  <option value="Duit Sendiri (Claim)">Duit Sendiri (Nak Claim)</option>
+                </select>
+              </div>
+            </div>
+
+            <label for="recNotes">Butiran / Item dalam Resit</label>
+            <textarea id="recNotes" rows="2" placeholder="cth: SSD Kingston 500GB x2, Thermal Paste"></textarea>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-lg full-width">💾 Simpan Rekod &amp; Gambar Resit</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 4. REKOD & EKSPORT (UNTUK NIAGAWAN) -->
+      <section id="view-records" class="view">
+        <div class="card">
+          <div class="card-header">
+            <h2>Semua Rekod &amp; Arkib Resit</h2>
+            <button id="btnExportCSV" class="btn btn-secondary btn-sm">📥 Eksport CSV (Niagawan)</button>
+          </div>
+          <div class="filter-bar">
+            <select id="filterType">
+              <option value="all">Semua Transaksi</option>
+              <option value="jualan">Jualan POS Sahaja</option>
+              <option value="belian_kedai">Belian Kedai Sahaja</option>
+              <option value="ambilan_peribadi">Ambilan Peribadi Sahaja</option>
+            </select>
+            <input type="search" id="searchRecords" placeholder="Cari kedai, pelanggan, item..." />
+          </div>
+          <div id="allRecordsList" class="tx-list">
+            <p class="empty-msg">Tiada rekod ditemui.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation (Mobile-first) -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-goto="dashboard">
+        <span>📊</span>
+        <small>Ringkasan</small>
+      </button>
+      <button class="nav-btn" data-goto="pos">
+        <span>🧾</span>
+        <small>POS Jualan</small>
+      </button>
+      <button class="nav-btn" data-goto="receipt">
+        <span>📷</span>
+        <small>Imbas Resit</small>
+      </button>
+      <button class="nav-btn" data-goto="records">
+        <span>📁</span>
+        <small>Rekod</small>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal: Lihat Gambar Resit -->
+  <div id="receiptModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="card-header">
+        <h3 id="modalTitle">Salinan Resit Digital</h3>
+        <button id="btnCloseModal" class="icon-btn">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Tetapan -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="card-header">
+        <h3>⚙️ Tetapan Sistem</h3>
+        <button id="btnCloseSettings" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <label for="settingShopName">Nama Kedai</label>
+        <input type="text" id="settingShopName" placeholder="KedaiRepair POS" />
+
+        <label for="settingGeminiKey" style="margin-top: 12px; display: block;">
+          Gemini API Key (Pilihan — Untuk Imbasan AI Super Tepat)
+        </label>
+        <input type="password" id="settingGeminiKey" placeholder="AIza..." />
+        <p class="hint" style="margin-top: 6px;">
+          Jika dibiarkan kosong, sistem tetap berfungsi menggunakan OCR tempatan (Tesseract) + pengesan kata kunci pintar. Jika anda masukkan Gemini API Key percuma dari Google AI Studio, resit tulisan tangan atau resit pudar pun boleh dibaca dan dikelaskan dengan sangat tepat.
+        </p>
+
+        <button id="btnSaveSettings" class="btn btn-primary full-width" style="margin-top: 12px;">Simpan Tetapan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="db.js"></script>
+  <script src="classifier.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
