@@ -33,8 +33,9 @@ const PERSONAL_KEYWORDS = [
 
 const POSTAGE_KEYWORDS = [
   "poslaju", "pos laju", "j&t", "jnt", "ninjavan", "ninja van", "dhl", "flash express",
-  "spx", "shopee express", "lalamove", "grabexpress", "postage", "kurier", "courier",
-  "shipping", "waybill", "tracking", "parcel", "bungkusan", "penghantaran"
+  "spx", "shopee express", "lalamove", "grabexpress", "gdex", "gd express", "gdexpress",
+  "city-link", "citylink", "skynet", "abx", "nationwide", "best express",
+  "postage", "kurier", "courier", "shipping", "waybill", "tracking", "parcel", "bungkusan", "penghantaran"
 ];
 
 const SUB_REPAIR_KEYWORDS = [
@@ -89,7 +90,12 @@ function extractFieldsFromOCRText(text) {
     .map((l) => l.trim())
     .filter(Boolean);
 
-  const merchant = lines[0] ? lines[0].slice(0, 45) : "";
+  const lowerAll = (text || "").toLowerCase();
+  let merchant = lines[0] ? lines[0].slice(0, 45) : "";
+  if (lowerAll.includes("gdex") || lowerAll.includes("gd express")) merchant = "GDEX Express";
+  else if (lowerAll.includes("poslaju") || lowerAll.includes("pos laju")) merchant = "PosLaju";
+  else if (lowerAll.includes("j&t")) merchant = "J&T Express";
+  else if (lowerAll.includes("ninjavan") || lowerAll.includes("ninja van")) merchant = "NinjaVan";
 
   // Cari tarikh dalam format DD/MM/YYYY, YYYY-MM-DD, DD-MM-YYYY
   let date = new Date().toISOString().slice(0, 10);
@@ -106,18 +112,21 @@ function extractFieldsFromOCRText(text) {
     }
   }
 
-  // Cari jumlah keseluruhan (tahan ralat OCR seperti ruang sebelum titik, koma ribuan, atau tiada sen)
+  // Cari jumlah keseluruhan (tahan ralat OCR resit GDEX/kurier: RM/RN, 12.0o, koma ribuan, atau baris bawah)
   const normalized = text
-    .replace(/(\d)\s*[.,]\s*(\d{2})\b/g, "$1.$2")
+    .replace(/\bR[MN]\b/gi, "RM")
+    .replace(/(\d)\s*[.,]\s*([0-9oO]{2})\b/g, (_, a, b) => `${a}.${b.replace(/[oO]/g, "0")}`)
     .replace(/(\d),(\d{3}\b)/g, "$1$2");
 
   let amount = "";
-  const keywordRegex = /\b(total|jumlah|nett|net|grand|amount|bayar|paid|rm|myr)\b/i;
+  const keywordRegex = /\b(total charges|total amount|nett total|grand total|total|jumlah|nett|net|grand|amount|charges|bayar|paid|cash|rm|myr)\b/i;
+  const ignoreLineRegex = /\b(weight|berat|kg|gram|postcode|poskod|tracking|awb|waybill|cn\s*no|qty|pcs)\b/i;
   const totalCandidates = [];
 
   const normLines = normalized.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   for (let i = 0; i < normLines.length; i++) {
     const line = normLines[i];
+    if (ignoreLineRegex.test(line) && !keywordRegex.test(line)) continue;
     if (keywordRegex.test(line)) {
       const nums = line.match(/\d{1,5}(?:\.\d{1,2})?/g);
       if (nums) {
@@ -125,7 +134,7 @@ function extractFieldsFromOCRText(text) {
           const val = parseFloat(n);
           if (val > 0 && val < 50000) totalCandidates.push(val);
         });
-      } else if (normLines[i + 1]) {
+      } else if (normLines[i + 1] && !ignoreLineRegex.test(normLines[i + 1])) {
         const nextNums = normLines[i + 1].match(/\d{1,5}\.\d{2}/g);
         if (nextNums) {
           nextNums.forEach((n) => {
@@ -144,7 +153,8 @@ function extractFieldsFromOCRText(text) {
   } else if (totalCandidates.length > 0) {
     amount = Math.max(...totalCandidates).toFixed(2);
   } else {
-    const allNums = normalized.match(/\b\d{1,5}\.\d{2}\b/g);
+    const fallbackLines = normLines.filter((l) => !ignoreLineRegex.test(l)).join(" ");
+    const allNums = fallbackLines.match(/\b\d{1,5}\.\d{2}\b/g);
     if (allNums && allNums.length > 0) {
       const parsed = allNums.map(Number).filter((n) => n > 0 && n < 50000);
       if (parsed.length > 0) {
@@ -181,7 +191,7 @@ Analisis gambar resit ini dan pulangkan JSON SAHAJA (tanpa markdown) dengan meda
   "reason": "Sebab ringkas dalam Bahasa Melayu kenapa ia dikelaskan begitu"
 }
 Panduan pengkelasan:
-- "belian_kedai" + "pos_sub_repair": resit kurier/postage (J&T, PosLaju, NinjaVan, DHL, Lalamove, Flash) seperti hantar motherboard/laptop ke supplier.
+- "belian_kedai" + "pos_sub_repair": resit kurier/postage (GDEX, J&T, PosLaju, NinjaVan, DHL, Lalamove, Flash) seperti hantar motherboard/laptop ke supplier.
 - "belian_kedai" + "upah_sub_repair": invois/resit upah sub-repair motherboard/IC dari supplier.
 - "belian_kedai" + "stok_parts": alat ganti komputer (SSD, RAM, skrin, bateri, charger, thermal paste) & peralatan repair.
 - "belian_kedai" + "operasi_kedai": bil utiliti, internet, sewa kedai, alat tulis.
@@ -251,4 +261,53 @@ async function analyzeReceiptImage(base64DataUrl, apiKey) {
     category: "belian_kedai",
     reason: "Sila isi atau sahkan butiran resit di bawah."
   };
+}
+
+async function analyzeReceiptPDF(arrayBuffer, apiKey) {
+  if (!window.pdfjsLib) {
+    throw new Error("Pustaka PDF.js belum dimuatkan.");
+  }
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+  const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  let fullText = "";
+  const maxPages = Math.min(pdf.numPages, 3);
+
+  for (let p = 1; p <= maxPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    const pageText = content.items.map((it) => it.str).join(" ");
+    fullText += pageText + "\n";
+  }
+
+  // Render halaman pertama PDF sebagai gambar pratonton
+  const firstPage = await pdf.getPage(1);
+  const viewport = firstPage.getViewport({ scale: 1.8 });
+  const canvas = document.createElement("canvas");
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  await firstPage.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+  const previewDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+
+  if (apiKey && apiKey.trim().length > 10) {
+    try {
+      const aiRes = await analyzeWithGemini(previewDataUrl, apiKey.trim());
+      return { source: "PDF + Gemini AI", previewDataUrl, ...aiRes };
+    } catch (err) {
+      console.warn("Gemini PDF gagal, guna teks PDF:", err);
+    }
+  }
+
+  if (fullText.trim().length > 15) {
+    return {
+      source: "PDF Automatik",
+      previewDataUrl,
+      ...extractFieldsFromOCRText(fullText)
+    };
+  }
+
+  // Jika PDF ialah gambar imbasan tanpa lapisan teks, jalankan OCR pada halaman 1
+  const ocrRes = await analyzeReceiptImage(previewDataUrl, "");
+  return { ...ocrRes, source: "PDF (OCR)", previewDataUrl };
 }
