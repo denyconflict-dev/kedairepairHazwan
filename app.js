@@ -132,8 +132,8 @@ function renderTxRow(tx) {
   return `
     <div class="tx-item" data-id="${tx.id}">
       <div class="tx-left">
-        <div class="tx-title">${escapeHtml(title)}</div>
-        <div class="tx-meta">${tx.date} • ${escapeHtml(tx.notes || tx.paymentMethod || "")}</div>
+        <div class="tx-title">${escapeHtml(title)}${tx.invoiceNo ? ` <small style="color:var(--muted);font-weight:400;">#${escapeHtml(tx.invoiceNo)}</small>` : ""}</div>
+        <div class="tx-meta">${tx.date}${tx.notes ? ` • ${escapeHtml(tx.notes)}` : tx.paymentMethod ? ` • ${escapeHtml(tx.paymentMethod)}` : ""}</div>
         <div>
           <span class="tag tag-${tx.type}">${getTypeLabel(tx.type)}</span>
           ${subLabel}
@@ -242,47 +242,8 @@ function updatePermissionLabel(state) {
   else el.textContent = "Menunggu kebenaran pengguna";
 }
 
-async function startCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    showToast("Kamera langsung tidak disokong pelayar ini. Guna 'Pilih Dari Galeri'.");
-    return;
-  }
-  try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { ideal: "environment" },
-        width: { ideal: 1920 },
-        height: { ideal: 1080 }
-      },
-      audio: false
-    });
-    updatePermissionLabel("granted");
-    const video = $("cameraVideo");
-    video.srcObject = cameraStream;
-    $("cameraBox").classList.remove("hidden");
-  } catch (err) {
-    updatePermissionLabel("denied");
-    showToast("Akses kamera ditolak atau tiada kamera. Anda boleh pilih gambar dari galeri.");
-  }
-}
-
 function stopCamera() {
-  if (cameraStream) {
-    cameraStream.getTracks().forEach((t) => t.stop());
-    cameraStream = null;
-  }
-  $("cameraBox").classList.add("hidden");
-}
-
-function captureFromCamera() {
-  const video = $("cameraVideo");
-  const canvas = $("captureCanvas");
-  canvas.width = video.videoWidth || 1080;
-  canvas.height = video.videoHeight || 1440;
-  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-  const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-  stopCamera();
-  handleReceiptImageSelected(dataUrl);
+  // Menggunakan kamera asal telefon (capture="environment"), tiada aliran video web untuk ditutup.
 }
 
 async function handleReceiptImageSelected(rawDataUrl) {
@@ -338,6 +299,7 @@ async function handleReceiptPDFSelected(file) {
 function applyScanResult(res) {
   $("scanBadge").textContent = `Siap (${res.source})`;
   $("recMerchant").value = res.merchant || "";
+  $("recInvoiceNo").value = res.invoiceNo || "";
   $("recAmount").value = res.amount || "";
   $("recDate").value = res.date || todayStr();
   $("recNotes").value = res.notes || "";
@@ -382,7 +344,7 @@ function renderRecords() {
   const filtered = transactions.filter((tx) => {
     if (typeFilter !== "all" && tx.type !== typeFilter) return false;
     if (query) {
-      const hay = `${tx.merchant || ""} ${tx.customer || ""} ${tx.notes || ""} ${tx.date}`.toLowerCase();
+      const hay = `${tx.merchant || ""} ${tx.invoiceNo || ""} ${tx.customer || ""} ${tx.notes || ""} ${tx.date}`.toLowerCase();
       if (!hay.includes(query)) return false;
     }
     return true;
@@ -400,6 +362,7 @@ window.viewReceipt = function (id) {
   $("modalBody").innerHTML = `
     ${tx.imageData ? `<img src="${tx.imageData}" alt="Gambar Resit" />` : ""}
     <p><strong>Kategori:</strong> ${getTypeLabel(tx.type)}</p>
+    <p><strong>No. Invois / Resit:</strong> ${escapeHtml(tx.invoiceNo || "-")}</p>
     <p><strong>Tarikh:</strong> ${tx.date}</p>
     <p><strong>Sumber Duit:</strong> ${escapeHtml(tx.paymentMethod || "-")}</p>
     <p><strong>Nota:</strong> ${escapeHtml(tx.notes || "-")}</p>
@@ -420,12 +383,13 @@ function exportCSV() {
     showToast("Tiada data untuk dieksport.");
     return;
   }
-  const headers = ["Tarikh", "Jenis", "Kategori Niagawan", "Nama/Pembekal", "Jumlah (RM)", "Kaedah Bayaran", "Butiran", "Ada Resit Digital"];
+  const headers = ["Tarikh", "Jenis", "Kategori Niagawan", "Nama/Supplier", "No. Invois/Resit", "Jumlah (RM)", "Kaedah Bayaran", "Nota", "Ada Resit Digital"];
   const rows = transactions.map((t) => [
     t.date,
     getTypeLabel(t.type),
     `"${getNiagawanCategory(t)}"`,
     `"${String(t.type === "jualan" ? t.customer || "Walk-in" : t.merchant || "").replace(/"/g, '""')}"`,
+    `"${String(t.invoiceNo || "").replace(/"/g, '""')}"`,
     Number(t.amount || 0).toFixed(2),
     `"${String(t.paymentMethod || "").replace(/"/g, '""')}"`,
     `"${String(t.notes || "").replace(/"/g, '""')}"`,
@@ -510,12 +474,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     switchView("dashboard");
   });
 
-  // Receipt / Camera events
-  $("btnRequestCamera").addEventListener("click", startCamera);
-  $("btnCloseCamera").addEventListener("click", stopCamera);
-  $("btnCapturePhoto").addEventListener("click", captureFromCamera);
+  // Receipt / Camera events (Guna kamera asal telefon untuk gambar tajam)
+  $("btnRequestCamera").addEventListener("click", () => $("cameraReceiptInput").click());
   $("btnPickFile").addEventListener("click", () => $("fileReceiptInput").click());
   $("btnManualNoReceipt").addEventListener("click", openManualNoReceipt);
+
+  $("cameraReceiptInput").addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    updatePermissionLabel("granted");
+    const reader = new FileReader();
+    reader.onload = () => handleReceiptImageSelected(reader.result);
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
 
   document.querySelectorAll(".quick-manual").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -558,6 +530,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       subCategory: cat === "belian_kedai" ? $("recSubCategory").value : null,
       date: $("recDate").value || todayStr(),
       merchant: $("recMerchant").value.trim(),
+      invoiceNo: $("recInvoiceNo").value.trim(),
       amount,
       paymentMethod: $("recPayment").value,
       notes: $("recNotes").value.trim(),
