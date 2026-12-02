@@ -286,6 +286,8 @@ async function handleReceiptImageSelected(rawDataUrl) {
   currentReceiptImage = compressed;
 
   $("receiptPreviewImg").src = compressed;
+  $("receiptPreviewWrap").classList.remove("hidden");
+  $("manualQuickFill").classList.add("hidden");
   $("receiptAnalyzerCard").classList.remove("hidden");
   $("scanBadge").textContent = "Mengimbas resit...";
   $("aiReasonBox").classList.add("hidden");
@@ -294,21 +296,66 @@ async function handleReceiptImageSelected(rawDataUrl) {
   const apiKey = localStorage.getItem("kr_gemini_key") || "";
   try {
     const res = await analyzeReceiptImage(compressed, apiKey);
-    $("scanBadge").textContent = `Siap (${res.source})`;
-    $("recMerchant").value = res.merchant || "";
-    $("recAmount").value = res.amount || "";
-    $("recDate").value = res.date || todayStr();
-    $("recNotes").value = res.notes || "";
-    setReceiptCategory(res.category, res.subCategory);
-
-    if (res.reason) {
-      $("aiReasonBox").textContent = `🤖 Pengesanan Pintar: ${res.reason}`;
-      $("aiReasonBox").classList.remove("hidden");
-    }
+    applyScanResult(res);
   } catch (err) {
     $("scanBadge").textContent = "Isian Manual";
     showToast("Tidak dapat membaca teks resit secara automatik. Sila isi butiran.");
   }
+}
+
+async function handleReceiptPDFSelected(file) {
+  $("receiptAnalyzerCard").classList.remove("hidden");
+  $("manualQuickFill").classList.add("hidden");
+  $("receiptPreviewWrap").classList.add("hidden");
+  $("scanBadge").textContent = "Membaca PDF...";
+  $("aiReasonBox").classList.add("hidden");
+  $("recDate").value = todayStr();
+
+  const apiKey = localStorage.getItem("kr_gemini_key") || "";
+  try {
+    const buffer = await file.arrayBuffer();
+    const res = await analyzeReceiptPDF(buffer, apiKey);
+    if (res.previewDataUrl) {
+      currentReceiptImage = await compressImage(res.previewDataUrl);
+      $("receiptPreviewImg").src = currentReceiptImage;
+      $("receiptPreviewWrap").classList.remove("hidden");
+    } else {
+      currentReceiptImage = null;
+    }
+    applyScanResult(res);
+  } catch (err) {
+    console.error(err);
+    currentReceiptImage = null;
+    $("scanBadge").textContent = "Isian Manual";
+    showToast("Gagal membaca fail PDF. Sila isi butiran secara manual.");
+  }
+}
+
+function applyScanResult(res) {
+  $("scanBadge").textContent = `Siap (${res.source})`;
+  $("recMerchant").value = res.merchant || "";
+  $("recAmount").value = res.amount || "";
+  $("recDate").value = res.date || todayStr();
+  $("recNotes").value = res.notes || "";
+  setReceiptCategory(res.category, res.subCategory);
+
+  if (res.reason) {
+    $("aiReasonBox").textContent = `🤖 Pengesanan Pintar: ${res.reason}`;
+    $("aiReasonBox").classList.remove("hidden");
+  }
+}
+
+function openManualNoReceipt() {
+  stopCamera();
+  currentReceiptImage = null;
+  $("receiptForm").reset();
+  $("recDate").value = todayStr();
+  $("receiptPreviewWrap").classList.add("hidden");
+  $("manualQuickFill").classList.remove("hidden");
+  $("aiReasonBox").classList.add("hidden");
+  $("scanBadge").textContent = "Tanpa Resit (Manual)";
+  $("receiptAnalyzerCard").classList.remove("hidden");
+  setReceiptCategory("ambilan_peribadi");
 }
 
 function setReceiptCategory(cat, subCat) {
@@ -463,14 +510,29 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnRequestCamera").addEventListener("click", startCamera);
   $("btnCloseCamera").addEventListener("click", stopCamera);
   $("btnCapturePhoto").addEventListener("click", captureFromCamera);
+  $("btnPickFile").addEventListener("click", () => $("fileReceiptInput").click());
+  $("btnManualNoReceipt").addEventListener("click", openManualNoReceipt);
+
+  document.querySelectorAll(".quick-manual").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setReceiptCategory(btn.dataset.cat, btn.dataset.sub);
+      $("recMerchant").value = btn.dataset.merchant || "";
+      $("recNotes").value = btn.dataset.notes || "";
+      $("recAmount").focus();
+    });
+  });
 
   $("fileReceiptInput").addEventListener("change", (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     updatePermissionLabel("granted");
-    const reader = new FileReader();
-    reader.onload = () => handleReceiptImageSelected(reader.result);
-    reader.readAsDataURL(file);
+    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+      handleReceiptPDFSelected(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = () => handleReceiptImageSelected(reader.result);
+      reader.readAsDataURL(file);
+    }
     e.target.value = "";
   });
 
