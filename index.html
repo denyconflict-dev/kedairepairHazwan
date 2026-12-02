@@ -144,25 +144,16 @@
           </div>
 
           <div class="upload-actions">
-            <button type="button" id="btnRequestCamera" class="btn btn-primary">📸 Buka Kamera</button>
+            <button type="button" id="btnRequestCamera" class="btn btn-primary">📸 Tangkap Gambar Resit</button>
             <button type="button" id="btnPickFile" class="btn btn-secondary">
               🖼️ Pilih Gambar / PDF
             </button>
+            <input type="file" id="cameraReceiptInput" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;" />
             <input type="file" id="fileReceiptInput" accept="image/*,application/pdf,.pdf" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;" />
           </div>
           <button type="button" id="btnManualNoReceipt" class="btn btn-accent full-width" style="margin-top: 10px;">
             ✍️ Isi Manual (Tanpa Resit — cth: Makan Tepi Jalan)
           </button>
-
-          <!-- Live Camera Preview -->
-          <div id="cameraBox" class="camera-box hidden">
-            <video id="cameraVideo" autoplay playsinline></video>
-            <div class="camera-controls">
-              <button id="btnCapturePhoto" class="btn btn-accent">⚪ Tangkap Gambar Resit</button>
-              <button id="btnCloseCamera" class="btn btn-secondary">Tutup Kamera</button>
-            </div>
-          </div>
-          <canvas id="captureCanvas" hidden></canvas>
         </div>
 
         <!-- Preview & Auto-Detection Result -->
@@ -214,20 +205,27 @@
 
             <div class="form-grid">
               <div>
-                <label for="recMerchant">Nama Kedai / Pembekal</label>
-                <input type="text" id="recMerchant" required placeholder="cth: Lowyat / Shopee / 99 Speedmart" />
+                <label for="recMerchant">Nama Supplier / Kedai</label>
+                <input type="text" id="recMerchant" required placeholder="cth: S Laptop Specialist / GDEX" />
               </div>
               <div>
-                <label for="recAmount">Jumlah (RM)</label>
+                <label for="recAmount">Harga Total (RM)</label>
                 <input type="number" id="recAmount" step="0.01" min="0.01" required placeholder="0.00" />
               </div>
             </div>
 
             <div class="form-grid">
               <div>
+                <label for="recInvoiceNo">Nombor Invois / Resit (Pilihan)</label>
+                <input type="text" id="recInvoiceNo" placeholder="cth: INV-1024 / CN12345" />
+              </div>
+              <div>
                 <label for="recDate">Tarikh Resit</label>
                 <input type="date" id="recDate" required />
               </div>
+            </div>
+
+            <div class="form-grid">
               <div>
                 <label for="recPayment">Sumber Duit</label>
                 <select id="recPayment">
@@ -236,10 +234,11 @@
                   <option value="Duit Sendiri (Claim)">Duit Sendiri (Nak Claim)</option>
                 </select>
               </div>
+              <div>
+                <label for="recNotes">Nota Ringkas (Pilihan)</label>
+                <input type="text" id="recNotes" placeholder="cth: Bateri Asus / Postage" />
+              </div>
             </div>
-
-            <label for="recNotes">Butiran / Item dalam Resit</label>
-            <textarea id="recNotes" rows="2" placeholder="cth: SSD Kingston 500GB x2, Thermal Paste"></textarea>
 
             <div class="form-actions">
               <button type="submit" class="btn btn-primary btn-lg full-width">💾 Simpan Rekod &amp; Gambar Resit</button>
