@@ -4,11 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KedaiRepair" />
   <title>KedaiRepair POS &amp; Pengurus Resit</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="styles.css" />
-  <!-- Tesseract.js untuk bacaan resit OCR secara percuma di pelayar -->
+  <!-- Tesseract.js untuk bacaan resit OCR gambar secara percuma di pelayar -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <!-- PDF.js untuk bacaan resit format PDF secara automatik -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -139,12 +144,15 @@
           </div>
 
           <div class="upload-actions">
-            <button id="btnRequestCamera" class="btn btn-primary">📸 Buka Kamera (Minta Permission)</button>
-            <label for="fileReceiptInput" class="btn btn-secondary file-btn">
-              🖼️ Pilih Dari Galeri / Fail
-            </label>
-            <input type="file" id="fileReceiptInput" accept="image/*" hidden />
+            <button type="button" id="btnRequestCamera" class="btn btn-primary">📸 Buka Kamera</button>
+            <button type="button" id="btnPickFile" class="btn btn-secondary">
+              🖼️ Pilih Gambar / PDF
+            </button>
+            <input type="file" id="fileReceiptInput" accept="image/*,application/pdf,.pdf" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;" />
           </div>
+          <button type="button" id="btnManualNoReceipt" class="btn btn-accent full-width" style="margin-top: 10px;">
+            ✍️ Isi Manual (Tanpa Resit — cth: Makan Tepi Jalan)
+          </button>
 
           <!-- Live Camera Preview -->
           <div id="cameraBox" class="camera-box hidden">
@@ -164,8 +172,18 @@
             <span id="scanBadge" class="badge">Mengimbas...</span>
           </div>
 
-          <div class="receipt-preview-wrap">
+          <div id="receiptPreviewWrap" class="receipt-preview-wrap">
             <img id="receiptPreviewImg" alt="Pratonton Resit" />
+          </div>
+
+          <div id="manualQuickFill" class="hidden" style="margin-bottom: 12px;">
+            <label>Isian Pantas Tanpa Resit (Pilihan)</label>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="ambilan_peribadi" data-merchant="Gerai Tepi Jalan" data-notes="Makan / Minum">🍜 Makan Tepi Jalan</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="ambilan_peribadi" data-merchant="Stesen Minyak" data-notes="Petrol / Tol Peribadi">⛽ Petrol Peribadi</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="belian_kedai" data-sub="stok_parts" data-merchant="Belian Tunai" data-notes="Alat ganti / barang kedai">🔩 Barang Kedai</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="belian_kedai" data-sub="pos_sub_repair" data-merchant="Kurier / Runner" data-notes="Kos pos sub-repair motherboard">🚚 Postage Tunai</button>
+            </div>
           </div>
 
           <div id="aiReasonBox" class="ai-reason hidden"></div>
