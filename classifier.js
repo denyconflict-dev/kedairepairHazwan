@@ -88,10 +88,11 @@ function extractFieldsFromOCRText(text) {
   const lines = (text || "")
     .split(/\r?\n/)
     .map((l) => l.trim())
-    .filter(Boolean);
+    // Abaikan baris sampah simbol seperti "= | Pa | |" yang tiada perkataan jelas
+    .filter((l) => (l.match(/[a-zA-Z0-9]/g) || []).length >= 3);
 
   const lowerAll = (text || "").toLowerCase();
-  let merchant = lines[0] ? lines[0].slice(0, 45) : "";
+  let merchant = lines.find((l) => (l.match(/[a-zA-Z]{3,}/g) || []).length >= 1)?.slice(0, 45) || "";
   if (lowerAll.includes("gdex") || lowerAll.includes("gd express")) merchant = "GDEX Express";
   else if (lowerAll.includes("poslaju") || lowerAll.includes("pos laju")) merchant = "PosLaju";
   else if (lowerAll.includes("j&t")) merchant = "J&T Express";
@@ -237,6 +238,35 @@ Panduan pengkelasan:
   };
 }
 
+function preprocessImageForOCR(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const scale = img.width < 1200 ? 1200 / img.width : 1;
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = imgData.data;
+      // Tukar ke grayscale & tingkatkan kontras supaya tulisan resit terma lebih tajam
+      const contrast = 1.45;
+      const intercept = 128 * (1 - contrast);
+      for (let i = 0; i < d.length; i += 4) {
+        const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const boosted = Math.min(255, Math.max(0, gray * contrast + intercept));
+        d[i] = d[i + 1] = d[i + 2] = boosted;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      resolve(canvas.toDataURL("image/jpeg", 0.9));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 async function analyzeReceiptImage(base64DataUrl, apiKey) {
   if (apiKey && apiKey.trim().length > 10) {
     try {
@@ -247,7 +277,8 @@ async function analyzeReceiptImage(base64DataUrl, apiKey) {
   }
 
   if (window.Tesseract) {
-    const result = await window.Tesseract.recognize(base64DataUrl, "eng");
+    const ocrReadyImg = await preprocessImageForOCR(base64DataUrl);
+    const result = await window.Tesseract.recognize(ocrReadyImg, "eng");
     const text = result?.data?.text || "";
     return { source: "OCR Tempatan", ...extractFieldsFromOCRText(text) };
   }
