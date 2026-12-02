@@ -92,11 +92,23 @@ function extractFieldsFromOCRText(text) {
     .filter((l) => (l.match(/[a-zA-Z0-9]/g) || []).length >= 3);
 
   const lowerAll = (text || "").toLowerCase();
-  let merchant = lines.find((l) => (l.match(/[a-zA-Z]{3,}/g) || []).length >= 1)?.slice(0, 45) || "";
+  let merchant = lines.find((l) => (l.match(/[a-zA-Z]{3,}/g) || []).length >= 1) || "";
+  merchant = merchant
+    .replace(/^[^a-zA-Z0-9]+/, "")
+    .replace(/\s*\([0-9A-Za-z-]{5,}.*$/, "")
+    .trim()
+    .slice(0, 45);
   if (lowerAll.includes("gdex") || lowerAll.includes("gd express")) merchant = "GDEX Express";
   else if (lowerAll.includes("poslaju") || lowerAll.includes("pos laju")) merchant = "PosLaju";
   else if (lowerAll.includes("j&t")) merchant = "J&T Express";
   else if (lowerAll.includes("ninjavan") || lowerAll.includes("ninja van")) merchant = "NinjaVan";
+
+  // Cari nombor invois / resit / waybill
+  let invoiceNo = "";
+  const invMatch = text.match(/(?:invoice|inv|receipt|resit|bill|doc|ref|cn|awb|waybill|tracking)\s*(?:no\.?|number|#|:)?\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-\/]{2,22})/i);
+  if (invMatch && /\d/.test(invMatch[1])) {
+    invoiceNo = invMatch[1].trim();
+  }
 
   // Cari tarikh dalam format DD/MM/YYYY, YYYY-MM-DD, DD-MM-YYYY
   let date = new Date().toISOString().slice(0, 10);
@@ -167,9 +179,10 @@ function extractFieldsFromOCRText(text) {
   const classification = classifyTextHeuristically(text);
   return {
     merchant,
+    invoiceNo,
     date,
     amount,
-    notes: lines.slice(0, 5).join(" | ").slice(0, 180),
+    notes: "",
     category: classification.category,
     subCategory: classification.subCategory,
     reason: classification.reason
@@ -183,10 +196,11 @@ async function analyzeWithGemini(base64DataUrl, apiKey) {
   const prompt = `Anda ialah pembantu akaun untuk sebuah kedai repair komputer kecil di Malaysia yang menggunakan Niagawan.
 Analisis gambar resit ini dan pulangkan JSON SAHAJA (tanpa markdown) dengan medan berikut:
 {
-  "merchant": "Nama kedai, syarikat kurier, atau pembekal",
+  "merchant": "Nama kedai, syarikat kurier, atau pembekal (tanpa nombor SSM/alamat)",
+  "invoiceNo": "Nombor invois / resit / waybill (kosong jika tiada)",
   "date": "YYYY-MM-DD (tarikh resit, atau hari ini jika tiada)",
   "amount": 0.00,
-  "notes": "Ringkasan item atau kos penghantaran yang dibeli",
+  "notes": "Ringkasan pendek item (cth: Bateri Laptop / Postage)",
   "category": "belian_kedai" atau "ambilan_peribadi",
   "subCategory": "stok_parts" | "pos_sub_repair" | "upah_sub_repair" | "operasi_kedai",
   "reason": "Sebab ringkas dalam Bahasa Melayu kenapa ia dikelaskan begitu"
@@ -229,6 +243,7 @@ Panduan pengkelasan:
   const cleanAmt = parseFloat(String(parsed.amount ?? "").replace(/[^0-9.]/g, ""));
   return {
     merchant: parsed.merchant || "",
+    invoiceNo: parsed.invoiceNo || "",
     date: parsed.date || new Date().toISOString().slice(0, 10),
     amount: !isNaN(cleanAmt) && cleanAmt > 0 ? cleanAmt.toFixed(2) : "",
     notes: parsed.notes || "",
