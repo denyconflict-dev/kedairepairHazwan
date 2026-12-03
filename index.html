@@ -20,9 +20,9 @@
     <!-- Header -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-icon">💻</div>
+        <div class="brand-icon" id="brandIcon">🏪</div>
         <div>
-          <h1 id="shopTitle">KedaiRepair POS</h1>
+          <h1 id="shopTitle">KiraKedai POS</h1>
           <p class="subtitle">Jualan • Belian Kedai • Ambilan</p>
         </div>
       </div>
@@ -332,7 +332,13 @@
           </form>
           <form id="registerForm" class="hidden">
             <label for="regShopName">Nama Kedai</label>
-            <input type="text" id="regShopName" required placeholder="cth: Hazwan PC Repair" style="margin-bottom:8px;" />
+            <input type="text" id="regShopName" required placeholder="cth: Kedai Takoyaki Ain / Hazwan PC" style="margin-bottom:8px;" />
+            <label for="regBizType">Jenis Perniagaan</label>
+            <select id="regBizType" style="margin-bottom:8px;">
+              <option value="custom" selected>🏪 Perniagaan Lain / Custom Sendiri</option>
+              <option value="takoyaki">🐙 Kedai Takoyaki / F&amp;B</option>
+              <option value="computer">💻 Kedai Repair Komputer</option>
+            </select>
             <label for="regName">Nama Pemilik (Owner)</label>
             <input type="text" id="regName" required placeholder="cth: Hazwan" style="margin-bottom:8px;" />
             <label for="regEmail">Emel</label>
@@ -464,12 +470,16 @@
         <label for="settingShopName">Nama Kedai</label>
         <input type="text" id="settingShopName" placeholder="KedaiRepair POS" />
 
-        <label for="settingBizType" style="margin-top: 12px; display: block;">Templat Menu / Servis POS</label>
-        <select id="settingBizType">
-          <option value="computer">💻 Kedai Repair Komputer</option>
-          <option value="takoyaki">🐙 Kedai Takoyaki / F&amp;B</option>
-          <option value="custom">✏️ Custom Sendiri Sahaja</option>
-        </select>
+        <label for="settingBizType" style="margin-top: 12px; display: block;">Jenis Perniagaan / Templat Menu POS</label>
+        <div class="form-row">
+          <select id="settingBizType" style="flex:1;">
+            <option value="custom">🏪 Custom Sendiri Sahaja</option>
+            <option value="takoyaki">🐙 Kedai Takoyaki / F&amp;B</option>
+            <option value="computer">💻 Kedai Repair Komputer</option>
+          </select>
+          <button type="button" id="btnApplyBizTemplate" class="btn btn-secondary btn-sm">📥 Muat Templat</button>
+        </div>
+        <p class="hint" style="margin-top:4px;">Tekan "Muat Templat" hanya jika ingin ganti senarai menu dengan contoh templat. Item yang anda tambah di bawah disimpan automatik ke akaun kedai anda.</p>
 
         <div style="margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px;">
           <label>Urus Item Pantas POS (Tambah / Padam Sendiri)</label>

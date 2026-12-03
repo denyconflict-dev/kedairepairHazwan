@@ -20,10 +20,11 @@ function ensureDb(req, res, next) {
 
 // --- AUTH ROUTES ---
 app.post("/api/auth/register-shop", ensureDb, async (req, res) => {
-  const { shopName, name, email, password } = req.body || {};
+  const { shopName, name, email, password, businessType } = req.body || {};
   if (!shopName || !name || !email || !password || password.length < 6) {
     return res.status(400).json({ error: "Nama kedai, nama, emel dan kata laluan (min 6 aksara) diperlukan." });
   }
+  const cleanBizType = ["computer", "takoyaki", "custom"].includes(businessType) ? businessType : "custom";
 
   const client = await pool.connect();
   try {
@@ -36,8 +37,8 @@ app.post("/api/auth/register-shop", ensureDb, async (req, res) => {
     }
 
     const shopRes = await client.query(
-      "INSERT INTO shops (name) VALUES ($1) RETURNING id, name",
-      [shopName.trim()]
+      "INSERT INTO shops (name, business_type, menu_items) VALUES ($1, $2, '[]'::jsonb) RETURNING id, name, business_type, menu_items",
+      [shopName.trim(), cleanBizType]
     );
     const shop = shopRes.rows[0];
     const hash = await bcrypt.hash(password, 12);
@@ -63,7 +64,18 @@ app.post("/api/auth/register-shop", ensureDb, async (req, res) => {
 
     await client.query("COMMIT");
     setSessionCookie(res, { userId: user.id, shopId: shop.id, role: user.role, email: user.email, name: user.name });
-    res.status(201).json({ user: { id: user.id, shopId: shop.id, shopName: shop.name, name: user.name, email: user.email, role: user.role } });
+    res.status(201).json({
+      user: {
+        id: user.id,
+        shopId: shop.id,
+        shopName: shop.name,
+        businessType: shop.business_type,
+        menuItems: Array.isArray(shop.menu_items) ? shop.menu_items : [],
+        name: user.name,
+        email: user.email,
+        role: user.role
+      }
+    });
   } catch (err) {
     await client.query("ROLLBACK");
     console.error(err);
@@ -81,7 +93,8 @@ app.post("/api/auth/login", ensureDb, async (req, res) => {
   try {
     const cleanEmail = email.trim().toLowerCase();
     const result = await pool.query(
-      `SELECT u.id, u.shop_id, u.name, u.email, u.password_hash, u.role, s.name AS shop_name
+      `SELECT u.id, u.shop_id, u.name, u.email, u.password_hash, u.role,
+              s.name AS shop_name, s.business_type, s.menu_items
        FROM users u
        JOIN shops s ON s.id = u.shop_id
        WHERE u.email = $1`,
@@ -109,6 +122,8 @@ app.post("/api/auth/login", ensureDb, async (req, res) => {
         id: user.id,
         shopId: user.shop_id,
         shopName: user.shop_name,
+        businessType: user.business_type || "custom",
+        menuItems: Array.isArray(user.menu_items) ? user.menu_items : [],
         name: user.name,
         email: user.email,
         role: user.role
@@ -127,7 +142,8 @@ app.post("/api/auth/logout", (req, res) => {
 
 app.get("/api/auth/me", ensureDb, requireAuth, async (req, res) => {
   const result = await pool.query(
-    `SELECT u.id, u.shop_id, u.name, u.email, u.role, s.name AS shop_name
+    `SELECT u.id, u.shop_id, u.name, u.email, u.role,
+            s.name AS shop_name, s.business_type, s.menu_items
      FROM users u
      JOIN shops s ON s.id = u.shop_id
      WHERE u.id = $1 AND u.shop_id = $2`,
@@ -140,11 +156,102 @@ app.get("/api/auth/me", ensureDb, requireAuth, async (req, res) => {
       id: user.id,
       shopId: user.shop_id,
       shopName: user.shop_name,
+      businessType: user.business_type || "custom",
+      menuItems: Array.isArray(user.menu_items) ? user.menu_items : [],
       name: user.name,
       email: user.email,
       role: user.role
     }
   });
+});
+
+// --- SHOP SETTINGS & MENU ROUTES (DISIMPAN DALAM POSTGRESQL IKUT SHOP_ID) ---
+app.get("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, name, business_type, menu_items FROM shops WHERE id = $1`,
+      [req.session.shopId]
+    );
+    const shop = result.rows[0];
+    if (!shop) return res.status(404).json({ error: "Kedai tidak ditemui." });
+    res.json({
+      shop: {
+        id: shop.id,
+        shopName: shop.name,
+        businessType: shop.business_type || "custom",
+        menuItems: Array.isArray(shop.menu_items) ? shop.menu_items : []
+      }
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mendapatkan tetapan kedai." });
+  }
+});
+
+app.put("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
+  const { shopName, businessType, menuItems } = req.body || {};
+  const cleanBizType = ["computer", "takoyaki", "custom"].includes(businessType) ? businessType : null;
+  const cleanName = typeof shopName === "string" && shopName.trim() ? shopName.trim().slice(0, 120) : null;
+
+  let cleanMenu = null;
+  if (Array.isArray(menuItems)) {
+    cleanMenu = menuItems
+      .map((item) => ({
+        name: String(item?.name || "").trim().slice(0, 120),
+        price: Number(item?.price)
+      }))
+      .filter((item) => item.name && !isNaN(item.price) && item.price > 0);
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `UPDATE shops
+       SET name = COALESCE($1, name),
+           business_type = COALESCE($2, business_type),
+           menu_items = COALESCE($3::jsonb, menu_items)
+       WHERE id = $4
+       RETURNING id, name, business_type, menu_items`,
+      [cleanName, cleanBizType, cleanMenu ? JSON.stringify(cleanMenu) : null, req.session.shopId]
+    );
+    const shop = result.rows[0];
+    if (!shop) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Kedai tidak ditemui." });
+    }
+
+    await writeAuditLog(client, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "UPDATE_SHOP_SETTINGS",
+      entityType: "shops",
+      entityId: shop.id,
+      details: {
+        shopName: shop.name,
+        businessType: shop.business_type,
+        menuCount: Array.isArray(shop.menu_items) ? shop.menu_items.length : 0
+      }
+    });
+
+    await client.query("COMMIT");
+    res.json({
+      shop: {
+        id: shop.id,
+        shopName: shop.name,
+        businessType: shop.business_type || "custom",
+        menuItems: Array.isArray(shop.menu_items) ? shop.menu_items : []
+      }
+    });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Gagal menyimpan tetapan kedai." });
+  } finally {
+    client.release();
+  }
 });
 
 // Owner boleh tambah akaun Staff untuk kedainya sendiri (shop_id dari sesi)

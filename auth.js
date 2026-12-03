@@ -2,10 +2,14 @@ const crypto = require("crypto");
 
 const COOKIE_NAME = "kr_session";
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 hari
-const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
+const SESSION_SECRET =
+  process.env.SESSION_SECRET ||
+  (process.env.DATABASE_URL
+    ? crypto.createHmac("sha256", "kirakedai-session-fallback-v1").update(process.env.DATABASE_URL).digest("hex")
+    : crypto.randomBytes(32).toString("hex"));
 
 if (!process.env.SESSION_SECRET) {
-  console.warn("AMARAN: SESSION_SECRET tidak ditetapkan dalam env; sesi akan reset jika server restart.");
+  console.warn("AMARAN: SESSION_SECRET tidak ditetapkan dalam env; menggunakan kunci sandaran berasaskan DATABASE_URL.");
 }
 
 function signToken(payloadObj) {

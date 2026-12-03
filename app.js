@@ -26,25 +26,68 @@ const BIZ_TEMPLATES = {
 };
 
 function getPresetStorageKey() {
-  return currentUser ? `kr_presets_shop_${currentUser.shopId}` : "kr_presets_local";
+  return currentUser ? `kr_presets_shop_${currentUser.shopId}` : null;
+}
+
+function getBrandIconForBiz(bizType) {
+  if (bizType === "computer") return "💻";
+  if (bizType === "takoyaki") return "🐙";
+  return "🏪";
 }
 
 function getActivePresets() {
-  const customSaved = localStorage.getItem(getPresetStorageKey());
+  if (!currentUser) return [];
+  if (Array.isArray(currentUser.menuItems)) return currentUser.menuItems;
+  const key = getPresetStorageKey();
+  const customSaved = key ? localStorage.getItem(key) : null;
   if (customSaved) {
     try {
       const parsed = JSON.parse(customSaved);
       if (Array.isArray(parsed)) return parsed;
     } catch {}
   }
-  const bizType = localStorage.getItem("kr_biz_type") || "computer";
-  return BIZ_TEMPLATES[bizType] || BIZ_TEMPLATES.computer;
+  return [];
 }
 
-function saveActivePresets(list) {
-  localStorage.setItem(getPresetStorageKey(), JSON.stringify(list));
+async function saveActivePresets(list) {
+  const cleanList = Array.isArray(list) ? list : [];
+  if (currentUser) {
+    currentUser.menuItems = cleanList;
+    const key = getPresetStorageKey();
+    if (key) localStorage.setItem(key, JSON.stringify(cleanList));
+  }
   renderPresets();
   renderSettingsPresetsList();
+
+  if (currentUser) {
+    try {
+      const { shop } = await apiFetch("/api/shop/settings", {
+        method: "PUT",
+        body: JSON.stringify({ menuItems: cleanList })
+      });
+      if (shop && currentUser) {
+        currentUser.menuItems = shop.menuItems;
+        currentUser.shopName = shop.shopName;
+        currentUser.businessType = shop.businessType;
+      }
+    } catch (err) {
+      showToast(`Gagal simpan menu ke pelayan: ${err.message}`);
+    }
+  }
+}
+
+async function migrateLocalPresetsIfNeeded() {
+  if (!currentUser) return;
+  if (Array.isArray(currentUser.menuItems) && currentUser.menuItems.length > 0) return;
+  const key = getPresetStorageKey();
+  const localSaved = key ? localStorage.getItem(key) : null;
+  if (!localSaved) return;
+  try {
+    const parsed = JSON.parse(localSaved);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      await saveActivePresets(parsed);
+    }
+  } catch {}
 }
 
 let transactions = [];
@@ -61,16 +104,30 @@ async function apiFetch(url, options = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `Ralat pelayan (${res.status})`);
+    if (res.status === 401 && !url.startsWith("/api/auth/")) {
+      currentUser = null;
+      transactions = [];
+      updateAuthUI();
+      renderAll();
+      $("authModal").classList.remove("hidden");
+      showToast("Sesi anda telah tamat. Sila log masuk semula.");
+    }
+    const err = new Error(data.error || `Ralat pelayan (${res.status})`);
+    err.status = res.status;
+    throw err;
   }
   return data;
 }
 
 function updateAuthUI() {
   const btn = $("btnAccount");
+  const iconEl = $("brandIcon");
   if (currentUser) {
     btn.textContent = `${currentUser.role === "owner" ? "👑" : "👤"} ${currentUser.name}`;
-    $("shopTitle").textContent = currentUser.shopName || "KedaiRepair POS";
+    $("shopTitle").textContent = currentUser.shopName || "KiraKedai POS";
+    if (iconEl) iconEl.textContent = getBrandIconForBiz(currentUser.businessType);
+    $("settingShopName").value = currentUser.shopName || "";
+    $("settingBizType").value = currentUser.businessType || "custom";
     $("authGuestPane").classList.add("hidden");
     $("authUserPane").classList.remove("hidden");
     $("authUserInfo").innerHTML = `
@@ -81,6 +138,10 @@ function updateAuthUI() {
     $("ownerTools").classList.toggle("hidden", currentUser.role !== "owner");
   } else {
     btn.textContent = "🔐 Log Masuk";
+    $("shopTitle").textContent = "KiraKedai POS";
+    if (iconEl) iconEl.textContent = "🏪";
+    $("settingShopName").value = "";
+    $("settingBizType").value = "custom";
     $("authGuestPane").classList.remove("hidden");
     $("authUserPane").classList.add("hidden");
     $("auditLogBox").classList.add("hidden");
@@ -90,9 +151,8 @@ function updateAuthUI() {
 }
 
 async function refreshTransactions() {
-  const localTx = await getAllTransactions();
   if (!currentUser) {
-    transactions = localTx;
+    transactions = [];
     renderAll();
     return;
   }
@@ -131,7 +191,9 @@ async function refreshTransactions() {
     );
   } catch (err) {
     console.warn("Gagal muat rekod dari pelayan:", err);
-    transactions = localTx;
+    if (err.status === 401) {
+      transactions = [];
+    }
   }
   renderAll();
 }
@@ -166,11 +228,13 @@ function switchView(viewName) {
 
 // --- Settings ---
 function loadSettings() {
-  const shopName = localStorage.getItem("kr_shop_name") || "KedaiRepair POS";
   const geminiKey = localStorage.getItem("kr_gemini_key") || "";
-  const bizType = localStorage.getItem("kr_biz_type") || "computer";
-  $("shopTitle").textContent = currentUser?.shopName || shopName;
-  $("settingShopName").value = shopName;
+  const shopName = currentUser?.shopName || "KiraKedai POS";
+  const bizType = currentUser?.businessType || "custom";
+  $("shopTitle").textContent = shopName;
+  const iconEl = $("brandIcon");
+  if (iconEl) iconEl.textContent = getBrandIconForBiz(bizType);
+  $("settingShopName").value = currentUser?.shopName || "";
   $("settingGeminiKey").value = geminiKey;
   $("settingBizType").value = bizType;
   renderSettingsPresetsList();
@@ -657,11 +721,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   try {
     const { user } = await apiFetch("/api/auth/me");
     currentUser = user;
+    await migrateLocalPresetsIfNeeded();
   } catch {
     currentUser = null;
   }
   updateAuthUI();
+  loadSettings();
   await refreshTransactions();
+  if (!currentUser) {
+    $("authModal").classList.remove("hidden");
+  }
 
   document.querySelectorAll("[data-goto]").forEach((btn) => {
     btn.addEventListener("click", () => switchView(btn.dataset.goto));
@@ -809,21 +878,66 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnCloseModal").addEventListener("click", () => $("receiptModal").classList.add("hidden"));
   $("btnSettings").addEventListener("click", () => $("settingsModal").classList.remove("hidden"));
   $("btnCloseSettings").addEventListener("click", () => $("settingsModal").classList.add("hidden"));
-  $("btnSaveSettings").addEventListener("click", () => {
-    const newBiz = $("settingBizType").value;
-    const prevBiz = localStorage.getItem("kr_biz_type") || "computer";
-    localStorage.setItem("kr_shop_name", $("settingShopName").value.trim() || "KedaiRepair POS");
-    localStorage.setItem("kr_gemini_key", $("settingGeminiKey").value.trim());
-    localStorage.setItem("kr_biz_type", newBiz);
-    if (newBiz !== prevBiz) {
-      saveActivePresets(BIZ_TEMPLATES[newBiz] || []);
+  $("btnApplyBizTemplate").addEventListener("click", async () => {
+    if (!currentUser) {
+      showToast("Sila log masuk akaun kedai dahulu.");
+      $("authModal").classList.remove("hidden");
+      return;
     }
-    loadSettings();
-    $("settingsModal").classList.add("hidden");
-    showToast("Tetapan & menu POS disimpan!");
+    const selectedBiz = $("settingBizType").value;
+    const template = BIZ_TEMPLATES[selectedBiz] || [];
+    const existing = getActivePresets();
+    if (existing.length > 0 && !confirm("Ganti senarai menu sedia ada dengan templat yang dipilih?")) {
+      return;
+    }
+    currentUser.businessType = selectedBiz;
+    await saveActivePresets(template);
+    try {
+      await apiFetch("/api/shop/settings", {
+        method: "PUT",
+        body: JSON.stringify({ businessType: selectedBiz, menuItems: template })
+      });
+    } catch {}
+    updateAuthUI();
+    showToast("Templat menu berjaya dimuatkan & disimpan!");
   });
 
-  $("btnAddPresetItem").addEventListener("click", () => {
+  $("btnSaveSettings").addEventListener("click", async () => {
+    localStorage.setItem("kr_gemini_key", $("settingGeminiKey").value.trim());
+    if (!currentUser) {
+      $("settingsModal").classList.add("hidden");
+      showToast("API Key disimpan. Sila log masuk untuk simpan tetapan kedai.");
+      return;
+    }
+    const newShopName = $("settingShopName").value.trim() || currentUser.shopName;
+    const newBiz = $("settingBizType").value;
+    try {
+      const { shop } = await apiFetch("/api/shop/settings", {
+        method: "PUT",
+        body: JSON.stringify({
+          shopName: newShopName,
+          businessType: newBiz,
+          menuItems: getActivePresets()
+        })
+      });
+      currentUser.shopName = shop.shopName;
+      currentUser.businessType = shop.businessType;
+      currentUser.menuItems = shop.menuItems;
+      updateAuthUI();
+      loadSettings();
+      $("settingsModal").classList.add("hidden");
+      showToast("Tetapan kedai & menu POS disimpan ke pangkalan data!");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("btnAddPresetItem").addEventListener("click", async () => {
+    if (!currentUser) {
+      showToast("Sila log masuk akaun kedai dahulu untuk menambah item menu.");
+      $("authModal").classList.remove("hidden");
+      return;
+    }
     const name = $("newPresetName").value.trim();
     const price = parseFloat($("newPresetPrice").value);
     if (!name || isNaN(price) || price <= 0) {
@@ -831,10 +945,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
     const list = [...getActivePresets(), { name, price }];
-    saveActivePresets(list);
+    await saveActivePresets(list);
     $("newPresetName").value = "";
     $("newPresetPrice").value = "";
-    showToast("Item menu ditambah!");
+    showToast("Item menu ditambah & disimpan ke akaun kedai!");
   });
 
   $("btnCopyDailyReport").addEventListener("click", async () => {
@@ -934,7 +1048,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         })
       });
       currentUser = user;
+      await migrateLocalPresetsIfNeeded();
       updateAuthUI();
+      loadSettings();
       await refreshTransactions();
       $("authModal").classList.add("hidden");
       showToast(`Selamat datang, ${user.name}!`);
@@ -950,13 +1066,19 @@ document.addEventListener("DOMContentLoaded", async () => {
         method: "POST",
         body: JSON.stringify({
           shopName: $("regShopName").value.trim(),
+          businessType: $("regBizType").value,
           name: $("regName").value.trim(),
           email: $("regEmail").value.trim(),
           password: $("regPassword").value
         })
       });
       currentUser = user;
+      const initialTemplate = BIZ_TEMPLATES[user.businessType] || [];
+      if (initialTemplate.length > 0) {
+        await saveActivePresets(initialTemplate);
+      }
       updateAuthUI();
+      loadSettings();
       await refreshTransactions();
       $("authModal").classList.add("hidden");
       showToast(`Kedai ${user.shopName} berjaya didaftarkan!`);

@@ -4,8 +4,14 @@
 CREATE TABLE IF NOT EXISTS shops (
   id SERIAL PRIMARY KEY,
   name VARCHAR(120) NOT NULL,
+  business_type VARCHAR(40) NOT NULL DEFAULT 'custom',
+  menu_items JSONB NOT NULL DEFAULT '[]'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Pastikan jadual shops sedia ada turut mendapat kolum business_type & menu_items tanpa memadam data
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS business_type VARCHAR(40) NOT NULL DEFAULT 'custom';
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS menu_items JSONB NOT NULL DEFAULT '[]'::jsonb;
 
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
