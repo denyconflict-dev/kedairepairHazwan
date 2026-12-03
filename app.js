@@ -16,6 +16,72 @@ let transactions = [];
 let cart = [];
 let cameraStream = null;
 let currentReceiptImage = null;
+let currentUser = null;
+
+async function apiFetch(url, options = {}) {
+  const res = await fetch(url, {
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    ...options
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Ralat pelayan (${res.status})`);
+  }
+  return data;
+}
+
+function updateAuthUI() {
+  const btn = $("btnAccount");
+  if (currentUser) {
+    btn.textContent = `${currentUser.role === "owner" ? "👑" : "👤"} ${currentUser.name}`;
+    $("shopTitle").textContent = currentUser.shopName || "KedaiRepair POS";
+    $("authGuestPane").classList.add("hidden");
+    $("authUserPane").classList.remove("hidden");
+    $("authUserInfo").innerHTML = `
+      <strong>Kedai:</strong> ${escapeHtml(currentUser.shopName)}<br/>
+      <strong>Pengguna:</strong> ${escapeHtml(currentUser.name)} (${escapeHtml(currentUser.email)})<br/>
+      <strong>Peranan:</strong> <span class="tag tag-jualan">${currentUser.role.toUpperCase()}</span>
+    `;
+    $("ownerTools").classList.toggle("hidden", currentUser.role !== "owner");
+  } else {
+    btn.textContent = "🔐 Log Masuk";
+    $("authGuestPane").classList.remove("hidden");
+    $("authUserPane").classList.add("hidden");
+    $("auditLogBox").classList.add("hidden");
+  }
+}
+
+async function refreshTransactions() {
+  const localTx = await getAllTransactions();
+  if (!currentUser) {
+    transactions = localTx;
+    renderAll();
+    return;
+  }
+  try {
+    const { sales } = await apiFetch("/api/sales");
+    const mappedSales = sales.map((s) => ({
+      id: `sale_${s.id}`,
+      dbId: s.id,
+      type: "jualan",
+      date: s.date,
+      customer: s.customer_name,
+      paymentMethod: s.payment_method,
+      amount: Number(s.amount),
+      notes: s.notes,
+      createdAt: s.created_at
+    }));
+    const nonSalesLocal = localTx.filter((t) => t.type !== "jualan");
+    transactions = [...mappedSales, ...nonSalesLocal].sort(
+      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    );
+  } catch (err) {
+    console.warn("Gagal muat jualan dari pelayan:", err);
+    transactions = localTx;
+  }
+  renderAll();
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -144,7 +210,8 @@ function renderTxRow(tx) {
         <span class="tx-amount amt-${tx.type}">${sign} ${formatRM(tx.amount)}</span>
         <div style="display:flex;gap:6px;">
           ${hasImg ? `<button class="btn btn-secondary btn-sm" onclick="viewReceipt('${tx.id}')">👁️ Resit</button>` : ""}
-          <button class="btn btn-secondary btn-sm" onclick="removeTx('${tx.id}')" title="Padam">🗑️</button>
+          ${tx.dbId ? `<button class="btn btn-secondary btn-sm" onclick="openEditSale('${tx.id}')" title="Edit">✏️</button>` : ""}
+          ${(!tx.dbId || (currentUser && currentUser.role === "owner")) ? `<button class="btn btn-secondary btn-sm" onclick="removeTx('${tx.id}')" title="Padam">🗑️</button>` : ""}
         </div>
       </div>
     </div>
@@ -370,11 +437,35 @@ window.viewReceipt = function (id) {
   $("receiptModal").classList.remove("hidden");
 };
 
+window.openEditSale = function (id) {
+  const tx = transactions.find((t) => t.id === id);
+  if (!tx || !tx.dbId) return;
+  $("editSaleId").value = tx.dbId;
+  $("editSaleCustomer").value = tx.customer || "Pelanggan Walk-in";
+  $("editSaleAmount").value = Number(tx.amount).toFixed(2);
+  $("editSalePayment").value = tx.paymentMethod || "Tunai";
+  $("editSaleNotes").value = tx.notes || "";
+  $("editSaleModal").classList.remove("hidden");
+};
+
 window.removeTx = async function (id) {
+  const tx = transactions.find((t) => t.id === id);
+  if (!tx) return;
   if (!confirm("Padam rekod ini?")) return;
+
+  if (tx.dbId) {
+    try {
+      await apiFetch(`/api/sales/${tx.dbId}`, { method: "DELETE" });
+      await refreshTransactions();
+      showToast("Rekod jualan dipadam (soft delete).");
+    } catch (err) {
+      showToast(err.message);
+    }
+    return;
+  }
+
   await deleteTransaction(id);
-  transactions = await getAllTransactions();
-  renderAll();
+  await refreshTransactions();
   showToast("Rekod dipadam.");
 };
 
@@ -418,8 +509,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   renderCart();
   checkCameraPermissionState();
 
-  transactions = await getAllTransactions();
-  renderAll();
+  try {
+    const { user } = await apiFetch("/api/auth/me");
+    currentUser = user;
+  } catch {
+    currentUser = null;
+  }
+  updateAuthUI();
+  await refreshTransactions();
 
   document.querySelectorAll("[data-goto]").forEach((btn) => {
     btn.addEventListener("click", () => switchView(btn.dataset.goto));
@@ -452,26 +549,33 @@ document.addEventListener("DOMContentLoaded", async () => {
       showToast("Sila tambah sekurang-kurangnya 1 servis atau barang.");
       return;
     }
+    if (!currentUser) {
+      showToast("Sila log masuk akaun kedai dahulu untuk rekod jualan.");
+      $("authModal").classList.remove("hidden");
+      return;
+    }
     const total = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
     const notes = cart.map((c) => `${c.name} x${c.qty}`).join(", ");
-    const tx = {
-      id: `tx_${Date.now()}`,
-      type: "jualan",
-      date: todayStr(),
-      customer: $("customerName").value.trim() || "Pelanggan Walk-in",
-      paymentMethod: $("paymentMethod").value,
-      amount: total,
-      notes,
-      createdAt: new Date().toISOString()
-    };
-    await addTransaction(tx);
-    transactions = await getAllTransactions();
-    cart = [];
-    $("customerName").value = "";
-    renderCart();
-    renderAll();
-    showToast(`Jualan ${formatRM(total)} berjaya direkod!`);
-    switchView("dashboard");
+    try {
+      await apiFetch("/api/sales", {
+        method: "POST",
+        body: JSON.stringify({
+          customerName: $("customerName").value.trim() || "Pelanggan Walk-in",
+          paymentMethod: $("paymentMethod").value,
+          amount: total,
+          notes,
+          saleDate: todayStr()
+        })
+      });
+      await refreshTransactions();
+      cart = [];
+      $("customerName").value = "";
+      renderCart();
+      showToast(`Jualan ${formatRM(total)} berjaya direkod ke pangkalan data!`);
+      switchView("dashboard");
+    } catch (err) {
+      showToast(err.message);
+    }
   });
 
   // Receipt / Camera events (Guna kamera asal telefon untuk gambar tajam)
@@ -558,5 +662,128 @@ document.addEventListener("DOMContentLoaded", async () => {
     loadSettings();
     $("settingsModal").classList.add("hidden");
     showToast("Tetapan disimpan!");
+  });
+
+  // Auth & Edit Sale events
+  $("btnAccount").addEventListener("click", () => $("authModal").classList.remove("hidden"));
+  $("btnCloseAuth").addEventListener("click", () => $("authModal").classList.add("hidden"));
+  $("btnCloseEditSale").addEventListener("click", () => $("editSaleModal").classList.add("hidden"));
+
+  $("tabLogin").addEventListener("click", () => {
+    $("tabLogin").classList.add("active");
+    $("tabRegister").classList.remove("active");
+    $("loginForm").classList.remove("hidden");
+    $("registerForm").classList.add("hidden");
+  });
+
+  $("tabRegister").addEventListener("click", () => {
+    $("tabRegister").classList.add("active");
+    $("tabLogin").classList.remove("active");
+    $("registerForm").classList.remove("hidden");
+    $("loginForm").classList.add("hidden");
+  });
+
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const { user } = await apiFetch("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          email: $("loginEmail").value.trim(),
+          password: $("loginPassword").value
+        })
+      });
+      currentUser = user;
+      updateAuthUI();
+      await refreshTransactions();
+      $("authModal").classList.add("hidden");
+      showToast(`Selamat datang, ${user.name}!`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("registerForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const { user } = await apiFetch("/api/auth/register-shop", {
+        method: "POST",
+        body: JSON.stringify({
+          shopName: $("regShopName").value.trim(),
+          name: $("regName").value.trim(),
+          email: $("regEmail").value.trim(),
+          password: $("regPassword").value
+        })
+      });
+      currentUser = user;
+      updateAuthUI();
+      await refreshTransactions();
+      $("authModal").classList.add("hidden");
+      showToast(`Kedai ${user.shopName} berjaya didaftarkan!`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("addStaffForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const { staff } = await apiFetch("/api/auth/add-staff", {
+        method: "POST",
+        body: JSON.stringify({
+          name: $("staffName").value.trim(),
+          email: $("staffEmail").value.trim(),
+          password: $("staffPassword").value
+        })
+      });
+      $("addStaffForm").reset();
+      showToast(`Akaun staff ${staff.name} dicipta!`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("btnLogout").addEventListener("click", async () => {
+    await apiFetch("/api/auth/logout", { method: "POST" });
+    currentUser = null;
+    updateAuthUI();
+    await refreshTransactions();
+    $("authModal").classList.add("hidden");
+    showToast("Berjaya log keluar.");
+  });
+
+  $("btnViewAudit").addEventListener("click", async () => {
+    const box = $("auditLogBox");
+    box.classList.toggle("hidden");
+    if (box.classList.contains("hidden")) return;
+    try {
+      const { logs } = await apiFetch("/api/audit-log");
+      box.innerHTML = logs.length
+        ? logs.map((l) => `<div style="border-bottom:1px solid var(--border);padding:4px 0;"><strong>${escapeHtml(l.action)}</strong> • ${escapeHtml(l.user_email)} (${l.user_role})<br/><span style="color:var(--muted);">${new Date(l.created_at).toLocaleString()}</span></div>`).join("")
+        : "Tiada rekod audit lagi.";
+    } catch (err) {
+      box.textContent = err.message;
+    }
+  });
+
+  $("editSaleForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const saleId = $("editSaleId").value;
+    try {
+      await apiFetch(`/api/sales/${saleId}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          customerName: $("editSaleCustomer").value.trim(),
+          amount: parseFloat($("editSaleAmount").value),
+          paymentMethod: $("editSalePayment").value,
+          notes: $("editSaleNotes").value.trim()
+        })
+      });
+      $("editSaleModal").classList.add("hidden");
+      await refreshTransactions();
+      showToast("Rekod jualan dikemas kini!");
+    } catch (err) {
+      showToast(err.message);
+    }
   });
 });
