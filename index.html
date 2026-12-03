@@ -75,10 +75,80 @@
         </div>
 
         <div class="card">
-          <div class="card-header">
-            <h2>📊 Pecahan Jualan (Cash / QR / Grab / Panda)</h2>
-            <button id="btnCopyDailyReport" class="btn btn-secondary btn-sm">📋 Salin Laporan</button>
+          <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+            <h2>📊 Pecahan Jualan (5 Saluran)</h2>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" id="btnToggleManualChannels" class="btn btn-primary btn-sm">✍️ Isi Manual</button>
+              <button type="button" id="btnShowFullSalesReport" class="btn btn-secondary btn-sm">📄 Laporan</button>
+              <button type="button" id="btnCopyDailyReport" class="btn btn-secondary btn-sm">📋 Salin</button>
+            </div>
           </div>
+
+          <!-- Ringkasan pantas Harian / Semasa / Bulanan -->
+          <div id="salesPeriodSummary" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
+            <div class="kpi-card" style="padding:10px;border-left:4px solid #10b981;">
+              <span class="kpi-label" style="font-size:0.72rem;">📅 Harian (Hari Ini)</span>
+              <strong id="sumDailySales" class="kpi-value" style="font-size:1rem;">RM 0.00</strong>
+            </div>
+            <div class="kpi-card" style="padding:10px;border-left:4px solid #3b82f6;">
+              <span class="kpi-label" style="font-size:0.72rem;">⚡ Semasa (Dipilih)</span>
+              <strong id="sumCurrentSales" class="kpi-value" style="font-size:1rem;">RM 0.00</strong>
+            </div>
+            <div class="kpi-card" style="padding:10px;border-left:4px solid #8b5cf6;">
+              <span class="kpi-label" style="font-size:0.72rem;">🗓️ Bulanan (Bulan Ini)</span>
+              <strong id="sumMonthlySales" class="kpi-value" style="font-size:1rem;">RM 0.00</strong>
+            </div>
+          </div>
+
+          <!-- Borang Isi Manual 5 Pecahan Jualan -->
+          <div id="manualChannelFormWrap" class="hidden" style="background:var(--glass-subtle);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:0.9rem;">✍️ Masuk Amaun Manual 5 Pecahan Jualan</strong>
+              <button type="button" id="btnCloseManualChannels" class="link-btn">Tutup</button>
+            </div>
+            <form id="manualChannelForm">
+              <div class="form-grid" style="margin-bottom:8px;">
+                <div>
+                  <label for="mcDate">Tarikh Jualan</label>
+                  <input type="date" id="mcDate" required />
+                </div>
+                <div>
+                  <label for="mcNotes">Nota (Pilihan)</label>
+                  <input type="text" id="mcNotes" placeholder="cth: Tutup jualan harian" />
+                </div>
+              </div>
+              <div class="form-grid" style="margin-bottom:8px;">
+                <div>
+                  <label for="mcTunai">💵 Cash (Tunai) RM</label>
+                  <input type="number" id="mcTunai" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
+                </div>
+                <div>
+                  <label for="mcDuitNow">📱 DuitNow QR RM</label>
+                  <input type="number" id="mcDuitNow" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
+                </div>
+              </div>
+              <div class="form-grid" style="margin-bottom:8px;">
+                <div>
+                  <label for="mcGrabFood">🟢 GrabFood RM</label>
+                  <input type="number" id="mcGrabFood" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
+                </div>
+                <div>
+                  <label for="mcFoodpanda">🩷 Foodpanda RM</label>
+                  <input type="number" id="mcFoodpanda" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
+                </div>
+              </div>
+              <div style="margin-bottom:10px;">
+                <label for="mcTransfer">🏦 Transfer / Kad RM</label>
+                <input type="number" id="mcTransfer" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
+              </div>
+              <div class="total-bar" style="margin-bottom:10px;">
+                <span>JUMLAH INPUT INI</span>
+                <strong id="mcInputTotal">RM 0.00</strong>
+              </div>
+              <button type="submit" class="btn btn-primary full-width">💾 Simpan Pecahan &amp; Keluarkan Laporan</button>
+            </form>
+          </div>
+
           <div id="channelBreakdown" class="kpi-grid" style="margin-bottom:0;"></div>
         </div>
 
@@ -442,6 +512,21 @@
           <input type="text" id="editExpNotes" style="margin-bottom:12px;" />
           <button type="submit" class="btn btn-primary full-width">Simpan Perubahan</button>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Laporan Jualan Lengkap (Harian, Semasa & Bulanan) -->
+  <div id="salesReportModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="card-header">
+        <h3>📊 Laporan Jualan (Harian • Semasa • Bulanan)</h3>
+        <button id="btnCloseSalesReport" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="salesReportBody" style="font-size:0.88rem;line-height:1.5;"></div>
+        <button type="button" id="btnCopyFullSalesReport" class="btn btn-primary full-width" style="margin-top:12px;">📋 Salin Laporan ke WhatsApp</button>
       </div>
     </div>
   </div>

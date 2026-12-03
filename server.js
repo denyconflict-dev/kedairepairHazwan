@@ -361,6 +361,76 @@ app.post("/api/sales", ensureDb, requireAuth, async (req, res) => {
   }
 });
 
+// Rekod pukal 5 pecahan jualan manual (Cash, DuitNow QR, GrabFood, Foodpanda, Transfer/Kad)
+app.post("/api/sales/bulk", ensureDb, requireAuth, async (req, res) => {
+  const { saleDate, notes, entries } = req.body || {};
+  if (!Array.isArray(entries) || entries.length === 0) {
+    return res.status(400).json({ error: "Sila masukkan sekurang-kurangnya satu jumlah pecahan jualan." });
+  }
+
+  const cleanEntries = entries
+    .map((item) => ({
+      paymentMethod: String(item?.paymentMethod || "").trim().slice(0, 60),
+      amount: Number(item?.amount)
+    }))
+    .filter((item) => item.paymentMethod && !isNaN(item.amount) && item.amount > 0);
+
+  if (cleanEntries.length === 0) {
+    return res.status(400).json({ error: "Jumlah pecahan jualan mesti lebih daripada RM 0." });
+  }
+
+  const cleanNotes = (notes || "Pecahan Jualan Manual").trim();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const createdSales = [];
+    for (const entry of cleanEntries) {
+      const result = await client.query(
+        `INSERT INTO sales (shop_id, user_id, customer_name, payment_method, amount, notes, sale_date)
+         VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE))
+         RETURNING id, shop_id, user_id, customer_name, payment_method, amount, notes,
+                   to_char(sale_date, 'YYYY-MM-DD') AS date, created_at, updated_at`,
+        [
+          req.session.shopId,
+          req.session.userId,
+          `Jualan Manual (${entry.paymentMethod})`,
+          entry.paymentMethod,
+          entry.amount.toFixed(2),
+          cleanNotes,
+          saleDate || null
+        ]
+      );
+      createdSales.push(result.rows[0]);
+    }
+
+    const totalBatch = cleanEntries.reduce((sum, e) => sum + e.amount, 0);
+    await writeAuditLog(client, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "CREATE_BULK_SALES",
+      entityType: "sales",
+      entityId: createdSales[0]?.id || null,
+      details: {
+        saleDate: saleDate || null,
+        count: createdSales.length,
+        totalAmount: totalBatch.toFixed(2),
+        channels: cleanEntries.map((e) => ({ paymentMethod: e.paymentMethod, amount: e.amount.toFixed(2) }))
+      }
+    });
+
+    await client.query("COMMIT");
+    res.status(201).json({ sales: createdSales, totalAmount: Number(totalBatch.toFixed(2)) });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Gagal menyimpan pecahan jualan manual." });
+  } finally {
+    client.release();
+  }
+});
+
 app.put("/api/sales/:id", ensureDb, requireAuth, async (req, res) => {
   const saleId = Number(req.params.id);
   const { customerName, paymentMethod, amount, notes, saleDate } = req.body || {};

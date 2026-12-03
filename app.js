@@ -282,6 +282,13 @@ function renderDashboard() {
   $("kpiProfit").textContent = formatRM(profit);
   $("kpiNetAfterDraw").textContent = `Baki tunai lepas ambilan: ${formatRM(netCash)}`;
 
+  const allSales = transactions.filter((t) => t.type === "jualan");
+  const dailyTotal = allSales.filter((t) => t.date === today).reduce((s, t) => s + Number(t.amount || 0), 0);
+  const monthlyTotal = allSales.filter((t) => (t.date || "").startsWith(monthPrefix)).reduce((s, t) => s + Number(t.amount || 0), 0);
+  if ($("sumDailySales")) $("sumDailySales").textContent = formatRM(dailyTotal);
+  if ($("sumCurrentSales")) $("sumCurrentSales").textContent = formatRM(sales);
+  if ($("sumMonthlySales")) $("sumMonthlySales").textContent = formatRM(monthlyTotal);
+
   renderChannelBreakdown(filtered.filter((t) => t.type === "jualan"));
 
   const recentEl = $("recentList");
@@ -379,6 +386,120 @@ function renderChannelBreakdown(salesList) {
       </div>`
     )
     .join("");
+}
+
+let lastReportFocusDate = null;
+
+function buildFullSalesReportData(focusDate = null) {
+  const today = todayStr();
+  const targetDate = focusDate || today;
+  const targetMonth = targetDate.slice(0, 7);
+  const period = $("dashPeriod")?.value || "month";
+
+  const allSales = transactions.filter((t) => t.type === "jualan");
+  const dailySales = allSales.filter((t) => t.date === today);
+  const currentSales = focusDate
+    ? allSales.filter((t) => t.date === focusDate)
+    : allSales.filter((t) => {
+        if (period === "today") return t.date === today;
+        if (period === "month") return (t.date || "").startsWith(today.slice(0, 7));
+        return true;
+      });
+  const monthlySales = allSales.filter((t) => (t.date || "").startsWith(targetMonth));
+  const monthlyShopExp = transactions
+    .filter((t) => t.type === "belian_kedai" && (t.date || "").startsWith(targetMonth))
+    .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+  const sumAmt = (list) => list.reduce((s, t) => s + Number(t.amount || 0), 0);
+  const currentLabel = focusDate
+    ? `Tarikh ${focusDate}`
+    : period === "today"
+      ? `Hari Ini (${today})`
+      : period === "month"
+        ? `Bulan Ini (${today.slice(0, 7)})`
+        : "Semua Masa";
+
+  return {
+    shopTitle: $("shopTitle")?.textContent || "KiraKedai POS",
+    today,
+    targetMonth,
+    currentLabel,
+    dailyTotal: sumAmt(dailySales),
+    dailyCount: dailySales.length,
+    dailyChannels: computeChannelTotals(dailySales),
+    currentTotal: sumAmt(currentSales),
+    currentCount: currentSales.length,
+    currentChannels: computeChannelTotals(currentSales),
+    monthlyTotal: sumAmt(monthlySales),
+    monthlyCount: monthlySales.length,
+    monthlyChannels: computeChannelTotals(monthlySales),
+    monthlyShopExp,
+    monthlyGrossProfit: sumAmt(monthlySales) - monthlyShopExp
+  };
+}
+
+function buildWhatsAppSalesReportText(focusDate = null) {
+  const r = buildFullSalesReportData(focusDate);
+  const ch = r.currentChannels;
+  return [
+    `📊 *LAPORAN JUALAN — ${r.shopTitle}*`,
+    `-------------------------`,
+    `📅 *Jualan Harian (${r.today}):* ${formatRM(r.dailyTotal)} (${r.dailyCount} rekod)`,
+    `⚡ *Jualan Semasa (${r.currentLabel}):* ${formatRM(r.currentTotal)} (${r.currentCount} rekod)`,
+    `🗓️ *Jualan Bulanan (${r.targetMonth}):* ${formatRM(r.monthlyTotal)} (${r.monthlyCount} rekod)`,
+    `-------------------------`,
+    `*Pecahan 5 Saluran (${r.currentLabel}):*`,
+    `💵 Cash (Tunai): ${formatRM(ch.Tunai.total)} (${ch.Tunai.count} bil)`,
+    `📱 DuitNow QR: ${formatRM(ch["DuitNow QR"].total)} (${ch["DuitNow QR"].count} bil)`,
+    `🟢 GrabFood: ${formatRM(ch.GrabFood.total)} (${ch.GrabFood.count} bil)`,
+    `🩷 Foodpanda: ${formatRM(ch.Foodpanda.total)} (${ch.Foodpanda.count} bil)`,
+    `🏦 Transfer/Kad: ${formatRM(ch.Lain.total)} (${ch.Lain.count} bil)`,
+    `-------------------------`,
+    `🏪 Belian Kedai (${r.targetMonth}): ${formatRM(r.monthlyShopExp)}`,
+    `💰 *Untung Kasar Bulanan:* ${formatRM(r.monthlyGrossProfit)}`
+  ].join("\n");
+}
+
+function openSalesReportModal(focusDate = null) {
+  lastReportFocusDate = focusDate;
+  const r = buildFullSalesReportData(focusDate);
+  const ch = r.currentChannels;
+  $("salesReportBody").innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
+      <div class="kpi-card" style="padding:10px;border-left:4px solid #10b981;">
+        <span class="kpi-label" style="font-size:0.72rem;">📅 Harian (${r.today})</span>
+        <strong class="kpi-value" style="font-size:1rem;">${formatRM(r.dailyTotal)}</strong>
+        <span class="kpi-sub">${r.dailyCount} rekod</span>
+      </div>
+      <div class="kpi-card" style="padding:10px;border-left:4px solid #3b82f6;">
+        <span class="kpi-label" style="font-size:0.72rem;">⚡ Semasa (${escapeHtml(r.currentLabel)})</span>
+        <strong class="kpi-value" style="font-size:1rem;">${formatRM(r.currentTotal)}</strong>
+        <span class="kpi-sub">${r.currentCount} rekod</span>
+      </div>
+      <div class="kpi-card" style="padding:10px;border-left:4px solid #8b5cf6;">
+        <span class="kpi-label" style="font-size:0.72rem;">🗓️ Bulanan (${r.targetMonth})</span>
+        <strong class="kpi-value" style="font-size:1rem;">${formatRM(r.monthlyTotal)}</strong>
+        <span class="kpi-sub">${r.monthlyCount} rekod</span>
+      </div>
+    </div>
+
+    <div style="background:var(--glass-subtle);padding:10px 12px;border-radius:12px;margin-bottom:10px;">
+      <strong style="display:block;margin-bottom:6px;">Pecahan 5 Saluran (${escapeHtml(r.currentLabel)}):</strong>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>💵 Cash (Tunai)</span><strong>${formatRM(ch.Tunai.total)}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>📱 DuitNow QR</span><strong>${formatRM(ch["DuitNow QR"].total)}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🟢 GrabFood</span><strong>${formatRM(ch.GrabFood.total)}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🩷 Foodpanda</span><strong>${formatRM(ch.Foodpanda.total)}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🏦 Transfer / Kad</span><strong>${formatRM(ch.Lain.total)}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:6px 0 0;margin-top:4px;border-top:1px solid var(--border);"><span><strong>Jumlah (${escapeHtml(r.currentLabel)})</strong></span><strong>${formatRM(r.currentTotal)}</strong></div>
+    </div>
+
+    <div style="background:var(--glass-subtle);padding:10px 12px;border-radius:12px;">
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🗓️ Jumlah Jualan Bulan ${r.targetMonth}</span><strong>${formatRM(r.monthlyTotal)}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🏪 Belian Kedai Bulan ${r.targetMonth}</span><strong>${formatRM(r.monthlyShopExp)}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:4px 0 0;margin-top:4px;border-top:1px solid var(--border);"><span>💰 <strong>Untung Kasar Bulanan</strong></span><strong>${formatRM(r.monthlyGrossProfit)}</strong></div>
+    </div>
+  `;
+  $("salesReportModal").classList.remove("hidden");
 }
 
 // --- POS ---
@@ -951,43 +1072,92 @@ document.addEventListener("DOMContentLoaded", async () => {
     showToast("Item menu ditambah & disimpan ke akaun kedai!");
   });
 
-  $("btnCopyDailyReport").addEventListener("click", async () => {
-    const period = $("dashPeriod").value;
-    const today = todayStr();
-    const monthPrefix = today.slice(0, 7);
-    const filtered = transactions.filter((tx) => {
-      if (period === "today") return tx.date === today;
-      if (period === "month") return (tx.date || "").startsWith(monthPrefix);
-      return true;
-    });
-    const salesOnly = filtered.filter((t) => t.type === "jualan");
-    const ch = computeChannelTotals(salesOnly);
-    const totalSales = salesOnly.reduce((s, t) => s + Number(t.amount || 0), 0);
-    const totalShop = filtered.filter((t) => t.type === "belian_kedai").reduce((s, t) => s + Number(t.amount || 0), 0);
-    const shopTitle = $("shopTitle").textContent;
-    const periodName = period === "today" ? `Hari Ini (${today})` : period === "month" ? `Bulan (${monthPrefix})` : "Semua Masa";
-    const text = [
-      `📊 *LAPORAN JUALAN — ${shopTitle}*`,
-      `Tempoh: ${periodName}`,
-      `-------------------------`,
-      `💵 Cash (Tunai): ${formatRM(ch.Tunai.total)} (${ch.Tunai.count} bil)`,
-      `📱 DuitNow QR: ${formatRM(ch["DuitNow QR"].total)} (${ch["DuitNow QR"].count} bil)`,
-      `🟢 GrabFood: ${formatRM(ch.GrabFood.total)} (${ch.GrabFood.count} bil)`,
-      `🩷 Foodpanda: ${formatRM(ch.Foodpanda.total)} (${ch.Foodpanda.count} bil)`,
-      `🏦 Transfer/Kad: ${formatRM(ch.Lain.total)} (${ch.Lain.count} bil)`,
-      `-------------------------`,
-      `✅ *Jumlah Jualan:* ${formatRM(totalSales)}`,
-      `🏪 Belian Kedai: ${formatRM(totalShop)}`,
-      `💰 *Untung Kasar:* ${formatRM(totalSales - totalShop)}`
-    ].join("\n");
+  // Manual 5-Channel Sales Entry & Full Report (Harian, Semasa, Bulanan)
+  const updateManualChannelTotal = () => {
+    const sum = ["mcTunai", "mcDuitNow", "mcGrabFood", "mcFoodpanda", "mcTransfer"].reduce((acc, id) => {
+      const val = parseFloat($(id)?.value);
+      return acc + (!isNaN(val) && val > 0 ? val : 0);
+    }, 0);
+    if ($("mcInputTotal")) $("mcInputTotal").textContent = formatRM(sum);
+  };
+
+  document.querySelectorAll(".mc-amount-input").forEach((inp) => {
+    inp.addEventListener("input", updateManualChannelTotal);
+  });
+
+  $("btnToggleManualChannels").addEventListener("click", () => {
+    const wrap = $("manualChannelFormWrap");
+    wrap.classList.toggle("hidden");
+    if (!wrap.classList.contains("hidden") && !$("mcDate").value) {
+      $("mcDate").value = todayStr();
+    }
+    updateManualChannelTotal();
+  });
+
+  $("btnCloseManualChannels").addEventListener("click", () => {
+    $("manualChannelFormWrap").classList.add("hidden");
+  });
+
+  $("manualChannelForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!currentUser) {
+      showToast("Sila log masuk akaun kedai dahulu untuk simpan pecahan jualan.");
+      $("authModal").classList.remove("hidden");
+      return;
+    }
+
+    const channelInputs = [
+      { id: "mcTunai", paymentMethod: "Tunai" },
+      { id: "mcDuitNow", paymentMethod: "DuitNow QR" },
+      { id: "mcGrabFood", paymentMethod: "GrabFood" },
+      { id: "mcFoodpanda", paymentMethod: "Foodpanda" },
+      { id: "mcTransfer", paymentMethod: "Bank Transfer" }
+    ];
+
+    const entries = channelInputs
+      .map((c) => ({ paymentMethod: c.paymentMethod, amount: parseFloat($(c.id).value) }))
+      .filter((c) => !isNaN(c.amount) && c.amount > 0);
+
+    if (!entries.length) {
+      showToast("Sila masukkan sekurang-kurangnya satu jumlah RM pada pecahan jualan.");
+      return;
+    }
+
+    const saleDate = $("mcDate").value || todayStr();
+    const notes = $("mcNotes").value.trim() || "Pecahan Jualan Manual";
 
     try {
+      const res = await apiFetch("/api/sales/bulk", {
+        method: "POST",
+        body: JSON.stringify({ saleDate, notes, entries })
+      });
+      await refreshTransactions();
+      $("manualChannelForm").reset();
+      $("mcDate").value = saleDate;
+      updateManualChannelTotal();
+      $("manualChannelFormWrap").classList.add("hidden");
+      showToast(`Pecahan jualan ${formatRM(res.totalAmount)} berjaya disimpan!`);
+      openSalesReportModal(saleDate);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("btnShowFullSalesReport").addEventListener("click", () => openSalesReportModal(null));
+  $("btnCloseSalesReport").addEventListener("click", () => $("salesReportModal").classList.add("hidden"));
+
+  const copyReportText = async (focusDate) => {
+    const text = buildWhatsAppSalesReportText(focusDate);
+    try {
       await navigator.clipboard.writeText(text);
-      showToast("Laporan harian disalin! Boleh terus tampal di WhatsApp.");
+      showToast("Laporan (Harian, Semasa & Bulanan) disalin! Boleh terus tampal di WhatsApp.");
     } catch {
       prompt("Salin laporan ini:", text);
     }
-  });
+  };
+
+  $("btnCopyFullSalesReport").addEventListener("click", () => copyReportText(lastReportFocusDate));
+  $("btnCopyDailyReport").addEventListener("click", () => copyReportText(null));
 
   // Auth & Edit Sale events
   $("btnAccount").addEventListener("click", () => $("authModal").classList.remove("hidden"));
