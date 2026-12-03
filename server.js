@@ -1,36 +1,385 @@
-const http = require("http");
-const fs = require("fs");
 const path = require("path");
+const express = require("express");
+const bcrypt = require("bcryptjs");
+const { pool, initDatabase, writeAuditLog } = require("./db-pg");
+const { setSessionCookie, clearSessionCookie, requireAuth, requireOwner } = require("./auth");
 
+const app = express();
 const PORT = process.env.PORT || 3000;
-const ROOT = __dirname;
 
-const MIME_TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".svg": "image/svg+xml",
-  ".ico": "image/x-icon"
-};
+app.set("trust proxy", 1);
+app.use(express.json({ limit: "2mb" }));
+app.use(express.static(path.join(__dirname)));
 
-const server = http.createServer((req, res) => {
-  const urlPath = (req.url || "/").split("?")[0];
-  const safePath = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, "");
-  let filePath = path.join(ROOT, safePath === "/" || safePath === "\\" ? "index.html" : safePath);
+function ensureDb(req, res, next) {
+  if (!process.env.DATABASE_URL) {
+    return res.status(503).json({ error: "Pangkalan data PostgreSQL (DATABASE_URL) belum dikonfigurasi." });
+  }
+  next();
+}
 
-  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    filePath = path.join(ROOT, "index.html");
+// --- AUTH ROUTES ---
+app.post("/api/auth/register-shop", ensureDb, async (req, res) => {
+  const { shopName, name, email, password } = req.body || {};
+  if (!shopName || !name || !email || !password || password.length < 6) {
+    return res.status(400).json({ error: "Nama kedai, nama, emel dan kata laluan (min 6 aksara) diperlukan." });
   }
 
-  const ext = path.extname(filePath).toLowerCase();
-  res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
-  fs.createReadStream(filePath).pipe(res);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const cleanEmail = email.trim().toLowerCase();
+    const existing = await client.query("SELECT id FROM users WHERE email = $1", [cleanEmail]);
+    if (existing.rows.length > 0) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "Emel ini sudah berdaftar." });
+    }
+
+    const shopRes = await client.query(
+      "INSERT INTO shops (name) VALUES ($1) RETURNING id, name",
+      [shopName.trim()]
+    );
+    const shop = shopRes.rows[0];
+    const hash = await bcrypt.hash(password, 12);
+
+    const userRes = await client.query(
+      `INSERT INTO users (shop_id, name, email, password_hash, role)
+       VALUES ($1, $2, $3, $4, 'owner')
+       RETURNING id, shop_id, name, email, role`,
+      [shop.id, name.trim(), cleanEmail, hash]
+    );
+    const user = userRes.rows[0];
+
+    await writeAuditLog(client, {
+      shopId: shop.id,
+      userId: user.id,
+      userEmail: user.email,
+      userRole: user.role,
+      action: "REGISTER_SHOP",
+      entityType: "shops",
+      entityId: shop.id,
+      details: { shopName: shop.name }
+    });
+
+    await client.query("COMMIT");
+    setSessionCookie(res, { userId: user.id, shopId: shop.id, role: user.role, email: user.email, name: user.name });
+    res.status(201).json({ user: { id: user.id, shopId: shop.id, shopName: shop.name, name: user.name, email: user.email, role: user.role } });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Ralat pelayan semasa mendaftar kedai." });
+  } finally {
+    client.release();
+  }
 });
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`KedaiRepair POS berjalan di port ${PORT}`);
+app.post("/api/auth/login", ensureDb, async (req, res) => {
+  const { email, password } = req.body || {};
+  if (!email || !password) {
+    return res.status(400).json({ error: "Emel dan kata laluan diperlukan." });
+  }
+  try {
+    const cleanEmail = email.trim().toLowerCase();
+    const result = await pool.query(
+      `SELECT u.id, u.shop_id, u.name, u.email, u.password_hash, u.role, s.name AS shop_name
+       FROM users u
+       JOIN shops s ON s.id = u.shop_id
+       WHERE u.email = $1`,
+      [cleanEmail]
+    );
+    const user = result.rows[0];
+    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+      return res.status(401).json({ error: "Emel atau kata laluan salah." });
+    }
+
+    await writeAuditLog(pool, {
+      shopId: user.shop_id,
+      userId: user.id,
+      userEmail: user.email,
+      userRole: user.role,
+      action: "LOGIN",
+      entityType: "users",
+      entityId: user.id,
+      details: {}
+    });
+
+    setSessionCookie(res, { userId: user.id, shopId: user.shop_id, role: user.role, email: user.email, name: user.name });
+    res.json({
+      user: {
+        id: user.id,
+        shopId: user.shop_id,
+        shopName: user.shop_name,
+        name: user.name,
+        email: user.email,
+        role: user.role
+      }
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Ralat pelayan semasa log masuk." });
+  }
 });
+
+app.post("/api/auth/logout", (req, res) => {
+  clearSessionCookie(res);
+  res.json({ ok: true });
+});
+
+app.get("/api/auth/me", ensureDb, requireAuth, async (req, res) => {
+  const result = await pool.query(
+    `SELECT u.id, u.shop_id, u.name, u.email, u.role, s.name AS shop_name
+     FROM users u
+     JOIN shops s ON s.id = u.shop_id
+     WHERE u.id = $1 AND u.shop_id = $2`,
+    [req.session.userId, req.session.shopId]
+  );
+  const user = result.rows[0];
+  if (!user) return res.status(401).json({ error: "Pengguna tidak ditemui." });
+  res.json({
+    user: {
+      id: user.id,
+      shopId: user.shop_id,
+      shopName: user.shop_name,
+      name: user.name,
+      email: user.email,
+      role: user.role
+    }
+  });
+});
+
+// Owner boleh tambah akaun Staff untuk kedainya sendiri (shop_id dari sesi)
+app.post("/api/auth/add-staff", ensureDb, requireAuth, requireOwner, async (req, res) => {
+  const { name, email, password } = req.body || {};
+  if (!name || !email || !password || password.length < 6) {
+    return res.status(400).json({ error: "Nama, emel dan kata laluan (min 6 aksara) diperlukan." });
+  }
+  try {
+    const cleanEmail = email.trim().toLowerCase();
+    const existing = await pool.query("SELECT id FROM users WHERE email = $1", [cleanEmail]);
+    if (existing.rows.length > 0) {
+      return res.status(409).json({ error: "Emel ini sudah digunakan." });
+    }
+    const hash = await bcrypt.hash(password, 12);
+    const created = await pool.query(
+      `INSERT INTO users (shop_id, name, email, password_hash, role)
+       VALUES ($1, $2, $3, $4, 'staff')
+       RETURNING id, shop_id, name, email, role`,
+      [req.session.shopId, name.trim(), cleanEmail, hash]
+    );
+    const staff = created.rows[0];
+
+    await writeAuditLog(pool, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "CREATE_STAFF",
+      entityType: "users",
+      entityId: staff.id,
+      details: { staffEmail: staff.email, staffName: staff.name }
+    });
+
+    res.status(201).json({ staff });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal menambah akaun staff." });
+  }
+});
+
+// --- SALES ROUTES (FUNGSI 1: REKOD JUALAN) ---
+// Semua query ditapis dengan req.session.shopId sahaja (tidak terima shop_id dari pelayar).
+app.get("/api/sales", ensureDb, requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, shop_id, user_id, customer_name, payment_method, amount, notes,
+              to_char(sale_date, 'YYYY-MM-DD') AS date, created_at, updated_at
+       FROM sales
+       WHERE shop_id = $1 AND deleted_at IS NULL
+       ORDER BY created_at DESC`,
+      [req.session.shopId]
+    );
+    res.json({ sales: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mendapatkan rekod jualan." });
+  }
+});
+
+app.post("/api/sales", ensureDb, requireAuth, async (req, res) => {
+  const { customerName, paymentMethod, amount, notes, saleDate } = req.body || {};
+  const numAmount = Number(amount);
+  if (isNaN(numAmount) || numAmount <= 0) {
+    return res.status(400).json({ error: "Jumlah jualan mesti lebih daripada RM 0." });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `INSERT INTO sales (shop_id, user_id, customer_name, payment_method, amount, notes, sale_date)
+       VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE))
+       RETURNING id, shop_id, user_id, customer_name, payment_method, amount, notes,
+                 to_char(sale_date, 'YYYY-MM-DD') AS date, created_at, updated_at`,
+      [
+        req.session.shopId,
+        req.session.userId,
+        (customerName || "Pelanggan Walk-in").trim(),
+        (paymentMethod || "Tunai").trim(),
+        numAmount.toFixed(2),
+        (notes || "").trim(),
+        saleDate || null
+      ]
+    );
+    const sale = result.rows[0];
+
+    await writeAuditLog(client, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "CREATE_SALE",
+      entityType: "sales",
+      entityId: sale.id,
+      details: { amount: sale.amount, customer_name: sale.customer_name, payment_method: sale.payment_method }
+    });
+
+    await client.query("COMMIT");
+    res.status(201).json({ sale });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Gagal merekod jualan." });
+  } finally {
+    client.release();
+  }
+});
+
+app.put("/api/sales/:id", ensureDb, requireAuth, async (req, res) => {
+  const saleId = Number(req.params.id);
+  const { customerName, paymentMethod, amount, notes, saleDate } = req.body || {};
+  const numAmount = Number(amount);
+  if (!saleId || isNaN(numAmount) || numAmount <= 0) {
+    return res.status(400).json({ error: "ID atau jumlah jualan tidak sah." });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `UPDATE sales
+       SET customer_name = $1,
+           payment_method = $2,
+           amount = $3,
+           notes = $4,
+           sale_date = COALESCE($5::date, sale_date),
+           updated_at = NOW()
+       WHERE id = $6 AND shop_id = $7 AND deleted_at IS NULL
+       RETURNING id, shop_id, user_id, customer_name, payment_method, amount, notes,
+                 to_char(sale_date, 'YYYY-MM-DD') AS date, created_at, updated_at`,
+      [
+        (customerName || "Pelanggan Walk-in").trim(),
+        (paymentMethod || "Tunai").trim(),
+        numAmount.toFixed(2),
+        (notes || "").trim(),
+        saleDate || null,
+        saleId,
+        req.session.shopId
+      ]
+    );
+
+    const sale = result.rows[0];
+    if (!sale) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Rekod jualan tidak ditemui untuk kedai ini." });
+    }
+
+    await writeAuditLog(client, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "UPDATE_SALE",
+      entityType: "sales",
+      entityId: sale.id,
+      details: { amount: sale.amount, customer_name: sale.customer_name, notes: sale.notes }
+    });
+
+    await client.query("COMMIT");
+    res.json({ sale });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Gagal mengemas kini rekod jualan." });
+  } finally {
+    client.release();
+  }
+});
+
+// Hanya OWNER boleh padam (semak di server melalui requireOwner) & guna SOFT DELETE
+app.delete("/api/sales/:id", ensureDb, requireAuth, requireOwner, async (req, res) => {
+  const saleId = Number(req.params.id);
+  if (!saleId) return res.status(400).json({ error: "ID jualan tidak sah." });
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `UPDATE sales
+       SET deleted_at = NOW(), deleted_by = $1
+       WHERE id = $2 AND shop_id = $3 AND deleted_at IS NULL
+       RETURNING id, amount, customer_name`,
+      [req.session.userId, saleId, req.session.shopId]
+    );
+    const deleted = result.rows[0];
+    if (!deleted) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Rekod jualan tidak ditemui atau sudah dipadam." });
+    }
+
+    await writeAuditLog(client, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "SOFT_DELETE_SALE",
+      entityType: "sales",
+      entityId: deleted.id,
+      details: { amount: deleted.amount, customer_name: deleted.customer_name }
+    });
+
+    await client.query("COMMIT");
+    res.json({ ok: true, id: deleted.id });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Gagal memadam rekod jualan." });
+  } finally {
+    client.release();
+  }
+});
+
+// --- AUDIT LOG ---
+app.get("/api/audit-log", ensureDb, requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, user_email, user_role, action, entity_type, entity_id, details, created_at
+       FROM audit_log
+       WHERE shop_id = $1
+       ORDER BY created_at DESC
+       LIMIT 50`,
+      [req.session.shopId]
+    );
+    res.json({ logs: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal membaca audit log." });
+  }
+});
+
+initDatabase()
+  .catch((err) => console.error("Ralat inisialisasi DB:", err))
+  .finally(() => {
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`KedaiRepair POS berjalan di port ${PORT}`);
+    });
+  });
