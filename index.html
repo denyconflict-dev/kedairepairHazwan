@@ -28,6 +28,7 @@
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
         <button id="btnAccount" class="btn btn-secondary btn-sm">🔐 Log Masuk</button>
+        <button id="btnThemeToggle" class="icon-btn" title="Tukar Mod (Default / Gelap)" aria-label="Tukar Mod">🌙</button>
         <button id="btnSettings" class="icon-btn" title="Tetapan &amp; API Key" aria-label="Tetapan">⚙️</button>
       </div>
     </header>
@@ -466,5 +467,25 @@
   <script src="db.js"></script>
   <script src="classifier.js"></script>
   <script src="app.js"></script>
+  <script>
+    (function () {
+      const saved = localStorage.getItem("kr_theme") || "light";
+      const applyTheme = (theme) => {
+        if (theme === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+          document.getElementById("btnThemeToggle").textContent = "☀️";
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+          document.getElementById("btnThemeToggle").textContent = "🌙";
+        }
+      };
+      applyTheme(saved);
+      document.getElementById("btnThemeToggle").addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        localStorage.setItem("kr_theme", next);
+        applyTheme(next);
+      });
+    })();
+  </script>
 </body>
 </html>
