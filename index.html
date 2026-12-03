@@ -383,6 +383,47 @@
     </div>
   </div>
 
+  <!-- Modal: Edit Perbelanjaan / Resit -->
+  <div id="editExpenseModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="card-header">
+        <h3>✏️ Edit Rekod Duit Keluar</h3>
+        <button id="btnCloseEditExpense" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="editExpenseForm">
+          <input type="hidden" id="editExpId" />
+          <label for="editExpCat">Kategori</label>
+          <select id="editExpCat" style="margin-bottom:8px;">
+            <option value="belian_kedai">🏪 Belian Kedai</option>
+            <option value="ambilan_peribadi">👤 Ambilan Peribadi</option>
+          </select>
+          <div id="editExpSubWrap" style="margin-bottom:8px;">
+            <label for="editExpSub">Sub-Kategori Kedai</label>
+            <select id="editExpSub">
+              <option value="stok_parts">🔩 Stok &amp; Alat Ganti</option>
+              <option value="pos_sub_repair">🚚 Pos / Kurier Sub-Repair Motherboard</option>
+              <option value="upah_sub_repair">🔧 Upah Sub-Repair Supplier</option>
+              <option value="operasi_kedai">⚡ Bil Utiliti, Sewa &amp; Operasi</option>
+            </select>
+          </div>
+          <label for="editExpMerchant">Nama Supplier / Kedai</label>
+          <input type="text" id="editExpMerchant" required style="margin-bottom:8px;" />
+          <label for="editExpInvoice">No. Invois / Resit</label>
+          <input type="text" id="editExpInvoice" style="margin-bottom:8px;" />
+          <label for="editExpAmount">Harga Total (RM)</label>
+          <input type="number" id="editExpAmount" step="0.01" min="0.01" required style="margin-bottom:8px;" />
+          <label for="editExpDate">Tarikh</label>
+          <input type="date" id="editExpDate" required style="margin-bottom:8px;" />
+          <label for="editExpNotes">Nota Ringkas</label>
+          <input type="text" id="editExpNotes" style="margin-bottom:12px;" />
+          <button type="submit" class="btn btn-primary full-width">Simpan Perubahan</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Lihat Gambar Resit -->
   <div id="receiptModal" class="modal hidden">
     <div class="modal-backdrop"></div>

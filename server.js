@@ -8,7 +8,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "2mb" }));
+app.use(express.json({ limit: "5mb" }));
 app.use(express.static(path.join(__dirname)));
 
 function ensureDb(req, res, next) {
@@ -353,6 +353,238 @@ app.delete("/api/sales/:id", ensureDb, requireAuth, requireOwner, async (req, re
     await client.query("ROLLBACK");
     console.error(err);
     res.status(500).json({ error: "Gagal memadam rekod jualan." });
+  } finally {
+    client.release();
+  }
+});
+
+// --- EXPENSES & RECEIPTS ROUTES (DUIT KELUAR & GAMBAR RESIT) ---
+// Semua query ditapis dengan req.session.shopId sahaja.
+app.get("/api/expenses", ensureDb, requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT e.id, e.shop_id, e.user_id, e.category, e.sub_category, e.merchant,
+              e.invoice_no, e.amount, to_char(e.expense_date, 'YYYY-MM-DD') AS date,
+              e.payment_method, e.notes, e.created_at, e.updated_at,
+              EXISTS (
+                SELECT 1 FROM receipts r
+                WHERE r.expense_id = e.id AND r.shop_id = e.shop_id AND r.deleted_at IS NULL
+              ) AS has_receipt
+       FROM expenses e
+       WHERE e.shop_id = $1 AND e.deleted_at IS NULL
+       ORDER BY e.created_at DESC`,
+      [req.session.shopId]
+    );
+    res.json({ expenses: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mendapatkan rekod perbelanjaan." });
+  }
+});
+
+app.get("/api/expenses/:id/receipt", ensureDb, requireAuth, async (req, res) => {
+  const expenseId = Number(req.params.id);
+  if (!expenseId) return res.status(400).json({ error: "ID perbelanjaan tidak sah." });
+  try {
+    const result = await pool.query(
+      `SELECT id, image_data, mime_type
+       FROM receipts
+       WHERE expense_id = $1 AND shop_id = $2 AND deleted_at IS NULL
+       ORDER BY id DESC LIMIT 1`,
+      [expenseId, req.session.shopId]
+    );
+    const receipt = result.rows[0];
+    if (!receipt) return res.status(404).json({ error: "Gambar resit tidak ditemui." });
+    res.json({ receipt });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal memuatkan gambar resit." });
+  }
+});
+
+app.post("/api/expenses", ensureDb, requireAuth, async (req, res) => {
+  const { category, subCategory, merchant, invoiceNo, amount, expenseDate, paymentMethod, notes, imageData } = req.body || {};
+  const validCat = category === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
+  const numAmount = Number(amount);
+  if (!merchant || isNaN(numAmount) || numAmount <= 0) {
+    return res.status(400).json({ error: "Nama supplier/kedai dan jumlah RM yang sah diperlukan." });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const expRes = await client.query(
+      `INSERT INTO expenses (shop_id, user_id, category, sub_category, merchant, invoice_no, amount, expense_date, payment_method, notes)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::date, CURRENT_DATE), $9, $10)
+       RETURNING id, shop_id, user_id, category, sub_category, merchant, invoice_no, amount,
+                 to_char(expense_date, 'YYYY-MM-DD') AS date, payment_method, notes, created_at, updated_at`,
+      [
+        req.session.shopId,
+        req.session.userId,
+        validCat,
+        validCat === "belian_kedai" ? (subCategory || "stok_parts") : null,
+        merchant.trim(),
+        (invoiceNo || "").trim(),
+        numAmount.toFixed(2),
+        expenseDate || null,
+        (paymentMethod || "Tunai Kedai").trim(),
+        (notes || "").trim()
+      ]
+    );
+    const expense = expRes.rows[0];
+
+    let hasReceipt = false;
+    if (imageData && typeof imageData === "string" && imageData.startsWith("data:image/")) {
+      const mimeMatch = imageData.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+      const mimeType = mimeMatch ? mimeMatch[1] : "image/jpeg";
+      await client.query(
+        `INSERT INTO receipts (shop_id, expense_id, user_id, image_data, mime_type)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [req.session.shopId, expense.id, req.session.userId, imageData, mimeType]
+      );
+      hasReceipt = true;
+    }
+
+    await writeAuditLog(client, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "CREATE_EXPENSE",
+      entityType: "expenses",
+      entityId: expense.id,
+      details: {
+        category: expense.category,
+        sub_category: expense.sub_category,
+        merchant: expense.merchant,
+        invoice_no: expense.invoice_no,
+        amount: expense.amount,
+        has_receipt: hasReceipt
+      }
+    });
+
+    await client.query("COMMIT");
+    res.status(201).json({ expense: { ...expense, has_receipt: hasReceipt } });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Gagal menyimpan rekod perbelanjaan." });
+  } finally {
+    client.release();
+  }
+});
+
+app.put("/api/expenses/:id", ensureDb, requireAuth, async (req, res) => {
+  const expenseId = Number(req.params.id);
+  const { category, subCategory, merchant, invoiceNo, amount, expenseDate, paymentMethod, notes } = req.body || {};
+  const validCat = category === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
+  const numAmount = Number(amount);
+  if (!expenseId || !merchant || isNaN(numAmount) || numAmount <= 0) {
+    return res.status(400).json({ error: "ID, nama supplier/kedai atau jumlah RM tidak sah." });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `UPDATE expenses
+       SET category = $1,
+           sub_category = $2,
+           merchant = $3,
+           invoice_no = $4,
+           amount = $5,
+           expense_date = COALESCE($6::date, expense_date),
+           payment_method = $7,
+           notes = $8,
+           updated_at = NOW()
+       WHERE id = $9 AND shop_id = $10 AND deleted_at IS NULL
+       RETURNING id, shop_id, user_id, category, sub_category, merchant, invoice_no, amount,
+                 to_char(expense_date, 'YYYY-MM-DD') AS date, payment_method, notes, created_at, updated_at`,
+      [
+        validCat,
+        validCat === "belian_kedai" ? (subCategory || "stok_parts") : null,
+        merchant.trim(),
+        (invoiceNo || "").trim(),
+        numAmount.toFixed(2),
+        expenseDate || null,
+        (paymentMethod || "Tunai Kedai").trim(),
+        (notes || "").trim(),
+        expenseId,
+        req.session.shopId
+      ]
+    );
+    const expense = result.rows[0];
+    if (!expense) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Rekod perbelanjaan tidak ditemui untuk kedai ini." });
+    }
+
+    await writeAuditLog(client, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "UPDATE_EXPENSE",
+      entityType: "expenses",
+      entityId: expense.id,
+      details: { category: expense.category, merchant: expense.merchant, amount: expense.amount }
+    });
+
+    await client.query("COMMIT");
+    res.json({ expense });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Gagal mengemas kini rekod perbelanjaan." });
+  } finally {
+    client.release();
+  }
+});
+
+// Hanya OWNER boleh padam perbelanjaan & resit (semak di server melalui requireOwner) & guna SOFT DELETE
+app.delete("/api/expenses/:id", ensureDb, requireAuth, requireOwner, async (req, res) => {
+  const expenseId = Number(req.params.id);
+  if (!expenseId) return res.status(400).json({ error: "ID perbelanjaan tidak sah." });
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `UPDATE expenses
+       SET deleted_at = NOW(), deleted_by = $1
+       WHERE id = $2 AND shop_id = $3 AND deleted_at IS NULL
+       RETURNING id, category, merchant, amount`,
+      [req.session.userId, expenseId, req.session.shopId]
+    );
+    const deleted = result.rows[0];
+    if (!deleted) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Rekod perbelanjaan tidak ditemui atau sudah dipadam." });
+    }
+
+    await client.query(
+      `UPDATE receipts SET deleted_at = NOW()
+       WHERE expense_id = $1 AND shop_id = $2 AND deleted_at IS NULL`,
+      [expenseId, req.session.shopId]
+    );
+
+    await writeAuditLog(client, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "SOFT_DELETE_EXPENSE",
+      entityType: "expenses",
+      entityId: deleted.id,
+      details: { category: deleted.category, merchant: deleted.merchant, amount: deleted.amount }
+    });
+
+    await client.query("COMMIT");
+    res.json({ ok: true, id: deleted.id });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Gagal memadam rekod perbelanjaan." });
   } finally {
     client.release();
   }

@@ -60,7 +60,10 @@ async function refreshTransactions() {
     return;
   }
   try {
-    const { sales } = await apiFetch("/api/sales");
+    const [{ sales }, { expenses }] = await Promise.all([
+      apiFetch("/api/sales"),
+      apiFetch("/api/expenses")
+    ]);
     const mappedSales = sales.map((s) => ({
       id: `sale_${s.id}`,
       dbId: s.id,
@@ -72,12 +75,25 @@ async function refreshTransactions() {
       notes: s.notes,
       createdAt: s.created_at
     }));
-    const nonSalesLocal = localTx.filter((t) => t.type !== "jualan");
-    transactions = [...mappedSales, ...nonSalesLocal].sort(
+    const mappedExpenses = expenses.map((ex) => ({
+      id: `exp_${ex.id}`,
+      dbId: ex.id,
+      type: ex.category,
+      subCategory: ex.sub_category,
+      date: ex.date,
+      merchant: ex.merchant,
+      invoiceNo: ex.invoice_no,
+      paymentMethod: ex.payment_method,
+      amount: Number(ex.amount),
+      notes: ex.notes,
+      hasReceipt: Boolean(ex.has_receipt),
+      createdAt: ex.created_at
+    }));
+    transactions = [...mappedSales, ...mappedExpenses].sort(
       (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
     );
   } catch (err) {
-    console.warn("Gagal muat jualan dari pelayan:", err);
+    console.warn("Gagal muat rekod dari pelayan:", err);
     transactions = localTx;
   }
   renderAll();
@@ -191,10 +207,11 @@ function getNiagawanCategory(tx) {
 function renderTxRow(tx) {
   const sign = tx.type === "jualan" ? "+" : "-";
   const title = tx.type === "jualan" ? (tx.customer || "Pelanggan Walk-in") : (tx.merchant || "Pembekal");
-  const hasImg = Boolean(tx.imageData);
+  const hasImg = Boolean(tx.imageData || tx.hasReceipt);
   const subLabel = tx.type === "belian_kedai" && tx.subCategory && SUBCAT_LABELS[tx.subCategory]
     ? `<span class="tag" style="background:rgba(245,158,11,.12);color:#fcd34d;">${SUBCAT_LABELS[tx.subCategory].short}</span>`
     : "";
+  const editHandler = tx.type === "jualan" ? `openEditSale('${tx.id}')` : `openEditExpense('${tx.id}')`;
   return `
     <div class="tx-item" data-id="${tx.id}">
       <div class="tx-left">
@@ -210,7 +227,7 @@ function renderTxRow(tx) {
         <span class="tx-amount amt-${tx.type}">${sign} ${formatRM(tx.amount)}</span>
         <div style="display:flex;gap:6px;">
           ${hasImg ? `<button class="btn btn-secondary btn-sm" onclick="viewReceipt('${tx.id}')">👁️ Resit</button>` : ""}
-          ${tx.dbId ? `<button class="btn btn-secondary btn-sm" onclick="openEditSale('${tx.id}')" title="Edit">✏️</button>` : ""}
+          ${tx.dbId ? `<button class="btn btn-secondary btn-sm" onclick="${editHandler}" title="Edit">✏️</button>` : ""}
           ${(!tx.dbId || (currentUser && currentUser.role === "owner")) ? `<button class="btn btn-secondary btn-sm" onclick="removeTx('${tx.id}')" title="Padam">🗑️</button>` : ""}
         </div>
       </div>
@@ -422,12 +439,21 @@ function renderRecords() {
     : '<p class="empty-msg">Tiada rekod ditemui.</p>';
 }
 
-window.viewReceipt = function (id) {
+window.viewReceipt = async function (id) {
   const tx = transactions.find((t) => t.id === id);
   if (!tx) return;
+  let imgSrc = tx.imageData || "";
+  if (!imgSrc && tx.hasReceipt && tx.dbId) {
+    try {
+      const { receipt } = await apiFetch(`/api/expenses/${tx.dbId}/receipt`);
+      imgSrc = receipt?.image_data || "";
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
   $("modalTitle").textContent = `${tx.merchant || "Resit"} (${formatRM(tx.amount)})`;
   $("modalBody").innerHTML = `
-    ${tx.imageData ? `<img src="${tx.imageData}" alt="Gambar Resit" />` : ""}
+    ${imgSrc ? `<img src="${imgSrc}" alt="Gambar Resit" />` : ""}
     <p><strong>Kategori:</strong> ${getTypeLabel(tx.type)}</p>
     <p><strong>No. Invois / Resit:</strong> ${escapeHtml(tx.invoiceNo || "-")}</p>
     <p><strong>Tarikh:</strong> ${tx.date}</p>
@@ -435,6 +461,21 @@ window.viewReceipt = function (id) {
     <p><strong>Nota:</strong> ${escapeHtml(tx.notes || "-")}</p>
   `;
   $("receiptModal").classList.remove("hidden");
+};
+
+window.openEditExpense = function (id) {
+  const tx = transactions.find((t) => t.id === id);
+  if (!tx || !tx.dbId) return;
+  $("editExpId").value = tx.dbId;
+  $("editExpCat").value = tx.type === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
+  $("editExpSubWrap").classList.toggle("hidden", $("editExpCat").value !== "belian_kedai");
+  if (tx.subCategory) $("editExpSub").value = tx.subCategory;
+  $("editExpMerchant").value = tx.merchant || "";
+  $("editExpInvoice").value = tx.invoiceNo || "";
+  $("editExpAmount").value = Number(tx.amount).toFixed(2);
+  $("editExpDate").value = tx.date || todayStr();
+  $("editExpNotes").value = tx.notes || "";
+  $("editExpenseModal").classList.remove("hidden");
 };
 
 window.openEditSale = function (id) {
@@ -454,10 +495,11 @@ window.removeTx = async function (id) {
   if (!confirm("Padam rekod ini?")) return;
 
   if (tx.dbId) {
+    const endpoint = tx.type === "jualan" ? `/api/sales/${tx.dbId}` : `/api/expenses/${tx.dbId}`;
     try {
-      await apiFetch(`/api/sales/${tx.dbId}`, { method: "DELETE" });
+      await apiFetch(endpoint, { method: "DELETE" });
       await refreshTransactions();
-      showToast("Rekod jualan dipadam (soft delete).");
+      showToast("Rekod dipadam (soft delete).");
     } catch (err) {
       showToast(err.message);
     }
@@ -484,7 +526,7 @@ function exportCSV() {
     Number(t.amount || 0).toFixed(2),
     `"${String(t.paymentMethod || "").replace(/"/g, '""')}"`,
     `"${String(t.notes || "").replace(/"/g, '""')}"`,
-    t.imageData ? "Ya" : "Tidak"
+    t.imageData || t.hasReceipt ? "Ya" : "Tidak"
   ]);
   const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
@@ -622,33 +664,41 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   $("receiptForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!currentUser) {
+      showToast("Sila log masuk akaun kedai dahulu untuk simpan rekod.");
+      $("authModal").classList.remove("hidden");
+      return;
+    }
     const amount = parseFloat($("recAmount").value);
     if (isNaN(amount) || amount <= 0) {
       showToast("Sila masukkan jumlah RM yang sah.");
       return;
     }
     const cat = $("recCategory").value;
-    const tx = {
-      id: `tx_${Date.now()}`,
-      type: cat,
-      subCategory: cat === "belian_kedai" ? $("recSubCategory").value : null,
-      date: $("recDate").value || todayStr(),
-      merchant: $("recMerchant").value.trim(),
-      invoiceNo: $("recInvoiceNo").value.trim(),
-      amount,
-      paymentMethod: $("recPayment").value,
-      notes: $("recNotes").value.trim(),
-      imageData: currentReceiptImage,
-      createdAt: new Date().toISOString()
-    };
-    await addTransaction(tx);
-    transactions = await getAllTransactions();
-    currentReceiptImage = null;
-    $("receiptForm").reset();
-    $("receiptAnalyzerCard").classList.add("hidden");
-    renderAll();
-    showToast(`${getTypeLabel(tx.type)} (${formatRM(amount)}) berjaya disimpan!`);
-    switchView("dashboard");
+    try {
+      await apiFetch("/api/expenses", {
+        method: "POST",
+        body: JSON.stringify({
+          category: cat,
+          subCategory: cat === "belian_kedai" ? $("recSubCategory").value : null,
+          expenseDate: $("recDate").value || todayStr(),
+          merchant: $("recMerchant").value.trim(),
+          invoiceNo: $("recInvoiceNo").value.trim(),
+          amount,
+          paymentMethod: $("recPayment").value,
+          notes: $("recNotes").value.trim(),
+          imageData: currentReceiptImage
+        })
+      });
+      await refreshTransactions();
+      currentReceiptImage = null;
+      $("receiptForm").reset();
+      $("receiptAnalyzerCard").classList.add("hidden");
+      showToast(`${getTypeLabel(cat)} (${formatRM(amount)}) berjaya disimpan ke pangkalan data!`);
+      switchView("dashboard");
+    } catch (err) {
+      showToast(err.message);
+    }
   });
 
   // Export & Modals
@@ -668,6 +718,35 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnAccount").addEventListener("click", () => $("authModal").classList.remove("hidden"));
   $("btnCloseAuth").addEventListener("click", () => $("authModal").classList.add("hidden"));
   $("btnCloseEditSale").addEventListener("click", () => $("editSaleModal").classList.add("hidden"));
+  $("btnCloseEditExpense").addEventListener("click", () => $("editExpenseModal").classList.add("hidden"));
+  $("editExpCat").addEventListener("change", () => {
+    $("editExpSubWrap").classList.toggle("hidden", $("editExpCat").value !== "belian_kedai");
+  });
+
+  $("editExpenseForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const expId = $("editExpId").value;
+    const cat = $("editExpCat").value;
+    try {
+      await apiFetch(`/api/expenses/${expId}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          category: cat,
+          subCategory: cat === "belian_kedai" ? $("editExpSub").value : null,
+          merchant: $("editExpMerchant").value.trim(),
+          invoiceNo: $("editExpInvoice").value.trim(),
+          amount: parseFloat($("editExpAmount").value),
+          expenseDate: $("editExpDate").value,
+          notes: $("editExpNotes").value.trim()
+        })
+      });
+      $("editExpenseModal").classList.add("hidden");
+      await refreshTransactions();
+      showToast("Rekod duit keluar dikemas kini!");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
 
   $("tabLogin").addEventListener("click", () => {
     $("tabLogin").classList.add("active");
