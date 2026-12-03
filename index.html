@@ -76,6 +76,14 @@
 
         <div class="card">
           <div class="card-header">
+            <h2>📊 Pecahan Jualan (Cash / QR / Grab / Panda)</h2>
+            <button id="btnCopyDailyReport" class="btn btn-secondary btn-sm">📋 Salin Laporan</button>
+          </div>
+          <div id="channelBreakdown" class="kpi-grid" style="margin-bottom:0;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
             <h2>Transaksi Terkini</h2>
             <button class="link-btn" data-goto="records">Lihat Semua →</button>
           </div>
@@ -88,7 +96,10 @@
       <!-- 2. POS JUALAN -->
       <section id="view-pos" class="view">
         <div class="card">
-          <h2>Servis &amp; Barang Pantas (Kedai Komputer)</h2>
+          <div class="card-header">
+            <h2>Menu / Servis Pantas</h2>
+            <button type="button" class="link-btn" onclick="document.getElementById('btnSettings').click()">✏️ Ubah Menu</button>
+          </div>
           <div id="presetGrid" class="preset-grid"></div>
         </div>
 
@@ -117,12 +128,14 @@
                 <input type="text" id="customerName" placeholder="cth: En. Ahmad / Walk-in" />
               </div>
               <div>
-                <label for="paymentMethod">Kaedah Bayaran</label>
+                <label for="paymentMethod">Kaedah / Saluran Bayaran</label>
                 <select id="paymentMethod">
-                  <option value="Tunai">Tunai</option>
-                  <option value="DuitNow QR">DuitNow QR</option>
-                  <option value="Bank Transfer">Bank Transfer</option>
-                  <option value="Kad">Kad Debit/Kredit</option>
+                  <option value="Tunai">💵 Cash (Tunai)</option>
+                  <option value="DuitNow QR">📱 DuitNow QR</option>
+                  <option value="GrabFood">🟢 GrabFood</option>
+                  <option value="Foodpanda">🩷 Foodpanda</option>
+                  <option value="Bank Transfer">🏦 Bank Transfer</option>
+                  <option value="Kad">💳 Kad Debit/Kredit</option>
                 </select>
               </div>
             </div>
@@ -369,12 +382,14 @@
           <input type="text" id="editSaleCustomer" required style="margin-bottom:8px;" />
           <label for="editSaleAmount">Jumlah (RM)</label>
           <input type="number" id="editSaleAmount" step="0.01" min="0.01" required style="margin-bottom:8px;" />
-          <label for="editSalePayment">Kaedah Bayaran</label>
+          <label for="editSalePayment">Kaedah / Saluran Bayaran</label>
           <select id="editSalePayment" style="margin-bottom:8px;">
-            <option value="Tunai">Tunai</option>
-            <option value="DuitNow QR">DuitNow QR</option>
-            <option value="Bank Transfer">Bank Transfer</option>
-            <option value="Kad">Kad Debit/Kredit</option>
+            <option value="Tunai">💵 Cash (Tunai)</option>
+            <option value="DuitNow QR">📱 DuitNow QR</option>
+            <option value="GrabFood">🟢 GrabFood</option>
+            <option value="Foodpanda">🩷 Foodpanda</option>
+            <option value="Bank Transfer">🏦 Bank Transfer</option>
+            <option value="Kad">💳 Kad Debit/Kredit</option>
           </select>
           <label for="editSaleNotes">Butiran / Item</label>
           <input type="text" id="editSaleNotes" style="margin-bottom:12px;" />
@@ -448,6 +463,23 @@
       <div class="modal-body">
         <label for="settingShopName">Nama Kedai</label>
         <input type="text" id="settingShopName" placeholder="KedaiRepair POS" />
+
+        <label for="settingBizType" style="margin-top: 12px; display: block;">Templat Menu / Servis POS</label>
+        <select id="settingBizType">
+          <option value="computer">💻 Kedai Repair Komputer</option>
+          <option value="takoyaki">🐙 Kedai Takoyaki / F&amp;B</option>
+          <option value="custom">✏️ Custom Sendiri Sahaja</option>
+        </select>
+
+        <div style="margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px;">
+          <label>Urus Item Pantas POS (Tambah / Padam Sendiri)</label>
+          <div class="form-row" style="margin-bottom:8px;">
+            <input type="text" id="newPresetName" placeholder="Nama item (cth: Takoyaki 6 Biji)" />
+            <input type="number" id="newPresetPrice" placeholder="RM" step="0.01" min="0" class="input-price" />
+            <button type="button" id="btnAddPresetItem" class="btn btn-secondary btn-sm">+</button>
+          </div>
+          <div id="customPresetsList" style="max-height:130px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;"></div>
+        </div>
 
         <label for="settingGeminiKey" style="margin-top: 12px; display: block;">
           Gemini API Key (Pilihan — Untuk Imbasan AI Super Tepat)

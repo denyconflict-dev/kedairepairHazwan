@@ -1,16 +1,51 @@
 /**
  * app.js — Logik utama KedaiRepair POS & Pengurus Resit Pintar
  */
-const PRESET_SERVICES = [
-  { name: "Format + Install Windows & Driver", price: 60 },
-  { name: "Cuci Kipas + Tukar Thermal Paste", price: 50 },
-  { name: "Upah Pasang SSD / RAM", price: 35 },
-  { name: "SSD 256GB + Pasang + OS", price: 165 },
-  { name: "SSD 512GB + Pasang + OS", price: 235 },
-  { name: "Tukar Skrin Laptop (Standard)", price: 320 },
-  { name: "Tukar Keyboard Laptop", price: 150 },
-  { name: "Servis Checking / Diagnosa", price: 25 }
-];
+const BIZ_TEMPLATES = {
+  computer: [
+    { name: "Format + Install Windows & Driver", price: 60 },
+    { name: "Cuci Kipas + Tukar Thermal Paste", price: 50 },
+    { name: "Upah Pasang SSD / RAM", price: 35 },
+    { name: "SSD 256GB + Pasang + OS", price: 165 },
+    { name: "SSD 512GB + Pasang + OS", price: 235 },
+    { name: "Tukar Skrin Laptop (Standard)", price: 320 },
+    { name: "Tukar Keyboard Laptop", price: 150 },
+    { name: "Servis Checking / Diagnosa", price: 25 }
+  ],
+  takoyaki: [
+    { name: "Takoyaki 5 Biji (Original)", price: 6 },
+    { name: "Takoyaki 8 Biji (Original)", price: 10 },
+    { name: "Takoyaki 12 Biji (Jumbo)", price: 14 },
+    { name: "Takoyaki Cheese Leleh (6 Biji)", price: 10 },
+    { name: "Takoyaki Mix Seafood / Octopus", price: 12 },
+    { name: "Air Balang / Minuman", price: 4 },
+    { name: "Extra Cheese / Bonito Flakes", price: 2 },
+    { name: "Set Combo Takoyaki + Air", price: 13 }
+  ],
+  custom: []
+};
+
+function getPresetStorageKey() {
+  return currentUser ? `kr_presets_shop_${currentUser.shopId}` : "kr_presets_local";
+}
+
+function getActivePresets() {
+  const customSaved = localStorage.getItem(getPresetStorageKey());
+  if (customSaved) {
+    try {
+      const parsed = JSON.parse(customSaved);
+      if (Array.isArray(parsed)) return parsed;
+    } catch {}
+  }
+  const bizType = localStorage.getItem("kr_biz_type") || "computer";
+  return BIZ_TEMPLATES[bizType] || BIZ_TEMPLATES.computer;
+}
+
+function saveActivePresets(list) {
+  localStorage.setItem(getPresetStorageKey(), JSON.stringify(list));
+  renderPresets();
+  renderSettingsPresetsList();
+}
 
 let transactions = [];
 let cart = [];
@@ -50,6 +85,8 @@ function updateAuthUI() {
     $("authUserPane").classList.add("hidden");
     $("auditLogBox").classList.add("hidden");
   }
+  renderPresets();
+  renderSettingsPresetsList();
 }
 
 async function refreshTransactions() {
@@ -131,9 +168,12 @@ function switchView(viewName) {
 function loadSettings() {
   const shopName = localStorage.getItem("kr_shop_name") || "KedaiRepair POS";
   const geminiKey = localStorage.getItem("kr_gemini_key") || "";
-  $("shopTitle").textContent = shopName;
+  const bizType = localStorage.getItem("kr_biz_type") || "computer";
+  $("shopTitle").textContent = currentUser?.shopName || shopName;
   $("settingShopName").value = shopName;
   $("settingGeminiKey").value = geminiKey;
+  $("settingBizType").value = bizType;
+  renderSettingsPresetsList();
 }
 
 // --- Dashboard ---
@@ -177,6 +217,8 @@ function renderDashboard() {
   $("kpiPersonalCount").textContent = `${personalCount} resit`;
   $("kpiProfit").textContent = formatRM(profit);
   $("kpiNetAfterDraw").textContent = `Baki tunai lepas ambilan: ${formatRM(netCash)}`;
+
+  renderChannelBreakdown(filtered.filter((t) => t.type === "jualan"));
 
   const recentEl = $("recentList");
   const recent = transactions.slice(0, 6);
@@ -243,21 +285,82 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-// --- POS ---
-function renderPresets() {
-  $("presetGrid").innerHTML = PRESET_SERVICES.map(
-    (s, idx) => `
-      <button type="button" class="preset-btn" onclick="addToCartPreset(${idx})">
-        <strong>${escapeHtml(s.name)}</strong>
-        <span>${formatRM(s.price)}</span>
-      </button>
-    `
-  ).join("");
+function computeChannelTotals(salesList) {
+  const channels = {
+    Tunai: { label: "💵 Cash (Tunai)", total: 0, count: 0, color: "var(--accent)" },
+    "DuitNow QR": { label: "📱 DuitNow QR", total: 0, count: 0, color: "var(--primary)" },
+    GrabFood: { label: "🟢 GrabFood", total: 0, count: 0, color: "#10b981" },
+    Foodpanda: { label: "🩷 Foodpanda", total: 0, count: 0, color: "#ec4899" },
+    Lain: { label: "🏦 Transfer / Kad", total: 0, count: 0, color: "#8b5cf6" }
+  };
+  salesList.forEach((tx) => {
+    const amt = Number(tx.amount || 0);
+    const pm = (tx.paymentMethod || "Tunai").trim();
+    const key = channels[pm] ? pm : "Lain";
+    channels[key].total += amt;
+    channels[key].count++;
+  });
+  return channels;
 }
 
+function renderChannelBreakdown(salesList) {
+  const channels = computeChannelTotals(salesList);
+  $("channelBreakdown").innerHTML = Object.values(channels)
+    .map(
+      (c) => `
+      <div class="kpi-card" style="border-left:4px solid ${c.color};">
+        <span class="kpi-label">${c.label}</span>
+        <strong class="kpi-value">${formatRM(c.total)}</strong>
+        <span class="kpi-sub">${c.count} bil</span>
+      </div>`
+    )
+    .join("");
+}
+
+// --- POS ---
+function renderPresets() {
+  const list = getActivePresets();
+  $("presetGrid").innerHTML = list.length
+    ? list
+        .map(
+          (s, idx) => `
+          <button type="button" class="preset-btn" onclick="addToCartPreset(${idx})">
+            <strong>${escapeHtml(s.name)}</strong>
+            <span>${formatRM(s.price)}</span>
+          </button>
+        `
+        )
+        .join("")
+    : '<p class="empty-msg" style="grid-column:1/-1;">Tiada menu pantas. Tekan "✏️ Ubah Menu" untuk tambah item kedai anda.</p>';
+}
+
+function renderSettingsPresetsList() {
+  const el = $("customPresetsList");
+  if (!el) return;
+  const list = getActivePresets();
+  el.innerHTML = list.length
+    ? list
+        .map(
+          (item, idx) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;background:var(--glass-subtle);padding:6px 10px;border-radius:9px;font-size:0.8rem;">
+            <span>${escapeHtml(item.name)} — <strong>${formatRM(item.price)}</strong></span>
+            <button type="button" class="link-btn danger" onclick="deletePresetItem(${idx})">Padam</button>
+          </div>
+        `
+        )
+        .join("")
+    : '<p class="empty-msg" style="padding:6px;">Tiada item lagi.</p>';
+}
+
+window.deletePresetItem = function (idx) {
+  const list = [...getActivePresets()];
+  list.splice(idx, 1);
+  saveActivePresets(list);
+};
+
 window.addToCartPreset = function (idx) {
-  const item = PRESET_SERVICES[idx];
-  addToCart(item.name, item.price);
+  const item = getActivePresets()[idx];
+  if (item) addToCart(item.name, item.price);
 };
 
 function addToCart(name, price) {
@@ -707,11 +810,69 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnSettings").addEventListener("click", () => $("settingsModal").classList.remove("hidden"));
   $("btnCloseSettings").addEventListener("click", () => $("settingsModal").classList.add("hidden"));
   $("btnSaveSettings").addEventListener("click", () => {
+    const newBiz = $("settingBizType").value;
+    const prevBiz = localStorage.getItem("kr_biz_type") || "computer";
     localStorage.setItem("kr_shop_name", $("settingShopName").value.trim() || "KedaiRepair POS");
     localStorage.setItem("kr_gemini_key", $("settingGeminiKey").value.trim());
+    localStorage.setItem("kr_biz_type", newBiz);
+    if (newBiz !== prevBiz) {
+      saveActivePresets(BIZ_TEMPLATES[newBiz] || []);
+    }
     loadSettings();
     $("settingsModal").classList.add("hidden");
-    showToast("Tetapan disimpan!");
+    showToast("Tetapan & menu POS disimpan!");
+  });
+
+  $("btnAddPresetItem").addEventListener("click", () => {
+    const name = $("newPresetName").value.trim();
+    const price = parseFloat($("newPresetPrice").value);
+    if (!name || isNaN(price) || price <= 0) {
+      showToast("Masukkan nama item dan harga RM yang sah.");
+      return;
+    }
+    const list = [...getActivePresets(), { name, price }];
+    saveActivePresets(list);
+    $("newPresetName").value = "";
+    $("newPresetPrice").value = "";
+    showToast("Item menu ditambah!");
+  });
+
+  $("btnCopyDailyReport").addEventListener("click", async () => {
+    const period = $("dashPeriod").value;
+    const today = todayStr();
+    const monthPrefix = today.slice(0, 7);
+    const filtered = transactions.filter((tx) => {
+      if (period === "today") return tx.date === today;
+      if (period === "month") return (tx.date || "").startsWith(monthPrefix);
+      return true;
+    });
+    const salesOnly = filtered.filter((t) => t.type === "jualan");
+    const ch = computeChannelTotals(salesOnly);
+    const totalSales = salesOnly.reduce((s, t) => s + Number(t.amount || 0), 0);
+    const totalShop = filtered.filter((t) => t.type === "belian_kedai").reduce((s, t) => s + Number(t.amount || 0), 0);
+    const shopTitle = $("shopTitle").textContent;
+    const periodName = period === "today" ? `Hari Ini (${today})` : period === "month" ? `Bulan (${monthPrefix})` : "Semua Masa";
+    const text = [
+      `📊 *LAPORAN JUALAN — ${shopTitle}*`,
+      `Tempoh: ${periodName}`,
+      `-------------------------`,
+      `💵 Cash (Tunai): ${formatRM(ch.Tunai.total)} (${ch.Tunai.count} bil)`,
+      `📱 DuitNow QR: ${formatRM(ch["DuitNow QR"].total)} (${ch["DuitNow QR"].count} bil)`,
+      `🟢 GrabFood: ${formatRM(ch.GrabFood.total)} (${ch.GrabFood.count} bil)`,
+      `🩷 Foodpanda: ${formatRM(ch.Foodpanda.total)} (${ch.Foodpanda.count} bil)`,
+      `🏦 Transfer/Kad: ${formatRM(ch.Lain.total)} (${ch.Lain.count} bil)`,
+      `-------------------------`,
+      `✅ *Jumlah Jualan:* ${formatRM(totalSales)}`,
+      `🏪 Belian Kedai: ${formatRM(totalShop)}`,
+      `💰 *Untung Kasar:* ${formatRM(totalSales - totalShop)}`
+    ].join("\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("Laporan harian disalin! Boleh terus tampal di WhatsApp.");
+    } catch {
+      prompt("Salin laporan ini:", text);
+    }
   });
 
   // Auth & Edit Sale events
