@@ -151,16 +151,6 @@
 
           <div id="channelBreakdown" class="kpi-grid" style="margin-bottom:0;"></div>
         </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Transaksi Terkini</h2>
-            <button class="link-btn" data-goto="records">Lihat Semua →</button>
-          </div>
-          <div id="recentList" class="tx-list">
-            <p class="empty-msg">Belum ada transaksi. Mula rekod jualan atau imbas resit!</p>
-          </div>
-        </div>
       </section>
 
       <!-- 2. POS JUALAN -->
@@ -334,7 +324,20 @@
         </div>
       </section>
 
-      <!-- 4. REKOD & EKSPORT (UNTUK NIAGAWAN) -->
+      <!-- 4. TRANSAKSI TERKINI -->
+      <section id="view-recent" class="view">
+        <div class="card">
+          <div class="card-header">
+            <h2>🕒 Transaksi Terkini</h2>
+            <button class="link-btn" data-goto="records">Lihat Semua →</button>
+          </div>
+          <div id="recentList" class="tx-list">
+            <p class="empty-msg">Belum ada transaksi. Mula rekod jualan atau imbas resit!</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. REKOD & EKSPORT (UNTUK NIAGAWAN) -->
       <section id="view-records" class="view">
         <div class="card">
           <div class="card-header">
@@ -370,6 +373,10 @@
       <button class="nav-btn" data-goto="receipt">
         <span>📷</span>
         <small>Imbas Resit</small>
+      </button>
+      <button class="nav-btn" data-goto="recent">
+        <span>🕒</span>
+        <small>Terkini</small>
       </button>
       <button class="nav-btn" data-goto="records">
         <span>📁</span>

@@ -292,10 +292,12 @@ function renderDashboard() {
   renderChannelBreakdown(filtered.filter((t) => t.type === "jualan"));
 
   const recentEl = $("recentList");
-  const recent = transactions.slice(0, 6);
-  recentEl.innerHTML = recent.length
-    ? recent.map(renderTxRow).join("")
-    : '<p class="empty-msg">Belum ada transaksi. Mula rekod jualan atau imbas resit!</p>';
+  const recent = transactions.slice(0, 20);
+  if (recentEl) {
+    recentEl.innerHTML = recent.length
+      ? recent.map(renderTxRow).join("")
+      : '<p class="empty-msg">Belum ada transaksi. Mula rekod jualan atau imbas resit!</p>';
+  }
 }
 
 const SUBCAT_LABELS = {
