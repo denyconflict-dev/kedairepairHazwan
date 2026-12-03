@@ -806,7 +806,7 @@ function exportCSV() {
     showToast("Tiada data untuk dieksport.");
     return;
   }
-  const headers = ["Tarikh", "Jenis", "Kategori Niagawan", "Nama/Supplier", "No. Invois/Resit", "Jumlah (RM)", "Kaedah Bayaran", "Nota", "Ada Resit Digital"];
+  const headers = ["Tarikh", "Jenis", "Kategori Akaun", "Nama/Supplier", "No. Invois/Resit", "Jumlah (RM)", "Kaedah Bayaran", "Nota", "Ada Resit Digital"];
   const rows = transactions.map((t) => [
     t.date,
     getTypeLabel(t.type),
@@ -823,7 +823,8 @@ function exportCSV() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `rekod-kedai-repair-${todayStr()}.csv`;
+  const safeShopSlug = (currentUser?.shopName || "kirakedai").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "kirakedai";
+  a.download = `rekod-${safeShopSlug}-${todayStr()}.csv`;
   a.click();
   URL.revokeObjectURL(url);
   showToast("Fail CSV berjaya dimuat turun!");
