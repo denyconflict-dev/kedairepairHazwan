@@ -118,7 +118,7 @@ app.post("/api/auth/register-shop", ensureDb, async (req, res) => {
 
     const shopRes = await client.query(
       `INSERT INTO shops (name, business_type, menu_items, plan, trial_ends_at, ai_scan_limit)
-       VALUES ($1, $2, '[]'::jsonb, 'trial', NOW() + INTERVAL '14 days', $3)
+       VALUES ($1, $2, '[]'::jsonb, 'pro', NOW() + INTERVAL '14 days', $3)
        RETURNING id, name, business_type, menu_items, plan, trial_ends_at, ai_scan_count, ai_scan_limit, ai_scan_month`,
       [shopName.trim(), cleanBizType, DEFAULT_AI_SCAN_LIMIT]
     );

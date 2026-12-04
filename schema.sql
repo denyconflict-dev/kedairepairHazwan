@@ -12,11 +12,25 @@ CREATE TABLE IF NOT EXISTS shops (
 -- Pastikan jadual shops sedia ada turut mendapat kolum business_type, menu_items, langganan & kuota AI tanpa memadam data
 ALTER TABLE shops ADD COLUMN IF NOT EXISTS business_type VARCHAR(40) NOT NULL DEFAULT 'custom';
 ALTER TABLE shops ADD COLUMN IF NOT EXISTS menu_items JSONB NOT NULL DEFAULT '[]'::jsonb;
-ALTER TABLE shops ADD COLUMN IF NOT EXISTS plan VARCHAR(20) NOT NULL DEFAULT 'trial';
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS plan VARCHAR(20) NOT NULL DEFAULT 'pro';
+ALTER TABLE shops ALTER COLUMN plan SET DEFAULT 'pro';
 ALTER TABLE shops ADD COLUMN IF NOT EXISTS trial_ends_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '14 days');
 ALTER TABLE shops ADD COLUMN IF NOT EXISTS ai_scan_limit INTEGER NOT NULL DEFAULT 300;
 ALTER TABLE shops ADD COLUMN IF NOT EXISTS ai_scan_count INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE shops ADD COLUMN IF NOT EXISTS ai_scan_month VARCHAR(7) NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS app_migrations (
+  name VARCHAR(80) PRIMARY KEY,
+  applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM app_migrations WHERE name = 'beta_free_all_v1') THEN
+    UPDATE shops SET plan = 'pro' WHERE plan = 'trial';
+    INSERT INTO app_migrations (name) VALUES ('beta_free_all_v1');
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
