@@ -302,19 +302,10 @@ async function scanWithServerAI(base64DataUrl) {
 }
 
 async function analyzeReceiptImage(base64DataUrl, isLoggedIn = false) {
-  let fallbackNotice = "";
-  let quotaInfo = null;
-
   if (isLoggedIn) {
     const aiResp = await scanWithServerAI(base64DataUrl);
-    if (aiResp && aiResp.used !== undefined && aiResp.limit !== undefined) {
-      quotaInfo = { used: aiResp.used, limit: aiResp.limit };
-    }
     if (aiResp && aiResp.ok && aiResp.result) {
-      return { source: "KiraKedai AI", quotaInfo, ...aiResp.result };
-    }
-    if (aiResp && aiResp.reason) {
-      fallbackNotice = aiResp.reason;
+      return { source: "Imbasan Pintar", ...aiResp.result };
     }
   }
 
@@ -324,17 +315,13 @@ async function analyzeReceiptImage(base64DataUrl, isLoggedIn = false) {
     const text = result?.data?.text || "";
     const parsed = extractFieldsFromOCRText(text);
     return {
-      source: fallbackNotice && fallbackNotice.includes("Kuota") ? "OCR Percuma (Kuota AI Penuh)" : "OCR Percuma",
-      quotaInfo,
-      fallbackNotice,
+      source: "OCR Automatik",
       ...parsed
     };
   }
 
   return {
     source: "Manual",
-    quotaInfo,
-    fallbackNotice,
     merchant: "",
     date: new Date().toISOString().slice(0, 10),
     amount: "",
@@ -371,33 +358,22 @@ async function analyzeReceiptPDF(arrayBuffer, isLoggedIn = false) {
   await firstPage.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
   const previewDataUrl = canvas.toDataURL("image/jpeg", 0.82);
 
-  let fallbackNotice = "";
-  let quotaInfo = null;
-
   if (isLoggedIn) {
     const aiResp = await scanWithServerAI(previewDataUrl);
-    if (aiResp && aiResp.used !== undefined && aiResp.limit !== undefined) {
-      quotaInfo = { used: aiResp.used, limit: aiResp.limit };
-    }
     if (aiResp && aiResp.ok && aiResp.result) {
-      return { source: "PDF + KiraKedai AI", previewDataUrl, quotaInfo, ...aiResp.result };
-    }
-    if (aiResp && aiResp.reason) {
-      fallbackNotice = aiResp.reason;
+      return { source: "PDF Pintar", previewDataUrl, ...aiResp.result };
     }
   }
 
   if (fullText.trim().length > 15) {
     return {
-      source: fallbackNotice && fallbackNotice.includes("Kuota") ? "PDF OCR Percuma (Kuota AI Penuh)" : "PDF Automatik",
+      source: "PDF Automatik",
       previewDataUrl,
-      quotaInfo,
-      fallbackNotice,
       ...extractFieldsFromOCRText(fullText)
     };
   }
 
   // Jika PDF ialah gambar imbasan tanpa lapisan teks, jalankan OCR pada halaman 1
   const ocrRes = await analyzeReceiptImage(previewDataUrl, false);
-  return { ...ocrRes, source: "PDF (OCR Percuma)", previewDataUrl, quotaInfo, fallbackNotice };
+  return { ...ocrRes, source: "PDF (OCR)", previewDataUrl };
 }

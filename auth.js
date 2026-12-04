@@ -1,7 +1,9 @@
 const crypto = require("crypto");
 
 const COOKIE_NAME = "kr_session";
+const ADMIN_COOKIE_NAME = "kr_super_admin";
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 hari
+const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 jam
 const SESSION_SECRET =
   process.env.SESSION_SECRET ||
   (process.env.DATABASE_URL
@@ -95,10 +97,31 @@ function isSuperAdminEmail(email) {
   return list.includes(String(email).trim().toLowerCase());
 }
 
+function setSuperAdminCookie(res, username) {
+  const token = signToken({ superAdmin: true, username, exp: Date.now() + ADMIN_SESSION_TTL_MS });
+  const isProd = process.env.NODE_ENV === "production" || Boolean(process.env.RAILWAY_ENVIRONMENT);
+  const parts = [
+    `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${Math.floor(ADMIN_SESSION_TTL_MS / 1000)}`
+  ];
+  if (isProd) parts.push("Secure");
+  res.setHeader("Set-Cookie", parts.join("; "));
+}
+
+function clearSuperAdminCookie(res) {
+  res.setHeader("Set-Cookie", `${ADMIN_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+}
+
 function requireSuperAdmin(req, res, next) {
-  if (!req.session || !req.session.isSuperAdmin) {
-    return res.status(403).json({ error: "Akses ditolak. Hanya Super Admin dibenarkan." });
+  const cookies = parseCookies(req);
+  const adminSession = verifyToken(cookies[ADMIN_COOKIE_NAME]);
+  if (!adminSession || !adminSession.superAdmin) {
+    return res.status(401).json({ error: "Sila log masuk sebagai Super Admin." });
   }
+  req.superAdmin = adminSession;
   next();
 }
 
@@ -108,5 +131,7 @@ module.exports = {
   requireAuth,
   requireOwner,
   isSuperAdminEmail,
+  setSuperAdminCookie,
+  clearSuperAdminCookie,
   requireSuperAdmin
 };

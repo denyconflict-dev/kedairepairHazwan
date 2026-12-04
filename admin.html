@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ms" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#059669" />
+  <title>Super Admin — KiraKedai POS</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .admin-wrap { max-width: 920px; margin: 0 auto; padding: 18px 14px 48px; }
+    .login-box { max-width: 400px; margin: 10vh auto 0; }
+    .admin-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .admin-search { flex: 1; min-width: 180px; }
+    .ai-bar-track { height: 6px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden; margin-top: 4px; }
+    .ai-bar-fill { height: 100%; background: linear-gradient(90deg, #10b981, #059669); border-radius: 999px; }
+    .ai-bar-fill.warn { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+    .admin-shops-full { display: flex; flex-direction: column; gap: 10px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <img src="icons/icon-192.png" alt="KiraKedai" class="brand-logo-img" />
+      </div>
+      <div class="brand-text">
+        <h1 class="brand-wordmark">Kira<span>Kedai</span></h1>
+        <p class="subtitle">Portal Super Admin</p>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a href="/" class="btn btn-secondary btn-sm" style="text-decoration:none;">← Ke POS</a>
+      <button id="btnAdminLogout" class="btn btn-secondary btn-sm hidden">Log Keluar</button>
+    </div>
+  </header>
+
+  <main class="admin-wrap">
+    <!-- Login View -->
+    <section id="loginSection" class="card login-box">
+      <div class="card-header">
+        <h2>🛡️ Log Masuk Super Admin</h2>
+      </div>
+      <form id="adminLoginForm" style="display:flex;flex-direction:column;gap:10px;">
+        <div>
+          <label for="adminUser">Nama Pengguna</label>
+          <input type="text" id="adminUser" autocomplete="username" required placeholder="admin" />
+        </div>
+        <div>
+          <label for="adminPass">Kata Laluan</label>
+          <input type="password" id="adminPass" autocomplete="current-password" required placeholder="••••••••" />
+        </div>
+        <p id="loginErr" class="hint hidden" style="color:var(--danger);"></p>
+        <button type="submit" class="btn btn-primary full-width">Masuk Panel Kawalan</button>
+      </form>
+    </section>
+
+    <!-- Dashboard View -->
+    <section id="dashboardSection" class="hidden">
+      <div id="serverStatus" class="card" style="padding:12px 14px;margin-bottom:12px;font-size:0.84rem;"></div>
+      <div id="statsGrid" class="admin-stats-grid" style="margin-bottom:14px;"></div>
+
+      <div class="card">
+        <div class="admin-toolbar">
+          <input type="search" id="searchShops" class="admin-search" placeholder="Cari nama kedai, pemilik atau emel..." />
+          <select id="filterPlan" class="select-sm">
+            <option value="all">Semua Status</option>
+            <option value="pro">Pelan Pro</option>
+            <option value="trial">Trial Aktif</option>
+            <option value="expired">Tamat / Digantung</option>
+          </select>
+          <button type="button" id="btnRefresh" class="btn btn-secondary btn-sm">🔄 Muat Semula</button>
+        </div>
+        <div id="shopsList" class="admin-shops-full">
+          <p class="empty-msg">Memuatkan senarai kedai...</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let allShops = [];
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(window._t);
+      window._t = setTimeout(() => t.classList.add("hidden"), 3000);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+        ...opts
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Ralat (${res.status})`);
+      return data;
+    }
+
+    function renderShops() {
+      const q = ($("searchShops").value || "").trim().toLowerCase();
+      const filter = $("filterPlan").value;
+
+      const filtered = allShops.filter((s) => {
+        if (filter === "pro" && s.plan !== "pro") return false;
+        if (filter === "trial" && !(s.plan === "trial" && !s.isExpired)) return false;
+        if (filter === "expired" && !s.isExpired) return false;
+        if (q) {
+          const hay = `${s.name} ${s.ownerName} ${s.ownerEmail} #${s.id}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      $("shopsList").innerHTML = filtered.length
+        ? filtered
+            .map((s) => {
+              const pillClass = s.plan === "pro" ? "pro" : s.isExpired ? "expired" : "trial";
+              const pillText =
+                s.plan === "pro"
+                  ? "PRO AKTIF"
+                  : s.plan === "suspended"
+                    ? "DIGANTUNG"
+                    : s.isExpired
+                      ? "TRIAL TAMAT"
+                      : `TRIAL (${s.daysLeft} HARI)`;
+              const endStr = s.trialEndsAt ? new Date(s.trialEndsAt).toLocaleDateString("ms-MY") : "-";
+              const pct = Math.min(100, Math.round((s.aiScanUsed / Math.max(1, s.aiScanLimit)) * 100));
+              const warnBar = pct >= 85 ? "warn" : "";
+
+              return `
+                <div class="admin-shop-card">
+                  <div class="admin-shop-top">
+                    <div>
+                      <strong>#${s.id} ${escapeHtml(s.name)}</strong>
+                      <div class="admin-shop-meta">
+                        <span>👤 ${escapeHtml(s.ownerName)} (${escapeHtml(s.ownerEmail)})</span>
+                        <span>👥 ${s.userCount} pengguna</span>
+                      </div>
+                    </div>
+                    <span class="plan-pill ${pillClass}">${pillText}</span>
+                  </div>
+                  <div class="admin-shop-meta">
+                    <span>📅 Tamat Trial: <strong>${s.plan === "pro" ? "Tiada Had" : endStr}</strong></span>
+                    <span>📊 ${s.salesCount} jualan • ${s.expensesCount} resit</span>
+                  </div>
+                  <div style="font-size:0.75rem;">
+                    <div style="display:flex;justify-content:space-between;color:var(--muted);">
+                      <span>✨ Penggunaan AI Bulan Ini (Tersembunyi dari user)</span>
+                      <strong style="color:var(--text);">${s.aiScanUsed} / ${s.aiScanLimit} (${pct}%)</strong>
+                    </div>
+                    <div class="ai-bar-track"><div class="ai-bar-fill ${warnBar}" style="width:${pct}%"></div></div>
+                  </div>
+                  <div class="admin-shop-actions">
+                    ${
+                      s.plan !== "pro"
+                        ? `<button class="btn btn-primary btn-sm" onclick="updateShop(${s.id}, { plan: 'pro' })">⭐ Aktifkan Pro</button>`
+                        : `<button class="btn btn-secondary btn-sm" onclick="updateShop(${s.id}, { plan: 'trial', extendDays: 14 })">Tukar ke Trial</button>`
+                    }
+                    <button class="btn btn-secondary btn-sm" onclick="updateShop(${s.id}, { extendDays: 14 })">+14 Hari</button>
+                    <button class="btn btn-secondary btn-sm" onclick="updateShop(${s.id}, { extendDays: 30 })">+30 Hari</button>
+                    <button class="btn btn-secondary btn-sm" onclick="updateShop(${s.id}, { extendDays: 365 })">+1 Tahun</button>
+                    <button class="btn btn-secondary btn-sm" onclick="changeAiLimit(${s.id}, ${s.aiScanLimit})">⚙️ Had AI</button>
+                    <button class="btn btn-secondary btn-sm" onclick="updateShop(${s.id}, { resetAiQuota: true })">Reset AI</button>
+                    ${
+                      s.plan !== "suspended"
+                        ? `<button class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="updateShop(${s.id}, { plan: 'suspended' })">Gantung</button>`
+                        : `<button class="btn btn-secondary btn-sm" onclick="updateShop(${s.id}, { plan: 'trial', extendDays: 14 })">Nyahgantung</button>`
+                    }
+                    <button class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="deleteShop(${s.id}, '${escapeHtml(s.name).replace(/'/g, "\\'")}')">🗑️ Padam</button>
+                  </div>
+                </div>
+              `;
+            })
+            .join("")
+        : '<p class="empty-msg">Tiada kedai sepadan dengan carian.</p>';
+    }
+
+    async function loadDashboard() {
+      try {
+        const { shops, summary } = await api("/api/admin/shops");
+        allShops = shops;
+        $("serverStatus").innerHTML = summary.geminiConfigured
+          ? `✅ <strong>Gemini AI Server Aktif</strong> • Bulan Semasa: <strong>${summary.currentMonth}</strong> • Semua pengguna automatik mendapat imbasan AI mengikut had masing-masing &amp; beralih ke OCR percuma secara senyap apabila mencapai had.`
+          : `⚠️ <strong>GEMINI_API_KEY belum ditetapkan di Railway.</strong>`;
+        $("statsGrid").innerHTML = `
+          <div class="admin-stat-box"><span>Jumlah Kedai</span><strong>${summary.totalShops}</strong></div>
+          <div class="admin-stat-box"><span>Pelan Pro</span><strong style="color:#34d399;">${summary.proShops}</strong></div>
+          <div class="admin-stat-box"><span>Trial Aktif</span><strong style="color:#f59e0b;">${summary.trialShops}</strong></div>
+          <div class="admin-stat-box"><span>Imbasan AI (${summary.currentMonth})</span><strong>${summary.totalAiScansThisMonth}</strong></div>
+        `;
+        renderShops();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    window.updateShop = async function (id, payload) {
+      try {
+        await api(`/api/admin/shops/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
+        showToast("Status kedai berjaya dikemas kini!");
+        await loadDashboard();
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    window.changeAiLimit = async function (id, currentLimit) {
+      const val = prompt("Masukkan had imbasan AI bulanan baharu untuk kedai ini:", String(currentLimit));
+      if (val === null) return;
+      const num = parseInt(val, 10);
+      if (isNaN(num) || num < 0) return showToast("Nombor tidak sah.");
+      await window.updateShop(id, { aiScanLimit: num });
+    };
+
+    window.deleteShop = async function (id, name) {
+      if (!confirm(`Padam kedai "${name}" (#${id}) bersama semua data jualan & resitnya? Tindakan ini tidak boleh dibatalkan.`)) return;
+      try {
+        await api(`/api/admin/shops/${id}`, { method: "DELETE" });
+        showToast(`Kedai ${name} telah dipadam.`);
+        await loadDashboard();
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+
+    function showDashboard() {
+      $("loginSection").classList.add("hidden");
+      $("dashboardSection").classList.remove("hidden");
+      $("btnAdminLogout").classList.remove("hidden");
+      loadDashboard();
+    }
+
+    function showLogin() {
+      $("loginSection").classList.remove("hidden");
+      $("dashboardSection").classList.add("hidden");
+      $("btnAdminLogout").classList.add("hidden");
+    }
+
+    $("adminLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("loginErr").classList.add("hidden");
+      try {
+        await api("/api/admin/login", {
+          method: "POST",
+          body: JSON.stringify({
+            username: $("adminUser").value.trim(),
+            password: $("adminPass").value
+          })
+        });
+        $("adminPass").value = "";
+        showDashboard();
+      } catch (err) {
+        $("loginErr").textContent = err.message;
+        $("loginErr").classList.remove("hidden");
+      }
+    });
+
+    $("btnAdminLogout").addEventListener("click", async () => {
+      await api("/api/admin/logout", { method: "POST" });
+      showLogin();
+      showToast("Berjaya log keluar Super Admin.");
+    });
+
+    $("btnRefresh").addEventListener("click", loadDashboard);
+    $("searchShops").addEventListener("input", renderShops);
+    $("filterPlan").addEventListener("change", renderShops);
+
+    api("/api/admin/me").then(showDashboard).catch(showLogin);
+  </script>
+</body>
+</html>
