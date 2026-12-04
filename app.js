@@ -121,11 +121,9 @@ async function apiFetch(url, options = {}) {
 
 function updateAuthUI() {
   const btn = $("btnAccount");
-  const iconEl = $("brandIcon");
   if (currentUser) {
     btn.textContent = `${currentUser.role === "owner" ? "👑" : "👤"} ${currentUser.name}`;
     $("shopTitle").textContent = currentUser.shopName || "KiraKedai POS";
-    if (iconEl) iconEl.textContent = getBrandIconForBiz(currentUser.businessType);
     $("settingShopName").value = currentUser.shopName || "";
     $("settingBizType").value = currentUser.businessType || "custom";
     $("authGuestPane").classList.add("hidden");
@@ -139,7 +137,6 @@ function updateAuthUI() {
   } else {
     btn.textContent = "🔐 Log Masuk";
     $("shopTitle").textContent = "KiraKedai POS";
-    if (iconEl) iconEl.textContent = "🏪";
     $("settingShopName").value = "";
     $("settingBizType").value = "custom";
     $("authGuestPane").classList.remove("hidden");
@@ -232,8 +229,6 @@ function loadSettings() {
   const shopName = currentUser?.shopName || "KiraKedai POS";
   const bizType = currentUser?.businessType || "custom";
   $("shopTitle").textContent = shopName;
-  const iconEl = $("brandIcon");
-  if (iconEl) iconEl.textContent = getBrandIconForBiz(bizType);
   $("settingShopName").value = currentUser?.shopName || "";
   $("settingGeminiKey").value = geminiKey;
   $("settingBizType").value = bizType;
