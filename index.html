@@ -31,11 +31,15 @@
         </div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
+        <button id="btnSuperAdmin" class="btn btn-primary btn-sm hidden" title="Panel Super Admin">🛡️ Admin</button>
         <button id="btnAccount" class="btn btn-secondary btn-sm">🔐 Log Masuk</button>
         <button id="btnThemeToggle" class="icon-btn" title="Tukar Mod (Default / Gelap)" aria-label="Tukar Mod">🌙</button>
-        <button id="btnSettings" class="icon-btn" title="Tetapan &amp; API Key" aria-label="Tetapan">⚙️</button>
+        <button id="btnSettings" class="icon-btn" title="Tetapan Kedai" aria-label="Tetapan">⚙️</button>
       </div>
     </header>
+
+    <!-- Trial / Langganan Banner -->
+    <div id="trialBanner" class="trial-banner hidden"></div>
 
     <!-- Main Content Views -->
     <main class="main-content">
@@ -587,15 +591,35 @@
           <div id="customPresetsList" style="max-height:130px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;"></div>
         </div>
 
-        <label for="settingGeminiKey" style="margin-top: 12px; display: block;">
-          Gemini API Key (Pilihan — Untuk Imbasan AI Super Tepat)
-        </label>
-        <input type="password" id="settingGeminiKey" placeholder="Masukkan Gemini API Key anda (pilihan)" />
-        <p class="hint" style="margin-top: 6px;">
-          Jika dibiarkan kosong, sistem tetap berfungsi menggunakan OCR tempatan (Tesseract) + pengesan kata kunci pintar. Jika anda masukkan Gemini API Key percuma dari Google AI Studio, resit tulisan tangan atau resit pudar pun boleh dibaca dan dikelaskan dengan sangat tepat.
-        </p>
+        <div style="margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px;">
+          <label>✨ Status Imbasan Resit AI</label>
+          <div id="aiQuotaSummary" class="hint" style="margin-top: 4px; padding: 8px 10px; border-radius: 10px; background: var(--glass-subtle); border: 1px solid var(--border);">
+            Log masuk untuk melihat kuota imbasan AI bulanan anda (300/bulan, automatik guna OCR percuma bila capai had).
+          </div>
+        </div>
 
         <button id="btnSaveSettings" class="btn btn-primary full-width" style="margin-top: 12px;">Simpan Tetapan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Super Admin (Hanya untuk Pemilik Sistem KiraKedai) -->
+  <div id="superAdminModal" class="modal hidden">
+    <div class="modal-content" style="max-width: 680px;">
+      <div class="card-header">
+        <h3>🛡️ Panel Super Admin KiraKedai</h3>
+        <button id="btnCloseSuperAdmin" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="adminServerStatus" class="hint" style="margin-bottom: 10px;"></div>
+        <div id="adminStatsGrid" class="admin-stats-grid" style="margin-bottom: 12px;"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:0.9rem;">Senarai Kedai Berdaftar &amp; Kawalan Trial</strong>
+          <button type="button" id="btnRefreshAdmin" class="btn btn-secondary btn-sm">🔄 Muat Semula</button>
+        </div>
+        <div id="adminShopsList" class="admin-shops-list">
+          <p class="empty-msg">Memuatkan senarai kedai...</p>
+        </div>
       </div>
     </div>
   </div>

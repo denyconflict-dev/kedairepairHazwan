@@ -282,12 +282,39 @@ function preprocessImageForOCR(dataUrl) {
   });
 }
 
-async function analyzeReceiptImage(base64DataUrl, apiKey) {
-  if (apiKey && apiKey.trim().length > 10) {
-    try {
-      return { source: "Gemini AI", ...(await analyzeWithGemini(base64DataUrl, apiKey.trim())) };
-    } catch (err) {
-      console.warn("Gemini gagal, beralih ke OCR tempatan:", err);
+async function scanWithServerAI(base64DataUrl) {
+  const res = await fetch("/api/scan-receipt", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ imageDataUrl: base64DataUrl })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 402 && data.subscriptionExpired) {
+    const err = new Error(data.error || "Tempoh trial tamat.");
+    err.subscriptionExpired = true;
+    throw err;
+  }
+  if (!res.ok) {
+    return { fallbackToOcr: true, reason: data.error || "Ralat pelayan AI." };
+  }
+  return data;
+}
+
+async function analyzeReceiptImage(base64DataUrl, isLoggedIn = false) {
+  let fallbackNotice = "";
+  let quotaInfo = null;
+
+  if (isLoggedIn) {
+    const aiResp = await scanWithServerAI(base64DataUrl);
+    if (aiResp && aiResp.used !== undefined && aiResp.limit !== undefined) {
+      quotaInfo = { used: aiResp.used, limit: aiResp.limit };
+    }
+    if (aiResp && aiResp.ok && aiResp.result) {
+      return { source: "KiraKedai AI", quotaInfo, ...aiResp.result };
+    }
+    if (aiResp && aiResp.reason) {
+      fallbackNotice = aiResp.reason;
     }
   }
 
@@ -295,11 +322,19 @@ async function analyzeReceiptImage(base64DataUrl, apiKey) {
     const ocrReadyImg = await preprocessImageForOCR(base64DataUrl);
     const result = await window.Tesseract.recognize(ocrReadyImg, "eng");
     const text = result?.data?.text || "";
-    return { source: "OCR Tempatan", ...extractFieldsFromOCRText(text) };
+    const parsed = extractFieldsFromOCRText(text);
+    return {
+      source: fallbackNotice && fallbackNotice.includes("Kuota") ? "OCR Percuma (Kuota AI Penuh)" : "OCR Percuma",
+      quotaInfo,
+      fallbackNotice,
+      ...parsed
+    };
   }
 
   return {
     source: "Manual",
+    quotaInfo,
+    fallbackNotice,
     merchant: "",
     date: new Date().toISOString().slice(0, 10),
     amount: "",
@@ -309,7 +344,7 @@ async function analyzeReceiptImage(base64DataUrl, apiKey) {
   };
 }
 
-async function analyzeReceiptPDF(arrayBuffer, apiKey) {
+async function analyzeReceiptPDF(arrayBuffer, isLoggedIn = false) {
   if (!window.pdfjsLib) {
     throw new Error("Pustaka PDF.js belum dimuatkan.");
   }
@@ -336,24 +371,33 @@ async function analyzeReceiptPDF(arrayBuffer, apiKey) {
   await firstPage.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
   const previewDataUrl = canvas.toDataURL("image/jpeg", 0.82);
 
-  if (apiKey && apiKey.trim().length > 10) {
-    try {
-      const aiRes = await analyzeWithGemini(previewDataUrl, apiKey.trim());
-      return { source: "PDF + Gemini AI", previewDataUrl, ...aiRes };
-    } catch (err) {
-      console.warn("Gemini PDF gagal, guna teks PDF:", err);
+  let fallbackNotice = "";
+  let quotaInfo = null;
+
+  if (isLoggedIn) {
+    const aiResp = await scanWithServerAI(previewDataUrl);
+    if (aiResp && aiResp.used !== undefined && aiResp.limit !== undefined) {
+      quotaInfo = { used: aiResp.used, limit: aiResp.limit };
+    }
+    if (aiResp && aiResp.ok && aiResp.result) {
+      return { source: "PDF + KiraKedai AI", previewDataUrl, quotaInfo, ...aiResp.result };
+    }
+    if (aiResp && aiResp.reason) {
+      fallbackNotice = aiResp.reason;
     }
   }
 
   if (fullText.trim().length > 15) {
     return {
-      source: "PDF Automatik",
+      source: fallbackNotice && fallbackNotice.includes("Kuota") ? "PDF OCR Percuma (Kuota AI Penuh)" : "PDF Automatik",
       previewDataUrl,
+      quotaInfo,
+      fallbackNotice,
       ...extractFieldsFromOCRText(fullText)
     };
   }
 
   // Jika PDF ialah gambar imbasan tanpa lapisan teks, jalankan OCR pada halaman 1
-  const ocrRes = await analyzeReceiptImage(previewDataUrl, "");
-  return { ...ocrRes, source: "PDF (OCR)", previewDataUrl };
+  const ocrRes = await analyzeReceiptImage(previewDataUrl, false);
+  return { ...ocrRes, source: "PDF (OCR Percuma)", previewDataUrl, quotaInfo, fallbackNotice };
 }

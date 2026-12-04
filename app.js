@@ -119,6 +119,62 @@ async function apiFetch(url, options = {}) {
   return data;
 }
 
+function updateSubscriptionUI() {
+  const banner = $("trialBanner");
+  const quotaEl = $("aiQuotaSummary");
+  const adminBtn = $("btnSuperAdmin");
+
+  if (adminBtn) {
+    adminBtn.classList.toggle("hidden", !currentUser?.isSuperAdmin);
+  }
+
+  const sub = currentUser?.subscription;
+  if (!currentUser || !sub) {
+    if (banner) banner.classList.add("hidden");
+    if (quotaEl) {
+      quotaEl.innerHTML =
+        "Log masuk untuk menggunakan <strong>300 imbasan AI percuma/bulan</strong> (automatik guna OCR percuma bila capai had).";
+    }
+    return;
+  }
+
+  if (quotaEl) {
+    const pct = Math.min(100, Math.round((sub.aiScanUsed / Math.max(1, sub.aiScanLimit)) * 100));
+    quotaEl.innerHTML = `
+      <div><strong>Imbasan AI Bulan Ini:</strong> ${sub.aiScanUsed} / ${sub.aiScanLimit} (${pct}%)</div>
+      <div style="margin-top:3px;">Apabila mencapai had ${sub.aiScanLimit}/bulan, sistem akan beralih automatik ke OCR percuma tanpa gangguan.</div>
+    `;
+  }
+
+  if (!banner) return;
+  if (currentUser.isSuperAdmin || sub.plan === "pro") {
+    banner.classList.add("hidden");
+    banner.classList.remove("expired");
+    return;
+  }
+
+  if (sub.isExpired) {
+    banner.classList.remove("hidden");
+    banner.classList.add("expired");
+    banner.innerHTML = `
+      <span>⚠️ ${
+        sub.plan === "suspended"
+          ? "Akaun kedai anda sedang digantung."
+          : "Tempoh trial 14 hari anda telah tamat."
+      } Sila hubungi admin KiraKedai untuk aktifkan pelan Pro.</span>
+    `;
+  } else if (sub.plan === "trial") {
+    banner.classList.remove("hidden", "expired");
+    const endDateStr = sub.trialEndsAt ? new Date(sub.trialEndsAt).toLocaleDateString("ms-MY") : "-";
+    banner.innerHTML = `
+      <span>⏳ Pelan Trial: berbaki <strong>${sub.daysLeft} hari</strong> (tamat ${endDateStr})</span>
+      <span>✨ AI: ${sub.aiScanUsed}/${sub.aiScanLimit}</span>
+    `;
+  } else {
+    banner.classList.add("hidden");
+  }
+}
+
 function updateAuthUI() {
   const btn = $("btnAccount");
   if (currentUser) {
@@ -128,10 +184,19 @@ function updateAuthUI() {
     $("settingBizType").value = currentUser.businessType || "custom";
     $("authGuestPane").classList.add("hidden");
     $("authUserPane").classList.remove("hidden");
+    const sub = currentUser.subscription;
+    const planLabel = sub
+      ? sub.plan === "pro"
+        ? "PRO AKTIF"
+        : sub.isExpired
+          ? "TAMAT TEMPOH"
+          : `TRIAL (${sub.daysLeft} HARI)`
+      : "TRIAL";
     $("authUserInfo").innerHTML = `
       <strong>Kedai:</strong> ${escapeHtml(currentUser.shopName)}<br/>
       <strong>Pengguna:</strong> ${escapeHtml(currentUser.name)} (${escapeHtml(currentUser.email)})<br/>
       <strong>Peranan:</strong> <span class="tag tag-jualan">${currentUser.role.toUpperCase()}</span>
+      <span class="tag tag-kedai" style="margin-left:4px;">${planLabel}</span>
     `;
     $("ownerTools").classList.toggle("hidden", currentUser.role !== "owner");
   } else {
@@ -143,6 +208,7 @@ function updateAuthUI() {
     $("authUserPane").classList.add("hidden");
     $("auditLogBox").classList.add("hidden");
   }
+  updateSubscriptionUI();
   renderPresets();
   renderSettingsPresetsList();
 }
@@ -225,13 +291,12 @@ function switchView(viewName) {
 
 // --- Settings ---
 function loadSettings() {
-  const geminiKey = localStorage.getItem("kr_gemini_key") || "";
   const shopName = currentUser?.shopName || "Jualan • Belian Kedai • Ambilan";
   const bizType = currentUser?.businessType || "custom";
   $("shopTitle").textContent = shopName;
   $("settingShopName").value = currentUser?.shopName || "";
-  $("settingGeminiKey").value = geminiKey;
   $("settingBizType").value = bizType;
+  updateSubscriptionUI();
   renderSettingsPresetsList();
 }
 
@@ -627,11 +692,23 @@ async function handleReceiptImageSelected(rawDataUrl) {
   $("aiReasonBox").classList.add("hidden");
   $("recDate").value = todayStr();
 
-  const apiKey = localStorage.getItem("kr_gemini_key") || "";
   try {
-    const res = await analyzeReceiptImage(compressed, apiKey);
+    const res = await analyzeReceiptImage(compressed, Boolean(currentUser));
+    if (res.quotaInfo && currentUser?.subscription) {
+      currentUser.subscription.aiScanUsed = res.quotaInfo.used;
+      currentUser.subscription.aiScanLimit = res.quotaInfo.limit;
+      updateSubscriptionUI();
+    }
+    if (res.fallbackNotice) {
+      showToast(res.fallbackNotice);
+    }
     applyScanResult(res);
   } catch (err) {
+    if (err.subscriptionExpired) {
+      $("scanBadge").textContent = "Trial Tamat";
+      showToast(err.message);
+      return;
+    }
     $("scanBadge").textContent = "Isian Manual";
     showToast("Tidak dapat membaca teks resit secara automatik. Sila isi butiran.");
   }
@@ -645,10 +722,17 @@ async function handleReceiptPDFSelected(file) {
   $("aiReasonBox").classList.add("hidden");
   $("recDate").value = todayStr();
 
-  const apiKey = localStorage.getItem("kr_gemini_key") || "";
   try {
     const buffer = await file.arrayBuffer();
-    const res = await analyzeReceiptPDF(buffer, apiKey);
+    const res = await analyzeReceiptPDF(buffer, Boolean(currentUser));
+    if (res.quotaInfo && currentUser?.subscription) {
+      currentUser.subscription.aiScanUsed = res.quotaInfo.used;
+      currentUser.subscription.aiScanLimit = res.quotaInfo.limit;
+      updateSubscriptionUI();
+    }
+    if (res.fallbackNotice) {
+      showToast(res.fallbackNotice);
+    }
     if (res.previewDataUrl) {
       currentReceiptImage = await compressImage(res.previewDataUrl);
       $("receiptPreviewImg").src = currentReceiptImage;
@@ -660,6 +744,11 @@ async function handleReceiptPDFSelected(file) {
   } catch (err) {
     console.error(err);
     currentReceiptImage = null;
+    if (err.subscriptionExpired) {
+      $("scanBadge").textContent = "Trial Tamat";
+      showToast(err.message);
+      return;
+    }
     $("scanBadge").textContent = "Isian Manual";
     showToast("Gagal membaca fail PDF. Sila isi butiran secara manual.");
   }
@@ -1022,10 +1111,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   $("btnSaveSettings").addEventListener("click", async () => {
-    localStorage.setItem("kr_gemini_key", $("settingGeminiKey").value.trim());
     if (!currentUser) {
       $("settingsModal").classList.add("hidden");
-      showToast("API Key disimpan. Sila log masuk untuk simpan tetapan kedai.");
+      showToast("Sila log masuk untuk simpan tetapan kedai.");
       return;
     }
     const newShopName = $("settingShopName").value.trim() || currentUser.shopName;
@@ -1316,4 +1404,108 @@ document.addEventListener("DOMContentLoaded", async () => {
       showToast(err.message);
     }
   });
+
+  // --- Super Admin Panel ---
+  async function loadAdminShops() {
+    const listEl = $("adminShopsList");
+    const statsEl = $("adminStatsGrid");
+    const statusEl = $("adminServerStatus");
+    if (!listEl) return;
+    listEl.innerHTML = '<p class="empty-msg">Memuatkan senarai kedai...</p>';
+    try {
+      const { shops, summary } = await apiFetch("/api/admin/shops");
+      if (statusEl) {
+        statusEl.innerHTML = summary.geminiConfigured
+          ? "✅ <strong>Gemini AI Server Aktif</strong> — Semua pengguna mendapat 300 imbasan AI/bulan secara automatik."
+          : "⚠️ <strong>GEMINI_API_KEY belum ditetapkan di Railway</strong> — Sila tambah Environment Variable <code>GEMINI_API_KEY</code> di Railway untuk aktifkan imbasan AI.";
+      }
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <div class="admin-stat-box"><span>Jumlah Kedai</span><strong>${summary.totalShops}</strong></div>
+          <div class="admin-stat-box"><span>Pelan Pro</span><strong style="color:#059669;">${summary.proShops}</strong></div>
+          <div class="admin-stat-box"><span>Trial Aktif</span><strong style="color:#d97706;">${summary.trialShops}</strong></div>
+          <div class="admin-stat-box"><span>Imbasan AI (${summary.currentMonth})</span><strong>${summary.totalAiScansThisMonth}</strong></div>
+        `;
+      }
+      listEl.innerHTML = shops.length
+        ? shops
+            .map((s) => {
+              const pillClass = s.plan === "pro" ? "pro" : s.isExpired ? "expired" : "trial";
+              const pillText =
+                s.plan === "pro"
+                  ? "PRO AKTIF"
+                  : s.plan === "suspended"
+                    ? "DIGANTUNG"
+                    : s.isExpired
+                      ? "TRIAL TAMAT"
+                      : `TRIAL (${s.daysLeft} HARI)`;
+              const endStr = s.trialEndsAt ? new Date(s.trialEndsAt).toLocaleDateString("ms-MY") : "-";
+              return `
+                <div class="admin-shop-card">
+                  <div class="admin-shop-top">
+                    <div>
+                      <strong>#${s.id} ${escapeHtml(s.name)}</strong>
+                      <div class="admin-shop-meta">
+                        <span>👤 ${escapeHtml(s.ownerName)} (${escapeHtml(s.ownerEmail)})</span>
+                      </div>
+                    </div>
+                    <span class="plan-pill ${pillClass}">${pillText}</span>
+                  </div>
+                  <div class="admin-shop-meta">
+                    <span>✨ AI: <strong>${s.aiScanUsed}/${s.aiScanLimit}</strong></span>
+                    <span>📅 Tamat Trial: ${s.plan === "pro" ? "Tiada Had" : endStr}</span>
+                    <span>📊 ${s.salesCount} jualan • ${s.expensesCount} resit</span>
+                  </div>
+                  <div class="admin-shop-actions">
+                    ${
+                      s.plan !== "pro"
+                        ? `<button type="button" class="btn btn-primary btn-sm" onclick="adminUpdateShop(${s.id}, { plan: 'pro' })">⭐ Aktifkan Pro</button>`
+                        : `<button type="button" class="btn btn-secondary btn-sm" onclick="adminUpdateShop(${s.id}, { plan: 'trial', extendDays: 14 })">Tukar ke Trial</button>`
+                    }
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="adminUpdateShop(${s.id}, { extendDays: 14 })">+14 Hari</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="adminUpdateShop(${s.id}, { extendDays: 30 })">+30 Hari</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="adminUpdateShop(${s.id}, { resetAiQuota: true })">Reset AI</button>
+                    ${
+                      s.plan !== "suspended"
+                        ? `<button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="adminUpdateShop(${s.id}, { plan: 'suspended' })">Gantung</button>`
+                        : `<button type="button" class="btn btn-secondary btn-sm" onclick="adminUpdateShop(${s.id}, { plan: 'trial', extendDays: 14 })">Nyahgantung</button>`
+                    }
+                  </div>
+                </div>
+              `;
+            })
+            .join("")
+        : '<p class="empty-msg">Tiada kedai berdaftar lagi.</p>';
+    } catch (err) {
+      listEl.innerHTML = `<p class="empty-msg">${escapeHtml(err.message)}</p>`;
+    }
+  }
+
+  window.adminUpdateShop = async function (shopId, payload) {
+    try {
+      await apiFetch(`/api/admin/shops/${shopId}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload)
+      });
+      showToast("Status kedai berjaya dikemas kini!");
+      await loadAdminShops();
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+
+  if ($("btnSuperAdmin")) {
+    $("btnSuperAdmin").addEventListener("click", () => {
+      $("superAdminModal").classList.remove("hidden");
+      loadAdminShops();
+    });
+  }
+  if ($("btnCloseSuperAdmin")) {
+    $("btnCloseSuperAdmin").addEventListener("click", () => {
+      $("superAdminModal").classList.add("hidden");
+    });
+  }
+  if ($("btnRefreshAdmin")) {
+    $("btnRefreshAdmin").addEventListener("click", loadAdminShops);
+  }
 });

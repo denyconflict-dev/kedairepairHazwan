@@ -183,6 +183,125 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Trial / Subscription Banner & Super Admin Panel */
+.trial-banner {
+  margin: 10px 14px 0;
+  padding: 9px 14px;
+  border-radius: 14px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: var(--text);
+}
+
+.trial-banner.expired {
+  background: rgba(220, 38, 38, 0.15);
+  border-color: rgba(220, 38, 38, 0.42);
+  color: var(--danger);
+}
+
+.admin-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .admin-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-stat-box {
+  background: var(--glass-subtle);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+
+.admin-stat-box span {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.admin-stat-box strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.admin-shops-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.admin-shop-card {
+  background: var(--glass-subtle);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-shop-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.admin-shop-meta {
+  font-size: 0.75rem;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.admin-shop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plan-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.plan-pill.pro {
+  background: rgba(16, 185, 129, 0.16);
+  color: #059669;
+}
+
+:root[data-theme="dark"] .plan-pill.pro {
+  color: #34d399;
+}
+
+.plan-pill.trial {
+  background: rgba(245, 158, 11, 0.16);
+  color: #d97706;
+}
+
+.plan-pill.expired {
+  background: rgba(220, 38, 38, 0.16);
+  color: #dc2626;
+}
+
 /* Liquid Glass Cards */
 .card {
   background: var(--glass);

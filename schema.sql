@@ -9,9 +9,14 @@ CREATE TABLE IF NOT EXISTS shops (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Pastikan jadual shops sedia ada turut mendapat kolum business_type & menu_items tanpa memadam data
+-- Pastikan jadual shops sedia ada turut mendapat kolum business_type, menu_items, langganan & kuota AI tanpa memadam data
 ALTER TABLE shops ADD COLUMN IF NOT EXISTS business_type VARCHAR(40) NOT NULL DEFAULT 'custom';
 ALTER TABLE shops ADD COLUMN IF NOT EXISTS menu_items JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS plan VARCHAR(20) NOT NULL DEFAULT 'trial';
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS trial_ends_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '14 days');
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS ai_scan_limit INTEGER NOT NULL DEFAULT 300;
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS ai_scan_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS ai_scan_month VARCHAR(7) NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
@@ -20,8 +25,11 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(190) NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   role VARCHAR(20) NOT NULL CHECK (role IN ('owner', 'staff')),
+  is_super_admin BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_super_admin BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE TABLE IF NOT EXISTS sales (
   id SERIAL PRIMARY KEY,

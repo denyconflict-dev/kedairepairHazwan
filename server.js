@@ -2,13 +2,21 @@ const path = require("path");
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const { pool, initDatabase, writeAuditLog } = require("./db-pg");
-const { setSessionCookie, clearSessionCookie, requireAuth, requireOwner } = require("./auth");
+const {
+  setSessionCookie,
+  clearSessionCookie,
+  requireAuth,
+  requireOwner,
+  isSuperAdminEmail,
+  requireSuperAdmin
+} = require("./auth");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const DEFAULT_AI_SCAN_LIMIT = 300;
 
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "5mb" }));
+app.use(express.json({ limit: "6mb" }));
 app.use(express.static(path.join(__dirname)));
 
 function ensureDb(req, res, next) {
@@ -16,6 +24,59 @@ function ensureDb(req, res, next) {
     return res.status(503).json({ error: "Pangkalan data PostgreSQL (DATABASE_URL) belum dikonfigurasi." });
   }
   next();
+}
+
+function getCurrentYearMonth() {
+  return new Date().toISOString().slice(0, 7);
+}
+
+function resolveIsSuperAdmin(userRow) {
+  if (!userRow) return false;
+  if (userRow.is_super_admin) return true;
+  if (isSuperAdminEmail(userRow.email)) return true;
+  if (!process.env.SUPER_ADMIN_EMAIL && Number(userRow.id) === 1) return true;
+  return false;
+}
+
+function formatSubscription(shopRow) {
+  const plan = shopRow.plan || "trial";
+  const trialEndsAt = shopRow.trial_ends_at ? new Date(shopRow.trial_ends_at).toISOString() : null;
+  const nowMs = Date.now();
+  const endsMs = trialEndsAt ? new Date(trialEndsAt).getTime() : nowMs;
+  const daysLeft = plan === "pro" ? null : Math.max(0, Math.ceil((endsMs - nowMs) / 86400000));
+  const isExpired = plan === "suspended" || (plan === "trial" && trialEndsAt && endsMs < nowMs);
+  const ym = getCurrentYearMonth();
+  const aiScanUsed = shopRow.ai_scan_month === ym ? Number(shopRow.ai_scan_count || 0) : 0;
+  const aiScanLimit = Number(shopRow.ai_scan_limit ?? DEFAULT_AI_SCAN_LIMIT);
+  return { plan, trialEndsAt, daysLeft, isExpired, aiScanUsed, aiScanLimit };
+}
+
+async function requireActiveSubscription(req, res, next) {
+  if (req.session?.isSuperAdmin) return next();
+  try {
+    const r = await pool.query(
+      `SELECT plan, trial_ends_at, ai_scan_count, ai_scan_limit, ai_scan_month FROM shops WHERE id = $1`,
+      [req.session.shopId]
+    );
+    const shop = r.rows[0];
+    if (!shop) return res.status(404).json({ error: "Kedai tidak ditemui." });
+    const sub = formatSubscription(shop);
+    if (sub.isExpired) {
+      return res.status(402).json({
+        error:
+          sub.plan === "suspended"
+            ? "Akaun kedai anda sedang digantung. Sila hubungi admin KiraKedai."
+            : "Tempoh trial kedai anda telah tamat. Sila hubungi admin KiraKedai untuk aktifkan pelan Pro.",
+        subscriptionExpired: true,
+        subscription: sub
+      });
+    }
+    req.shopSubscription = sub;
+    next();
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal menyemak status langganan kedai." });
+  }
 }
 
 // --- AUTH ROUTES ---
@@ -37,8 +98,10 @@ app.post("/api/auth/register-shop", ensureDb, async (req, res) => {
     }
 
     const shopRes = await client.query(
-      "INSERT INTO shops (name, business_type, menu_items) VALUES ($1, $2, '[]'::jsonb) RETURNING id, name, business_type, menu_items",
-      [shopName.trim(), cleanBizType]
+      `INSERT INTO shops (name, business_type, menu_items, plan, trial_ends_at, ai_scan_limit)
+       VALUES ($1, $2, '[]'::jsonb, 'trial', NOW() + INTERVAL '14 days', $3)
+       RETURNING id, name, business_type, menu_items, plan, trial_ends_at, ai_scan_count, ai_scan_limit, ai_scan_month`,
+      [shopName.trim(), cleanBizType, DEFAULT_AI_SCAN_LIMIT]
     );
     const shop = shopRes.rows[0];
     const hash = await bcrypt.hash(password, 12);
@@ -46,10 +109,11 @@ app.post("/api/auth/register-shop", ensureDb, async (req, res) => {
     const userRes = await client.query(
       `INSERT INTO users (shop_id, name, email, password_hash, role)
        VALUES ($1, $2, $3, $4, 'owner')
-       RETURNING id, shop_id, name, email, role`,
+       RETURNING id, shop_id, name, email, role, is_super_admin`,
       [shop.id, name.trim(), cleanEmail, hash]
     );
     const user = userRes.rows[0];
+    const isSuperAdmin = resolveIsSuperAdmin(user);
 
     await writeAuditLog(client, {
       shopId: shop.id,
@@ -63,7 +127,14 @@ app.post("/api/auth/register-shop", ensureDb, async (req, res) => {
     });
 
     await client.query("COMMIT");
-    setSessionCookie(res, { userId: user.id, shopId: shop.id, role: user.role, email: user.email, name: user.name });
+    setSessionCookie(res, {
+      userId: user.id,
+      shopId: shop.id,
+      role: user.role,
+      email: user.email,
+      name: user.name,
+      isSuperAdmin
+    });
     res.status(201).json({
       user: {
         id: user.id,
@@ -73,7 +144,9 @@ app.post("/api/auth/register-shop", ensureDb, async (req, res) => {
         menuItems: Array.isArray(shop.menu_items) ? shop.menu_items : [],
         name: user.name,
         email: user.email,
-        role: user.role
+        role: user.role,
+        isSuperAdmin,
+        subscription: formatSubscription(shop)
       }
     });
   } catch (err) {
@@ -93,8 +166,9 @@ app.post("/api/auth/login", ensureDb, async (req, res) => {
   try {
     const cleanEmail = email.trim().toLowerCase();
     const result = await pool.query(
-      `SELECT u.id, u.shop_id, u.name, u.email, u.password_hash, u.role,
-              s.name AS shop_name, s.business_type, s.menu_items
+      `SELECT u.id, u.shop_id, u.name, u.email, u.password_hash, u.role, u.is_super_admin,
+              s.name AS shop_name, s.business_type, s.menu_items,
+              s.plan, s.trial_ends_at, s.ai_scan_count, s.ai_scan_limit, s.ai_scan_month
        FROM users u
        JOIN shops s ON s.id = u.shop_id
        WHERE u.email = $1`,
@@ -104,6 +178,7 @@ app.post("/api/auth/login", ensureDb, async (req, res) => {
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
       return res.status(401).json({ error: "Emel atau kata laluan salah." });
     }
+    const isSuperAdmin = resolveIsSuperAdmin(user);
 
     await writeAuditLog(pool, {
       shopId: user.shop_id,
@@ -116,7 +191,14 @@ app.post("/api/auth/login", ensureDb, async (req, res) => {
       details: {}
     });
 
-    setSessionCookie(res, { userId: user.id, shopId: user.shop_id, role: user.role, email: user.email, name: user.name });
+    setSessionCookie(res, {
+      userId: user.id,
+      shopId: user.shop_id,
+      role: user.role,
+      email: user.email,
+      name: user.name,
+      isSuperAdmin
+    });
     res.json({
       user: {
         id: user.id,
@@ -126,7 +208,9 @@ app.post("/api/auth/login", ensureDb, async (req, res) => {
         menuItems: Array.isArray(user.menu_items) ? user.menu_items : [],
         name: user.name,
         email: user.email,
-        role: user.role
+        role: user.role,
+        isSuperAdmin,
+        subscription: formatSubscription(user)
       }
     });
   } catch (err) {
@@ -142,8 +226,9 @@ app.post("/api/auth/logout", (req, res) => {
 
 app.get("/api/auth/me", ensureDb, requireAuth, async (req, res) => {
   const result = await pool.query(
-    `SELECT u.id, u.shop_id, u.name, u.email, u.role,
-            s.name AS shop_name, s.business_type, s.menu_items
+    `SELECT u.id, u.shop_id, u.name, u.email, u.role, u.is_super_admin,
+            s.name AS shop_name, s.business_type, s.menu_items,
+            s.plan, s.trial_ends_at, s.ai_scan_count, s.ai_scan_limit, s.ai_scan_month
      FROM users u
      JOIN shops s ON s.id = u.shop_id
      WHERE u.id = $1 AND u.shop_id = $2`,
@@ -151,6 +236,17 @@ app.get("/api/auth/me", ensureDb, requireAuth, async (req, res) => {
   );
   const user = result.rows[0];
   if (!user) return res.status(401).json({ error: "Pengguna tidak ditemui." });
+  const isSuperAdmin = resolveIsSuperAdmin(user);
+  if (Boolean(req.session.isSuperAdmin) !== isSuperAdmin) {
+    setSessionCookie(res, {
+      userId: user.id,
+      shopId: user.shop_id,
+      role: user.role,
+      email: user.email,
+      name: user.name,
+      isSuperAdmin
+    });
+  }
   res.json({
     user: {
       id: user.id,
@@ -160,7 +256,9 @@ app.get("/api/auth/me", ensureDb, requireAuth, async (req, res) => {
       menuItems: Array.isArray(user.menu_items) ? user.menu_items : [],
       name: user.name,
       email: user.email,
-      role: user.role
+      role: user.role,
+      isSuperAdmin,
+      subscription: formatSubscription(user)
     }
   });
 });
@@ -312,7 +410,7 @@ app.get("/api/sales", ensureDb, requireAuth, async (req, res) => {
   }
 });
 
-app.post("/api/sales", ensureDb, requireAuth, async (req, res) => {
+app.post("/api/sales", ensureDb, requireAuth, requireActiveSubscription, async (req, res) => {
   const { customerName, paymentMethod, amount, notes, saleDate } = req.body || {};
   const numAmount = Number(amount);
   if (isNaN(numAmount) || numAmount <= 0) {
@@ -362,7 +460,7 @@ app.post("/api/sales", ensureDb, requireAuth, async (req, res) => {
 });
 
 // Rekod pukal 5 pecahan jualan manual (Cash, DuitNow QR, GrabFood, Foodpanda, Transfer/Kad)
-app.post("/api/sales/bulk", ensureDb, requireAuth, async (req, res) => {
+app.post("/api/sales/bulk", ensureDb, requireAuth, requireActiveSubscription, async (req, res) => {
   const { saleDate, notes, entries } = req.body || {};
   if (!Array.isArray(entries) || entries.length === 0) {
     return res.status(400).json({ error: "Sila masukkan sekurang-kurangnya satu jumlah pecahan jualan." });
@@ -579,7 +677,7 @@ app.get("/api/expenses/:id/receipt", ensureDb, requireAuth, async (req, res) => 
   }
 });
 
-app.post("/api/expenses", ensureDb, requireAuth, async (req, res) => {
+app.post("/api/expenses", ensureDb, requireAuth, requireActiveSubscription, async (req, res) => {
   const { category, subCategory, merchant, invoiceNo, amount, expenseDate, paymentMethod, notes, imageData } = req.body || {};
   const validCat = category === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
   const numAmount = Number(amount);
@@ -764,6 +862,238 @@ app.delete("/api/expenses/:id", ensureDb, requireAuth, requireOwner, async (req,
     res.status(500).json({ error: "Gagal memadam rekod perbelanjaan." });
   } finally {
     client.release();
+  }
+});
+
+// --- IMBASAN RESIT AI (GEMINI SERVER-SIDE + KUOTA 300/BULAN + AUTO FALLBACK OCR) ---
+app.post("/api/scan-receipt", ensureDb, requireAuth, requireActiveSubscription, async (req, res) => {
+  const { imageDataUrl } = req.body || {};
+  if (!imageDataUrl || typeof imageDataUrl !== "string" || !imageDataUrl.includes(",")) {
+    return res.status(400).json({ error: "Gambar resit tidak sah." });
+  }
+
+  try {
+    const shopRes = await pool.query(
+      `SELECT id, ai_scan_count, ai_scan_limit, ai_scan_month FROM shops WHERE id = $1`,
+      [req.session.shopId]
+    );
+    const shop = shopRes.rows[0];
+    if (!shop) return res.status(404).json({ error: "Kedai tidak ditemui." });
+
+    const ym = getCurrentYearMonth();
+    const used = shop.ai_scan_month === ym ? Number(shop.ai_scan_count || 0) : 0;
+    const limit = Number(shop.ai_scan_limit ?? DEFAULT_AI_SCAN_LIMIT);
+
+    const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+    if (!apiKey) {
+      return res.json({
+        fallbackToOcr: true,
+        quotaExceeded: false,
+        used,
+        limit,
+        reason: "Imbasan AI server belum diaktifkan — menggunakan OCR percuma."
+      });
+    }
+
+    if (used >= limit) {
+      return res.json({
+        fallbackToOcr: true,
+        quotaExceeded: true,
+        used,
+        limit,
+        reason: `Kuota ${limit} imbasan AI bulan ini telah penuh — automatik guna OCR percuma.`
+      });
+    }
+
+    const base64 = imageDataUrl.split(",")[1];
+    const mimeType = imageDataUrl.split(";")[0].split(":")[1] || "image/jpeg";
+    const prompt = `Anda ialah pembantu akaun untuk sistem POS KiraKedai di Malaysia.
+Analisis gambar resit ini dan pulangkan JSON SAHAJA (tanpa markdown) dengan medan berikut:
+{
+  "merchant": "Nama kedai, syarikat kurier, atau pembekal (tanpa nombor SSM/alamat)",
+  "invoiceNo": "Nombor invois / resit / waybill (kosong jika tiada)",
+  "date": "YYYY-MM-DD (tarikh resit, atau hari ini jika tiada)",
+  "amount": 0.00,
+  "notes": "Ringkasan pendek item (cth: Stok Bahan / Bateri Laptop / Postage)",
+  "category": "belian_kedai" atau "ambilan_peribadi",
+  "subCategory": "stok_parts" | "pos_sub_repair" | "upah_sub_repair" | "operasi_kedai",
+  "reason": "Sebab ringkas dalam Bahasa Melayu kenapa ia dikelaskan begitu"
+}
+Panduan pengkelasan:
+- "belian_kedai" + "pos_sub_repair": resit kurier/postage (GDEX, J&T, PosLaju, NinjaVan, DHL, Lalamove, Flash).
+- "belian_kedai" + "upah_sub_repair": invois/resit upah sub-repair / sub-kontrak dari supplier.
+- "belian_kedai" + "stok_parts": stok barang niaga, bahan mentah kedai, alat ganti, peralatan kedai.
+- "belian_kedai" + "operasi_kedai": bil utiliti, internet, sewa kedai, alat tulis.
+- "ambilan_peribadi": makanan/minuman peribadi, barang dapur rumah, petrol/tol peribadi, farmasi, atau perbelanjaan peribadi pemilik.`;
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const gemRes = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType, data: base64 } }
+            ]
+          }
+        ],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: "application/json"
+        }
+      })
+    });
+
+    if (!gemRes.ok) {
+      console.warn("Gemini API server error:", gemRes.status);
+      return res.json({
+        fallbackToOcr: true,
+        quotaExceeded: false,
+        used,
+        limit,
+        reason: "AI sibuk sebentar — automatik guna OCR percuma."
+      });
+    }
+
+    const gemData = await gemRes.json();
+    const raw = gemData?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+    const parsed = JSON.parse(raw);
+    const cleanAmt = parseFloat(String(parsed.amount ?? "").replace(/[^0-9.]/g, ""));
+
+    const updRes = await pool.query(
+      `UPDATE shops
+       SET ai_scan_count = CASE WHEN ai_scan_month = $1 THEN ai_scan_count + 1 ELSE 1 END,
+           ai_scan_month = $1
+       WHERE id = $2
+       RETURNING ai_scan_count, ai_scan_limit`,
+      [ym, req.session.shopId]
+    );
+    const newUsed = Number(updRes.rows[0]?.ai_scan_count || used + 1);
+
+    res.json({
+      ok: true,
+      used: newUsed,
+      limit,
+      result: {
+        merchant: parsed.merchant || "",
+        invoiceNo: parsed.invoiceNo || "",
+        date: parsed.date || new Date().toISOString().slice(0, 10),
+        amount: !isNaN(cleanAmt) && cleanAmt > 0 ? cleanAmt.toFixed(2) : "",
+        notes: parsed.notes || "",
+        category: parsed.category === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai",
+        subCategory: parsed.subCategory || "stok_parts",
+        reason: parsed.reason || "Dianalisis oleh KiraKedai AI."
+      }
+    });
+  } catch (err) {
+    console.error("Ralat /api/scan-receipt:", err);
+    res.json({
+      fallbackToOcr: true,
+      quotaExceeded: false,
+      reason: "Ralat sambungan AI — automatik guna OCR percuma."
+    });
+  }
+});
+
+// --- SUPER ADMIN ROUTES (KAWALAN TRIAL, PELAN PRO & KUOTA AI SEMUA KEDAI) ---
+app.get("/api/admin/shops", ensureDb, requireAuth, requireSuperAdmin, async (req, res) => {
+  try {
+    const ym = getCurrentYearMonth();
+    const result = await pool.query(
+      `SELECT s.id, s.name, s.business_type, s.plan, s.trial_ends_at,
+              s.ai_scan_count, s.ai_scan_limit, s.ai_scan_month, s.created_at,
+              (SELECT u.name FROM users u WHERE u.shop_id = s.id AND u.role = 'owner' ORDER BY u.id ASC LIMIT 1) AS owner_name,
+              (SELECT u.email FROM users u WHERE u.shop_id = s.id AND u.role = 'owner' ORDER BY u.id ASC LIMIT 1) AS owner_email,
+              (SELECT COUNT(*)::int FROM users u WHERE u.shop_id = s.id) AS user_count,
+              (SELECT COUNT(*)::int FROM sales sa WHERE sa.shop_id = s.id AND sa.deleted_at IS NULL) AS sales_count,
+              (SELECT COUNT(*)::int FROM expenses ex WHERE ex.shop_id = s.id AND ex.deleted_at IS NULL) AS expenses_count
+       FROM shops s
+       ORDER BY s.id ASC`
+    );
+
+    const shops = result.rows.map((row) => {
+      const sub = formatSubscription(row);
+      return {
+        id: row.id,
+        name: row.name,
+        businessType: row.business_type || "custom",
+        ownerName: row.owner_name || "-",
+        ownerEmail: row.owner_email || "-",
+        userCount: row.user_count || 0,
+        salesCount: row.sales_count || 0,
+        expensesCount: row.expenses_count || 0,
+        createdAt: row.created_at,
+        ...sub
+      };
+    });
+
+    const summary = {
+      totalShops: shops.length,
+      proShops: shops.filter((s) => s.plan === "pro").length,
+      trialShops: shops.filter((s) => s.plan === "trial" && !s.isExpired).length,
+      expiredShops: shops.filter((s) => s.isExpired).length,
+      totalAiScansThisMonth: shops.reduce((sum, s) => sum + s.aiScanUsed, 0),
+      geminiConfigured: Boolean((process.env.GEMINI_API_KEY || "").trim()),
+      currentMonth: ym
+    };
+
+    res.json({ shops, summary });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal memuatkan senarai kedai." });
+  }
+});
+
+app.patch("/api/admin/shops/:id", ensureDb, requireAuth, requireSuperAdmin, async (req, res) => {
+  const shopId = Number(req.params.id);
+  if (!Number.isInteger(shopId) || shopId <= 0) {
+    return res.status(400).json({ error: "ID kedai tidak sah." });
+  }
+  const { plan, extendDays, resetAiQuota, aiScanLimit } = req.body || {};
+
+  try {
+    const sets = [];
+    const params = [];
+    let idx = 1;
+
+    if (["trial", "pro", "suspended"].includes(plan)) {
+      sets.push(`plan = $${idx++}`);
+      params.push(plan);
+    }
+    if (Number.isInteger(Number(extendDays)) && Number(extendDays) > 0 && Number(extendDays) <= 3650) {
+      sets.push(`trial_ends_at = GREATEST(NOW(), COALESCE(trial_ends_at, NOW())) + ($${idx++} || ' days')::interval`);
+      params.push(String(Number(extendDays)));
+      if (!plan) {
+        sets.push(`plan = CASE WHEN plan = 'suspended' THEN 'trial' ELSE plan END`);
+      }
+    }
+    if (resetAiQuota === true) {
+      sets.push(`ai_scan_count = 0`);
+    }
+    if (aiScanLimit !== undefined && Number.isInteger(Number(aiScanLimit)) && Number(aiScanLimit) >= 0 && Number(aiScanLimit) <= 100000) {
+      sets.push(`ai_scan_limit = $${idx++}`);
+      params.push(Number(aiScanLimit));
+    }
+
+    if (sets.length === 0) {
+      return res.status(400).json({ error: "Tiada perubahan diberikan." });
+    }
+
+    params.push(shopId);
+    const upd = await pool.query(
+      `UPDATE shops SET ${sets.join(", ")} WHERE id = $${idx}
+       RETURNING id, name, plan, trial_ends_at, ai_scan_count, ai_scan_limit, ai_scan_month`,
+      params
+    );
+    const updated = upd.rows[0];
+    if (!updated) return res.status(404).json({ error: "Kedai tidak ditemui." });
+
+    res.json({ ok: true, shop: { id: updated.id, name: updated.name, ...formatSubscription(updated) } });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mengemas kini kedai." });
   }
 });
 

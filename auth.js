@@ -85,9 +85,28 @@ function requireOwner(req, res, next) {
   next();
 }
 
+function isSuperAdminEmail(email) {
+  const raw = process.env.SUPER_ADMIN_EMAIL || "";
+  if (!raw.trim() || !email) return false;
+  const list = raw
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return list.includes(String(email).trim().toLowerCase());
+}
+
+function requireSuperAdmin(req, res, next) {
+  if (!req.session || !req.session.isSuperAdmin) {
+    return res.status(403).json({ error: "Akses ditolak. Hanya Super Admin dibenarkan." });
+  }
+  next();
+}
+
 module.exports = {
   setSessionCookie,
   clearSessionCookie,
   requireAuth,
-  requireOwner
+  requireOwner,
+  isSuperAdminEmail,
+  requireSuperAdmin
 };
