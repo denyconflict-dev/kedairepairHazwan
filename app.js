@@ -123,7 +123,7 @@ function updateAuthUI() {
   const btn = $("btnAccount");
   if (currentUser) {
     btn.textContent = `${currentUser.role === "owner" ? "👑" : "👤"} ${currentUser.name}`;
-    $("shopTitle").textContent = currentUser.shopName || "KiraKedai POS";
+    $("shopTitle").textContent = currentUser.shopName || "Jualan • Belian Kedai • Ambilan";
     $("settingShopName").value = currentUser.shopName || "";
     $("settingBizType").value = currentUser.businessType || "custom";
     $("authGuestPane").classList.add("hidden");
@@ -136,7 +136,7 @@ function updateAuthUI() {
     $("ownerTools").classList.toggle("hidden", currentUser.role !== "owner");
   } else {
     btn.textContent = "🔐 Log Masuk";
-    $("shopTitle").textContent = "KiraKedai POS";
+    $("shopTitle").textContent = "Jualan • Belian Kedai • Ambilan";
     $("settingShopName").value = "";
     $("settingBizType").value = "custom";
     $("authGuestPane").classList.remove("hidden");
@@ -226,7 +226,7 @@ function switchView(viewName) {
 // --- Settings ---
 function loadSettings() {
   const geminiKey = localStorage.getItem("kr_gemini_key") || "";
-  const shopName = currentUser?.shopName || "KiraKedai POS";
+  const shopName = currentUser?.shopName || "Jualan • Belian Kedai • Ambilan";
   const bizType = currentUser?.businessType || "custom";
   $("shopTitle").textContent = shopName;
   $("settingShopName").value = currentUser?.shopName || "";
