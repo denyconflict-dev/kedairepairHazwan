@@ -1318,12 +1318,20 @@ app.post("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription
   if (!customerName || !deviceModel) {
     return res.status(400).json({ error: "Nama pelanggan dan model peranti/servis diperlukan." });
   }
-  const jobNo = `JS-${Date.now().toString().slice(-6)}`;
   const shareToken = crypto.randomBytes(12).toString("hex");
   const validStatus = ["diterima", "dalam_proses", "siap", "diambil"].includes(status) ? status : "diterima";
   const cleanAcc = accessories && typeof accessories === "object" ? accessories : {};
+  const client = await pool.connect();
   try {
-    const r = await pool.query(
+    await client.query("BEGIN");
+    const seqRes = await client.query(
+      `UPDATE shops SET jobsheet_seq = jobsheet_seq + 1 WHERE id = $1 RETURNING jobsheet_seq`,
+      [req.session.shopId]
+    );
+    const nextSeq = Number(seqRes.rows[0]?.jobsheet_seq || 1);
+    const jobNo = `JS-${String(nextSeq).padStart(6, "0")}`;
+
+    const r = await client.query(
       `INSERT INTO jobsheets (
          shop_id, user_id, job_no, share_token, customer_name, customer_phone, customer_email,
          equipment_type, brand, device_model, serial_no, accessories,
@@ -1359,7 +1367,7 @@ app.post("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription
       ]
     );
     const job = r.rows[0];
-    await writeAuditLog(pool, {
+    await writeAuditLog(client, {
       shopId: req.session.shopId,
       userId: req.session.userId,
       userEmail: req.session.email,
@@ -1369,10 +1377,14 @@ app.post("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription
       entityId: job.id,
       details: { job_no: job.job_no, customer_name: job.customer_name, serial_no: job.serial_no }
     });
+    await client.query("COMMIT");
     res.status(201).json({ jobsheet: job });
   } catch (err) {
+    await client.query("ROLLBACK");
     console.error(err);
     res.status(500).json({ error: "Gagal mencipta jobsheet." });
+  } finally {
+    client.release();
   }
 });
 
