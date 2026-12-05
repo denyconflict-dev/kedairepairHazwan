@@ -26,6 +26,16 @@ CREATE TABLE IF NOT EXISTS app_migrations (
   applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS system_settings (
+  key VARCHAR(80) PRIMARY KEY,
+  value JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO system_settings (key, value)
+VALUES ('maintenance', '{"enabled": false, "message": "Sistem KiraKedai sedang diselenggara buat sementara waktu. Kami akan kembali sebentar lagi."}'::jsonb)
+ON CONFLICT (key) DO NOTHING;
+
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM app_migrations WHERE name = 'beta_free_all_v1') THEN

@@ -839,11 +839,24 @@
     </div>
   </div>
 
+  <!-- Overlay: Mod Penyelenggaraan (Maintenance) -->
+  <div id="maintenanceOverlay" class="modal hidden" style="z-index:999;">
+    <div class="modal-backdrop" style="background:rgba(15,23,42,0.86);backdrop-filter:blur(14px);"></div>
+    <div class="modal-content" style="text-align:center;max-width:420px;">
+      <div style="font-size:2.8rem;margin-bottom:8px;">🛠️</div>
+      <h2 style="margin-bottom:8px;">Penyelenggaraan Sistem</h2>
+      <p id="maintenanceMessageText" class="hint" style="font-size:0.92rem;line-height:1.5;margin-bottom:16px;">
+        Sistem KiraKedai sedang diselenggara buat sementara waktu. Kami akan kembali sebentar lagi.
+      </p>
+      <button type="button" id="btnRetryMaintenance" class="btn btn-primary full-width">🔄 Semak Semula</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261205"></script>
+  <script src="app.js?v=20261205b"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

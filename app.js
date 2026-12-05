@@ -104,6 +104,9 @@ async function apiFetch(url, options = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 503 && data.maintenance) {
+      applyMaintenanceState({ enabled: true, message: data.message || data.error });
+    }
     if (res.status === 401 && !url.startsWith("/api/auth/")) {
       currentUser = null;
       transactions = [];
@@ -117,6 +120,34 @@ async function apiFetch(url, options = {}) {
     throw err;
   }
   return data;
+}
+
+function applyMaintenanceState(maint) {
+  const overlay = $("maintenanceOverlay");
+  if (!overlay) return;
+  if (maint && maint.enabled) {
+    if ($("maintenanceMessageText")) {
+      $("maintenanceMessageText").textContent =
+        maint.message || "Sistem KiraKedai sedang diselenggara buat sementara waktu. Kami akan kembali sebentar lagi.";
+    }
+    overlay.classList.remove("hidden");
+  } else {
+    overlay.classList.add("hidden");
+  }
+}
+
+async function checkSystemMaintenance() {
+  try {
+    const res = await fetch("/api/system/status", { credentials: "same-origin" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const wasHidden = $("maintenanceOverlay")?.classList.contains("hidden");
+    applyMaintenanceState(data.maintenance);
+    if (!wasHidden && !data.maintenance?.enabled) {
+      showToast("Penyelenggaraan selesai! Sistem kembali beroperasi.");
+      if (currentUser) refreshTransactions();
+    }
+  } catch {}
 }
 
 function getCurrentPlan() {
@@ -924,6 +955,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   renderPresets();
   renderCart();
   checkCameraPermissionState();
+
+  await checkSystemMaintenance();
+  setInterval(checkSystemMaintenance, 20000);
+  $("btnRetryMaintenance")?.addEventListener("click", checkSystemMaintenance);
 
   try {
     const { user } = await apiFetch("/api/auth/me");

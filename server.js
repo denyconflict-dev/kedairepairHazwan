@@ -120,6 +120,58 @@ function requirePlan(allowedPlans) {
   };
 }
 
+// --- MOD PENYELENGGARAAN (MAINTENANCE MODE) ---
+const DEFAULT_MAINT_MSG = "Sistem KiraKedai sedang diselenggara buat sementara waktu. Kami akan kembali sebentar lagi.";
+let maintCache = { enabled: false, message: DEFAULT_MAINT_MSG, updatedAt: null, loadedAt: 0 };
+
+async function getMaintenanceState(force = false) {
+  if (!process.env.DATABASE_URL) return maintCache;
+  if (!force && Date.now() - maintCache.loadedAt < 5000) return maintCache;
+  try {
+    const r = await pool.query(`SELECT value, updated_at FROM system_settings WHERE key = 'maintenance'`);
+    const row = r.rows[0];
+    if (row && row.value) {
+      maintCache = {
+        enabled: Boolean(row.value.enabled),
+        message: row.value.message || DEFAULT_MAINT_MSG,
+        updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : null,
+        loadedAt: Date.now()
+      };
+    } else {
+      maintCache.loadedAt = Date.now();
+    }
+  } catch {
+    // Abaikan jika jadual belum wujud semasa startup
+  }
+  return maintCache;
+}
+
+app.get("/api/system/status", async (req, res) => {
+  const maint = await getMaintenanceState();
+  res.json({
+    maintenance: {
+      enabled: maint.enabled,
+      message: maint.message,
+      updatedAt: maint.updatedAt
+    }
+  });
+});
+
+app.use("/api", async (req, res, next) => {
+  if (req.path.startsWith("/admin") || req.path === "/system/status" || req.path === "/auth/logout") {
+    return next();
+  }
+  const maint = await getMaintenanceState();
+  if (maint.enabled) {
+    return res.status(503).json({
+      error: maint.message,
+      maintenance: true,
+      message: maint.message
+    });
+  }
+  next();
+});
+
 // --- AUTH ROUTES ---
 app.post("/api/auth/register-shop", ensureDb, async (req, res) => {
   const { shopName, name, email, password, businessType } = req.body || {};
@@ -1602,6 +1654,38 @@ app.delete("/api/admin/shops/:id", ensureDb, requireSuperAdmin, async (req, res)
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Gagal memadam kedai." });
+  }
+});
+
+app.get("/api/admin/maintenance", ensureDb, requireSuperAdmin, async (req, res) => {
+  const maint = await getMaintenanceState(true);
+  res.json({ maintenance: { enabled: maint.enabled, message: maint.message, updatedAt: maint.updatedAt } });
+});
+
+app.put("/api/admin/maintenance", ensureDb, requireSuperAdmin, async (req, res) => {
+  const { enabled, message } = req.body || {};
+  const cleanEnabled = Boolean(enabled);
+  const cleanMsg = (typeof message === "string" && message.trim() ? message.trim() : DEFAULT_MAINT_MSG).slice(0, 400);
+  try {
+    const val = { enabled: cleanEnabled, message: cleanMsg };
+    const r = await pool.query(
+      `INSERT INTO system_settings (key, value, updated_at)
+       VALUES ('maintenance', $1::jsonb, NOW())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+       RETURNING value, updated_at`,
+      [JSON.stringify(val)]
+    );
+    const row = r.rows[0];
+    maintCache = {
+      enabled: Boolean(row.value.enabled),
+      message: row.value.message,
+      updatedAt: new Date(row.updated_at).toISOString(),
+      loadedAt: Date.now()
+    };
+    res.json({ ok: true, maintenance: { enabled: maintCache.enabled, message: maintCache.message, updatedAt: maintCache.updatedAt } });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mengemas kini mod penyelenggaraan." });
   }
 });
 

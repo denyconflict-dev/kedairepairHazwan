@@ -58,6 +58,20 @@
     <!-- Dashboard View -->
     <section id="dashboardSection" class="hidden">
       <div id="serverStatus" class="card" style="padding:12px 14px;margin-bottom:12px;font-size:0.84rem;"></div>
+
+      <!-- Mod Penyelenggaraan (Maintenance Mode) -->
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+          <h2>🛠️ Mod Penyelenggaraan (Maintenance Mode)</h2>
+          <span id="maintBadge" class="plan-pill pro">🟢 SISTEM BERJALAN</span>
+        </div>
+        <p class="hint" style="margin-bottom:8px;">Apabila diaktifkan, semua pengguna akan menerima notifikasi penyelenggaraan dan tidak boleh menggunakan aplikasi sehingga anda nyahaktifkannya semula.</p>
+        <div class="form-row" style="gap:8px;flex-wrap:wrap;">
+          <input type="text" id="maintMessage" style="flex:1;min-width:220px;" placeholder="Mesej notifikasi kepada pengguna..." />
+          <button type="button" id="btnToggleMaint" class="btn btn-secondary btn-sm">🛠️ Aktifkan Maintenance</button>
+        </div>
+      </div>
+
       <div id="statsGrid" class="admin-stats-grid" style="margin-bottom:14px;"></div>
 
       <div class="card">
@@ -188,10 +202,50 @@
         : '<p class="empty-msg">Tiada kedai sepadan dengan carian.</p>';
     }
 
+    let maintEnabled = false;
+
+    function renderMaintenanceUI(maint) {
+      maintEnabled = Boolean(maint?.enabled);
+      $("maintMessage").value = maint?.message || "Sistem KiraKedai sedang diselenggara buat sementara waktu. Kami akan kembali sebentar lagi.";
+      const badge = $("maintBadge");
+      const btn = $("btnToggleMaint");
+      if (maintEnabled) {
+        badge.className = "plan-pill trial";
+        badge.textContent = "🟠 PENYELENGGARAAN AKTIF";
+        btn.textContent = "✅ Nyahaktifkan (Buka Semula Sistem)";
+        btn.className = "btn btn-accent btn-sm";
+      } else {
+        badge.className = "plan-pill pro";
+        badge.textContent = "🟢 SISTEM BERJALAN";
+        btn.textContent = "🛠️ Aktifkan Maintenance";
+        btn.className = "btn btn-secondary btn-sm";
+      }
+    }
+
+    $("btnToggleMaint").addEventListener("click", async () => {
+      const nextEnabled = !maintEnabled;
+      const msg = $("maintMessage").value.trim();
+      if (nextEnabled && !confirm("Aktifkan Mod Penyelenggaraan sekarang? Semua pengguna akan disekat sementara dan menerima notifikasi.")) return;
+      try {
+        const { maintenance } = await api("/api/admin/maintenance", {
+          method: "PUT",
+          body: JSON.stringify({ enabled: nextEnabled, message: msg })
+        });
+        renderMaintenanceUI(maintenance);
+        showToast(maintenance.enabled ? "Mod penyelenggaraan DIAKTIFKAN!" : "Mod penyelenggaraan DINYAHAKTIFKAN. Sistem dibuka semula!");
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
     async function loadDashboard() {
       try {
-        const { shops, summary } = await api("/api/admin/shops");
+        const [{ shops, summary }, { maintenance }] = await Promise.all([
+          api("/api/admin/shops"),
+          api("/api/admin/maintenance")
+        ]);
         allShops = shops;
+        renderMaintenanceUI(maintenance);
         $("serverStatus").innerHTML = summary.geminiConfigured
           ? `✅ <strong>Gemini AI Server Aktif</strong> • Bulan Semasa: <strong>${summary.currentMonth}</strong> • Permintaan Naik Taraf Menunggu: <strong>${summary.upgradeRequests || 0}</strong>`
           : `⚠️ <strong>GEMINI_API_KEY belum ditetapkan di Railway.</strong>`;
