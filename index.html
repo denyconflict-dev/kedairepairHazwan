@@ -587,15 +587,17 @@
                 <div style="display:flex;gap:6px;flex:1;min-width:220px;justify-content:flex-end;flex-wrap:wrap;">
                   <input type="search" id="searchJobsheets" placeholder="🔍 Cari No. Jobsheet, No. Tel, Nama, S/N..." style="flex:1;min-width:170px;padding:8px 11px;font-size:0.84rem;" />
                   <select id="filterJobsheetStatus" class="select-sm" style="padding:8px 10px;font-size:0.82rem;">
+                    <option value="active" selected>Aktif Di Kedai</option>
                     <option value="all">Semua Status</option>
                     <option value="diterima">Diterima</option>
                     <option value="dalam_proses">Dalam Proses</option>
                     <option value="siap">Siap</option>
-                    <option value="diambil">Sudah Diambil</option>
+                    <option value="diambil">Sudah Diambil (Arkib)</option>
                   </select>
                 </div>
               </div>
               <div id="jobsheetsList" class="tx-list"></div>
+              <div id="jobsheetsPager" class="hidden" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:0.82rem;"></div>
             </div>
           </div>
 
@@ -994,7 +996,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261206f"></script>
+  <script src="app.js?v=20261206g"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

@@ -1481,8 +1481,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // --- LEVEL 3 (KiraKedai Plus+): JOBSHEET, DOKUMEN & INVENTORI ---
   if ($("docDate")) $("docDate").value = todayStr();
-  $("searchJobsheets")?.addEventListener("input", renderJobsheetsList);
-  $("filterJobsheetStatus")?.addEventListener("change", renderJobsheetsList);
+  $("searchJobsheets")?.addEventListener("input", () => renderJobsheetsList(true));
+  $("filterJobsheetStatus")?.addEventListener("change", () => renderJobsheetsList(true));
   document.querySelectorAll(".plus-tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".plus-tab-btn").forEach((b) => b.classList.remove("active"));
@@ -1856,15 +1856,31 @@ function populateShopBrandingForm() {
   }
 }
 
-function renderJobsheetsList() {
+let jobsheetCurrentPage = 1;
+const JOBSHEETS_PER_PAGE = 10;
+
+window.changeJobsheetPage = function (delta) {
+  jobsheetCurrentPage = Math.max(1, jobsheetCurrentPage + delta);
+  renderJobsheetsList();
+};
+
+function renderJobsheetsList(resetPage = false) {
   const el = $("jobsheetsList");
+  const pagerEl = $("jobsheetsPager");
   if (!el) return;
+  if (resetPage) jobsheetCurrentPage = 1;
+
   const q = ($("searchJobsheets")?.value || "").trim().toLowerCase();
-  const statusFilter = $("filterJobsheetStatus")?.value || "all";
+  const statusFilter = $("filterJobsheetStatus")?.value || "active";
   const jsStatusLabels = { diterima: "Diterima", dalam_proses: "Dalam Proses", siap: "Siap", diambil: "Sudah Diambil" };
 
   const filtered = plusJobsheetsCache.filter((j) => {
-    if (statusFilter !== "all" && j.status !== statusFilter) return false;
+    if (!q) {
+      if (statusFilter === "active" && j.status === "diambil") return false;
+      if (statusFilter !== "all" && statusFilter !== "active" && j.status !== statusFilter) return false;
+    } else if (statusFilter !== "all" && statusFilter !== "active" && j.status !== statusFilter) {
+      return false;
+    }
     if (!q) return true;
     const hay = `${j.job_no || ""} ${j.customer_name || ""} ${j.customer_phone || ""} ${j.brand || ""} ${j.device_model || ""} ${j.serial_no || ""} ${j.problem_desc || ""}`.toLowerCase();
     const digitsOnlyQ = q.replace(/[^\d]/g, "");
@@ -1872,8 +1888,13 @@ function renderJobsheetsList() {
     return hay.includes(q) || (digitsOnlyQ.length >= 3 && phoneDigits.includes(digitsOnlyQ));
   });
 
-  el.innerHTML = filtered.length
-    ? filtered
+  const totalPages = Math.max(1, Math.ceil(filtered.length / JOBSHEETS_PER_PAGE));
+  if (jobsheetCurrentPage > totalPages) jobsheetCurrentPage = totalPages;
+  const startIdx = (jobsheetCurrentPage - 1) * JOBSHEETS_PER_PAGE;
+  const pageItems = filtered.slice(startIdx, startIdx + JOBSHEETS_PER_PAGE);
+
+  el.innerHTML = pageItems.length
+    ? pageItems
         .map(
           (j) => `
             <div class="tx-item">
@@ -1896,7 +1917,21 @@ function renderJobsheetsList() {
             </div>`
         )
         .join("")
-    : `<p class="empty-msg">${plusJobsheetsCache.length ? "Tiada jobsheet sepadan dengan carian anda." : "Belum ada jobsheet."}</p>`;
+    : `<p class="empty-msg">${plusJobsheetsCache.length ? (statusFilter === "active" && !q ? "Tiada jobsheet aktif di kedai. Pilih 'Sudah Diambil (Arkib)' atau 'Semua Status' untuk lihat rekod lama." : "Tiada jobsheet sepadan dengan carian anda.") : "Belum ada jobsheet."}</p>`;
+
+  if (pagerEl) {
+    if (filtered.length > JOBSHEETS_PER_PAGE) {
+      pagerEl.classList.remove("hidden");
+      pagerEl.innerHTML = `
+        <button type="button" class="btn btn-secondary btn-sm" onclick="changeJobsheetPage(-1)" ${jobsheetCurrentPage <= 1 ? "disabled" : ""}>← Sebelumnya</button>
+        <span style="color:var(--muted);">Muka <strong>${jobsheetCurrentPage} / ${totalPages}</strong> (${filtered.length} jobsheet)</span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="changeJobsheetPage(1)" ${jobsheetCurrentPage >= totalPages ? "disabled" : ""}>Seterusnya →</button>
+      `;
+    } else {
+      pagerEl.classList.add("hidden");
+      pagerEl.innerHTML = "";
+    }
+  }
 }
 
 async function loadPlusData() {
