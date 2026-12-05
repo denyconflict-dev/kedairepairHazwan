@@ -582,7 +582,19 @@
               </form>
             </div>
             <div class="card">
-              <h2>Senarai Jobsheet</h2>
+              <div class="card-header" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                <h2>Senarai Jobsheet</h2>
+                <div style="display:flex;gap:6px;flex:1;min-width:220px;justify-content:flex-end;flex-wrap:wrap;">
+                  <input type="search" id="searchJobsheets" placeholder="🔍 Cari No. Jobsheet, No. Tel, Nama, S/N..." style="flex:1;min-width:170px;padding:8px 11px;font-size:0.84rem;" />
+                  <select id="filterJobsheetStatus" class="select-sm" style="padding:8px 10px;font-size:0.82rem;">
+                    <option value="all">Semua Status</option>
+                    <option value="diterima">Diterima</option>
+                    <option value="dalam_proses">Dalam Proses</option>
+                    <option value="siap">Siap</option>
+                    <option value="diambil">Sudah Diambil</option>
+                  </select>
+                </div>
+              </div>
               <div id="jobsheetsList" class="tx-list"></div>
             </div>
           </div>
@@ -982,7 +994,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261206e"></script>
+  <script src="app.js?v=20261206f"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

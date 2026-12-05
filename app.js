@@ -1481,6 +1481,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // --- LEVEL 3 (KiraKedai Plus+): JOBSHEET, DOKUMEN & INVENTORI ---
   if ($("docDate")) $("docDate").value = todayStr();
+  $("searchJobsheets")?.addEventListener("input", renderJobsheetsList);
+  $("filterJobsheetStatus")?.addEventListener("change", renderJobsheetsList);
   document.querySelectorAll(".plus-tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".plus-tab-btn").forEach((b) => b.classList.remove("active"));
@@ -1854,27 +1856,30 @@ function populateShopBrandingForm() {
   }
 }
 
-async function loadPlusData() {
-  if (!currentUser || getCurrentPlan() !== "plus") return;
-  populateShopBrandingForm();
-  try {
-    const [{ jobsheets }, { documents }, { items }] = await Promise.all([
-      apiFetch("/api/plus/jobsheets"),
-      apiFetch("/api/plus/documents"),
-      apiFetch("/api/plus/inventory")
-    ]);
-    plusJobsheetsCache = jobsheets;
-    plusDocsCache = documents;
+function renderJobsheetsList() {
+  const el = $("jobsheetsList");
+  if (!el) return;
+  const q = ($("searchJobsheets")?.value || "").trim().toLowerCase();
+  const statusFilter = $("filterJobsheetStatus")?.value || "all";
+  const jsStatusLabels = { diterima: "Diterima", dalam_proses: "Dalam Proses", siap: "Siap", diambil: "Sudah Diambil" };
 
-    const jsStatusLabels = { diterima: "Diterima", dalam_proses: "Dalam Proses", siap: "Siap", diambil: "Sudah Diambil" };
-    $("jobsheetsList").innerHTML = jobsheets.length
-      ? jobsheets
-          .map(
-            (j) => `
+  const filtered = plusJobsheetsCache.filter((j) => {
+    if (statusFilter !== "all" && j.status !== statusFilter) return false;
+    if (!q) return true;
+    const hay = `${j.job_no || ""} ${j.customer_name || ""} ${j.customer_phone || ""} ${j.brand || ""} ${j.device_model || ""} ${j.serial_no || ""} ${j.problem_desc || ""}`.toLowerCase();
+    const digitsOnlyQ = q.replace(/[^\d]/g, "");
+    const phoneDigits = String(j.customer_phone || "").replace(/[^\d]/g, "");
+    return hay.includes(q) || (digitsOnlyQ.length >= 3 && phoneDigits.includes(digitsOnlyQ));
+  });
+
+  el.innerHTML = filtered.length
+    ? filtered
+        .map(
+          (j) => `
             <div class="tx-item">
               <div class="tx-left">
                 <div class="tx-title">${escapeHtml(j.job_no)} • ${escapeHtml(j.customer_name)}</div>
-                <div class="tx-meta">${[j.brand, j.device_model].filter(Boolean).map(escapeHtml).join(" ")}${j.serial_no ? ` • S/N: <strong>${escapeHtml(j.serial_no)}</strong>` : ""}${j.problem_desc ? ` • ${escapeHtml(j.problem_desc)}` : ""}</div>
+                <div class="tx-meta">${[j.brand, j.device_model].filter(Boolean).map(escapeHtml).join(" ")}${j.customer_phone ? ` • ${escapeHtml(j.customer_phone)}` : ""}${j.serial_no ? ` • S/N: <strong>${escapeHtml(j.serial_no)}</strong>` : ""}${j.problem_desc ? ` • ${escapeHtml(j.problem_desc)}` : ""}</div>
                 <div><span class="tag tag-jualan">${jsStatusLabels[j.status] || j.status}</span></div>
               </div>
               <div class="tx-right">
@@ -1889,9 +1894,24 @@ async function loadPlusData() {
                 </div>
               </div>
             </div>`
-          )
-          .join("")
-      : '<p class="empty-msg">Belum ada jobsheet.</p>';
+        )
+        .join("")
+    : `<p class="empty-msg">${plusJobsheetsCache.length ? "Tiada jobsheet sepadan dengan carian anda." : "Belum ada jobsheet."}</p>`;
+}
+
+async function loadPlusData() {
+  if (!currentUser || getCurrentPlan() !== "plus") return;
+  populateShopBrandingForm();
+  try {
+    const [{ jobsheets }, { documents }, { items }] = await Promise.all([
+      apiFetch("/api/plus/jobsheets"),
+      apiFetch("/api/plus/documents"),
+      apiFetch("/api/plus/inventory")
+    ]);
+    plusJobsheetsCache = jobsheets;
+    plusDocsCache = documents;
+
+    renderJobsheetsList();
 
     const docTypeLabels = { quotation: "QUOTATION", invoice: "INVOIS", receipt: "RESIT RASMI" };
     $("documentsList").innerHTML = documents.length
