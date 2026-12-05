@@ -1496,6 +1496,48 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("filterJobsheetStatus")?.addEventListener("change", () => renderJobsheetsList(true));
   $("searchInventory")?.addEventListener("input", renderInventoryList);
 
+  // --- Penjana SKU Pintar Live (cth: "kipas laptop acer" -> "KIP-ACE-001") ---
+  function generateSmartSkuPreview(name) {
+    const stopWords = new Set(["LAPTOP", "PC", "KOMPUTER", "FOR", "UNTUK", "ORIGINAL", "ORI", "NEW", "BARU", "THE", "AND", "DAN"]);
+    const words = String(name || "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter((w) => w.length >= 2);
+    if (!words.length) return "";
+    const first = words[0].slice(0, 3);
+    const rest = words.slice(1).filter((w) => !stopWords.has(w));
+    const second = (rest[0] || words[1] || "").slice(0, 3);
+    const prefix = second ? `${first}-${second}` : first;
+
+    const usedSkus = new Set(plusInventoryCache.map((it) => String(it.sku || "").trim().toUpperCase()));
+    let num = 1;
+    while (usedSkus.has(`${prefix}-${String(num).padStart(3, "0")}`) && num < 999) {
+      num++;
+    }
+    return `${prefix}-${String(num).padStart(3, "0")}`;
+  }
+
+  let invSkuManuallyEdited = false;
+  $("invSku")?.addEventListener("input", () => {
+    invSkuManuallyEdited = Boolean($("invSku").value.trim());
+  });
+  $("invName")?.addEventListener("input", () => {
+    if (invSkuManuallyEdited) return;
+    const skuInp = $("invSku");
+    if (skuInp) skuInp.value = generateSmartSkuPreview($("invName").value);
+  });
+  $("btnGenSmartSku")?.addEventListener("click", () => {
+    invSkuManuallyEdited = false;
+    const skuInp = $("invSku");
+    if (skuInp) {
+      skuInp.value = generateSmartSkuPreview($("invName")?.value || "ITEM");
+    }
+  });
+  $("inventoryForm")?.addEventListener("reset", () => {
+    invSkuManuallyEdited = false;
+  });
+
   // --- POS BARCODE SCANNER (IMBAS SKU -> AUTO HARGA & TOLAK STOK) ---
   async function handlePosBarcodeScan() {
     const inp = $("posBarcodeInput");

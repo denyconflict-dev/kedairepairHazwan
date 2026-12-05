@@ -716,8 +716,11 @@
                     <input type="text" id="invName" required placeholder="cth: SSD Kingston 500GB / Cable Type-C" />
                   </div>
                   <div>
-                    <label for="invSku">Kod / SKU (Kosong = Auto Jana)</label>
-                    <input type="text" id="invSku" placeholder="Auto: SKU-0001" />
+                    <label for="invSku">Kod / SKU (Auto Jana Pintar)</label>
+                    <div class="form-row" style="gap:6px;">
+                      <input type="text" id="invSku" placeholder="cth: KIP-ACE-001" style="font-family:monospace;font-weight:700;" />
+                      <button type="button" id="btnGenSmartSku" class="btn btn-secondary btn-sm" title="Jana semula SKU pintar">🔄</button>
+                    </div>
                   </div>
                 </div>
                 <div class="form-grid">
@@ -1055,7 +1058,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261206h"></script>
+  <script src="app.js?v=20261206i"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

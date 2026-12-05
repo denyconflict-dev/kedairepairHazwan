@@ -1186,21 +1186,36 @@ app.get("/api/plus/inventory", ensureDb, requireAuth, requireActiveSubscription,
   }
 });
 
-async function generateAutoSku(clientOrPool, shopId) {
+function buildSkuPrefixFromName(name) {
+  const stopWords = new Set(["LAPTOP", "PC", "KOMPUTER", "FOR", "UNTUK", "ORIGINAL", "ORI", "NEW", "BARU", "THE", "AND", "DAN"]);
+  const words = String(name || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 2);
+  if (!words.length) return "ITEM";
+  const first = words[0].slice(0, 3);
+  const rest = words.slice(1).filter((w) => !stopWords.has(w));
+  const second = (rest[0] || words[1] || "").slice(0, 3);
+  return second ? `${first}-${second}` : first;
+}
+
+async function generateAutoSku(clientOrPool, shopId, itemName = "") {
+  const prefix = buildSkuPrefixFromName(itemName);
   const cntRes = await clientOrPool.query(
-    `SELECT COUNT(*)::int AS cnt FROM inventory_items WHERE shop_id = $1`,
-    [shopId]
+    `SELECT COUNT(*)::int AS cnt FROM inventory_items WHERE shop_id = $1 AND UPPER(sku) LIKE $2`,
+    [shopId, `${prefix}-%`]
   );
   let seq = (cntRes.rows[0]?.cnt || 0) + 1;
-  for (let tries = 0; tries < 25; tries++) {
-    const candidate = `SKU-${String(seq + tries).padStart(4, "0")}`;
+  for (let tries = 0; tries < 50; tries++) {
+    const candidate = `${prefix}-${String(seq + tries).padStart(3, "0")}`;
     const exists = await clientOrPool.query(
       `SELECT 1 FROM inventory_items WHERE shop_id = $1 AND LOWER(sku) = LOWER($2) AND deleted_at IS NULL LIMIT 1`,
       [shopId, candidate]
     );
     if (exists.rows.length === 0) return candidate;
   }
-  return `SKU-${Date.now().toString().slice(-6)}`;
+  return `${prefix}-${Date.now().toString().slice(-4)}`;
 }
 
 app.get("/api/plus/inventory/lookup", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
@@ -1387,7 +1402,7 @@ app.post("/api/plus/inventory/bulk-in", ensureDb, requireAuth, requireActiveSubs
       }
 
       if (existing) {
-        const finalSku = existing.sku || sku || (await generateAutoSku(client, req.session.shopId));
+        const finalSku = existing.sku || sku || (await generateAutoSku(client, req.session.shopId, name));
         const upd = await client.query(
           `UPDATE inventory_items
            SET sku = $1,
@@ -1402,7 +1417,7 @@ app.post("/api/plus/inventory/bulk-in", ensureDb, requireAuth, requireActiveSubs
         saved.push(upd.rows[0]);
         updatedCount++;
       } else {
-        if (!sku) sku = await generateAutoSku(client, req.session.shopId);
+        if (!sku) sku = await generateAutoSku(client, req.session.shopId, name);
         const ins = await client.query(
           `INSERT INTO inventory_items (shop_id, sku, name, category, stock_qty, min_stock, cost_price, sell_price)
            VALUES ($1, $2, $3, 'Stok Invois', $4, 2, $5, $6)
@@ -1458,7 +1473,7 @@ app.post("/api/plus/inventory", ensureDb, requireAuth, requireActiveSubscription
   const { sku, name, category, stockQty, minStock, costPrice, sellPrice } = req.body || {};
   if (!name || !name.trim()) return res.status(400).json({ error: "Nama barang inventori diperlukan." });
   try {
-    const cleanSku = (sku || "").trim().toUpperCase().slice(0, 60) || (await generateAutoSku(pool, req.session.shopId));
+    const cleanSku = (sku || "").trim().toUpperCase().slice(0, 60) || (await generateAutoSku(pool, req.session.shopId, name));
     const r = await pool.query(
       `INSERT INTO inventory_items (shop_id, sku, name, category, stock_qty, min_stock, cost_price, sell_price)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
