@@ -142,8 +142,51 @@ body {
   letter-spacing: -0.03em;
   color: var(--text);
   white-space: nowrap;
+}
+
+.topbar-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+#btnAccount {
+  white-space: nowrap;
+  max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+    gap: 6px;
+  }
+  .brand {
+    gap: 8px;
+  }
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+  }
+  .brand h1,
+  .brand-wordmark {
+    font-size: 1.04rem;
+  }
+  .topbar-actions {
+    gap: 5px;
+  }
+  .topbar .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  #btnAccount {
+    max-width: 98px;
+    padding: 6px 9px;
+    font-size: 0.75rem;
+  }
 }
 
 .brand-wordmark span {
