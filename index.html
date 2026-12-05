@@ -420,13 +420,53 @@
 
           <!-- Sub-tab: Jobsheet -->
           <div id="plus-tab-jobsheet" class="plus-subtab">
+            <!-- Profil & Logo Kedai untuk Cetakan Jobsheet (Level 3) -->
+            <div class="card">
+              <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+                <h2>🏢 Profil &amp; Logo Jobsheet Kedai</h2>
+                <button type="button" id="btnToggleShopBranding" class="btn btn-secondary btn-sm">⚙️ Tetapkan Logo / Alamat / Terma</button>
+              </div>
+              <p class="hint" id="shopBrandingSummary" style="margin-bottom:0;">Muat naik logo kedai, alamat, no. telefon, emel dan terma &amp; syarat servis anda untuk dipaparkan pada cetakan Jobsheet A4.</p>
+
+              <form id="shopBrandingForm" class="hidden" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+                <label>Logo Kedai (PNG / JPG — Pilihan)</label>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+                  <img id="jsProfileLogoPreview" alt="Pratonton Logo" class="hidden" style="width:64px;height:64px;object-fit:contain;border:1px solid var(--border);border-radius:10px;background:#fff;padding:4px;" />
+                  <input type="file" id="jsProfileLogoInput" accept="image/*" style="flex:1;min-width:180px;" />
+                  <button type="button" id="btnRemoveShopLogo" class="btn btn-secondary btn-sm hidden">🗑️ Buang Logo</button>
+                </div>
+
+                <label for="jsProfileAddress">Alamat Kedai</label>
+                <textarea id="jsProfileAddress" rows="2" placeholder="cth: G-06, PLAZA LARKIN, JALAN GARUDA, 80350 JOHOR BAHRU, JOHOR" style="margin-bottom:8px;"></textarea>
+
+                <div class="form-grid">
+                  <div>
+                    <label for="jsProfilePhone">No. Telefon Kedai</label>
+                    <input type="text" id="jsProfilePhone" placeholder="cth: 07-2387363 / 017-7275653" />
+                  </div>
+                  <div>
+                    <label for="jsProfileEmail">Emel Kedai</label>
+                    <input type="email" id="jsProfileEmail" placeholder="cth: kedaianda@gmail.com" />
+                  </div>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                  <label for="jsProfileTerms" style="margin:0;">Terma &amp; Syarat Servis (Service Term &amp; Condition)</label>
+                  <button type="button" id="btnFillDefaultTerms" class="link-btn" style="font-size:0.78rem;">📋 Isi Contoh Terma</button>
+                </div>
+                <textarea id="jsProfileTerms" rows="5" placeholder="Tulis terma &amp; syarat kedai anda di sini (1 baris = 1 syarat)..." style="margin-bottom:10px;font-size:0.82rem;"></textarea>
+
+                <button type="submit" class="btn btn-primary full-width">💾 Simpan Profil &amp; Logo Jobsheet</button>
+              </form>
+            </div>
+
             <div class="card">
               <h2>📋 Tambah Jobsheet Baru</h2>
               <form id="jobsheetForm">
                 <div class="form-grid">
                   <div>
-                    <label for="jsCustomer">Nama Pelanggan</label>
-                    <input type="text" id="jsCustomer" required placeholder="cth: En. Ali" />
+                    <label for="jsCustomer">Nama Pelanggan *</label>
+                    <input type="text" id="jsCustomer" required placeholder="cth: SUSHANT PUSHKARNA" />
                   </div>
                   <div>
                     <label for="jsPhone">No. Telefon</label>
@@ -435,18 +475,28 @@
                 </div>
                 <div class="form-grid">
                   <div>
-                    <label for="jsDevice">Peranti / Servis</label>
-                    <input type="text" id="jsDevice" required placeholder="cth: Asus Vivobook X415" />
+                    <label for="jsCustomerEmail">Emel Pelanggan (Pilihan)</label>
+                    <input type="email" id="jsCustomerEmail" placeholder="pelanggan@email.com" />
                   </div>
                   <div>
-                    <label for="jsSerial">No. Siri (Pilihan)</label>
-                    <input type="text" id="jsSerial" placeholder="SN..." />
+                    <label for="jsReceivedBy">Diterima Oleh (Staf)</label>
+                    <input type="text" id="jsReceivedBy" placeholder="cth: SYAHMI" />
                   </div>
                 </div>
                 <div class="form-grid">
                   <div>
-                    <label for="jsEst">Anggaran Kos (RM)</label>
-                    <input type="number" id="jsEst" step="0.01" min="0" placeholder="0.00" />
+                    <label for="jsEquipType">Jenis Peranti (Pilihan)</label>
+                    <input type="text" id="jsEquipType" placeholder="cth: NOTEBOOK / PC / TELEFON" />
+                  </div>
+                  <div>
+                    <label for="jsBrand">Jenama / Brand (Pilihan)</label>
+                    <input type="text" id="jsBrand" placeholder="cth: ACER / ASUS / APPLE" />
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <div>
+                    <label for="jsDevice">Model Peranti / Servis *</label>
+                    <input type="text" id="jsDevice" required placeholder="cth: NITRO 5 AN515-52" />
                   </div>
                   <div>
                     <label for="jsStatus">Status</label>
@@ -458,8 +508,53 @@
                     </select>
                   </div>
                 </div>
-                <label for="jsProblem">Masalah / Aduan</label>
-                <input type="text" id="jsProblem" placeholder="cth: Tak boleh on, skrin pecah" style="margin-bottom:10px;" />
+
+                <!-- Serial Number dengan sokongan USB / Bluetooth Barcode Scanner -->
+                <div style="background:var(--glass-subtle);border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:10px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">
+                    <label for="jsSerial" style="margin:0;">🏷️ No. Siri (S/N) — Sokong Barcode Scanner</label>
+                    <span id="snScanStatus" style="font-size:0.74rem;color:var(--muted);">Klik kotak S/N &amp; imbas barcode</span>
+                  </div>
+                  <div class="form-row">
+                    <input type="text" id="jsSerial" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Imbas barcode S/N laptop atau taip..." style="font-family:monospace;font-weight:700;letter-spacing:0.5px;" />
+                    <button type="button" id="btnFocusBarcodeSN" class="btn btn-secondary btn-sm" style="white-space:nowrap;">🔫 Imbas S/N</button>
+                  </div>
+                </div>
+
+                <!-- Aksesori Dilampirkan (Pilihan) -->
+                <div style="margin-bottom:10px;">
+                  <label>Aksesori / Semakan (Pilihan)</label>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:0.8rem;">
+                    <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;"><input type="checkbox" id="accAdaptor" style="width:auto;" /> Adaptor</label>
+                    <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;"><input type="checkbox" id="accBattery" style="width:auto;" /> Battery</label>
+                    <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;"><input type="checkbox" id="accBag" style="width:auto;" /> Bag</label>
+                    <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;"><input type="checkbox" id="accCase" style="width:auto;" /> Case</label>
+                    <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;"><input type="checkbox" id="accHdd" style="width:auto;" /> HDD/SSD</label>
+                    <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;"><input type="checkbox" id="accRam" style="width:auto;" /> RAM</label>
+                    <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;"><input type="checkbox" id="accPost" style="width:auto;" /> Post</label>
+                    <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;"><input type="checkbox" id="accWarranty" style="width:auto;" /> Warranty</label>
+                  </div>
+                </div>
+
+                <div class="form-grid" style="grid-template-columns:repeat(3,1fr);">
+                  <div>
+                    <label for="jsEst">Jumlah Caj (RM)</label>
+                    <input type="number" id="jsEst" step="0.01" min="0" placeholder="0.00" />
+                  </div>
+                  <div>
+                    <label for="jsDeposit">Deposit (RM)</label>
+                    <input type="number" id="jsDeposit" step="0.01" min="0" placeholder="0.00" />
+                  </div>
+                  <div>
+                    <label for="jsDiscount">Diskaun (RM)</label>
+                    <input type="number" id="jsDiscount" step="0.01" min="0" placeholder="0.00" />
+                  </div>
+                </div>
+
+                <label for="jsProblem">Masalah / Aduan (Problem Reported)</label>
+                <input type="text" id="jsProblem" placeholder="cth: CANNOT ON / Skrin pecah" style="margin-bottom:8px;" />
+                <label for="jsDiagnosis">Laporan Baiki (Repair Report — Pilihan)</label>
+                <input type="text" id="jsDiagnosis" placeholder="cth: Tukar IC power / Servis kipas" style="margin-bottom:10px;" />
                 <button type="submit" class="btn btn-primary full-width">💾 Simpan Jobsheet</button>
               </form>
             </div>
@@ -864,7 +959,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261206a"></script>
+  <script src="app.js?v=20261206b"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

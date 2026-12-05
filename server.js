@@ -261,6 +261,7 @@ app.post("/api/auth/login", ensureDb, async (req, res) => {
     const result = await pool.query(
       `SELECT u.id, u.shop_id, u.name, u.email, u.password_hash, u.role, u.is_super_admin,
               s.name AS shop_name, s.business_type, s.menu_items,
+              s.logo_data, s.shop_address, s.shop_phone, s.shop_email, s.jobsheet_terms,
               s.plan, s.trial_ends_at, s.ai_scan_count, s.ai_scan_limit, s.ai_scan_month
        FROM users u
        JOIN shops s ON s.id = u.shop_id
@@ -299,6 +300,11 @@ app.post("/api/auth/login", ensureDb, async (req, res) => {
         shopName: user.shop_name,
         businessType: user.business_type || "custom",
         menuItems: Array.isArray(user.menu_items) ? user.menu_items : [],
+        logoData: user.logo_data || "",
+        shopAddress: user.shop_address || "",
+        shopPhone: user.shop_phone || "",
+        shopEmail: user.shop_email || "",
+        jobsheetTerms: user.jobsheet_terms || "",
         name: user.name,
         email: user.email,
         role: user.role,
@@ -321,6 +327,7 @@ app.get("/api/auth/me", ensureDb, requireAuth, async (req, res) => {
   const result = await pool.query(
     `SELECT u.id, u.shop_id, u.name, u.email, u.role, u.is_super_admin,
             s.name AS shop_name, s.business_type, s.menu_items,
+            s.logo_data, s.shop_address, s.shop_phone, s.shop_email, s.jobsheet_terms,
             s.plan, s.trial_ends_at, s.ai_scan_count, s.ai_scan_limit, s.ai_scan_month
      FROM users u
      JOIN shops s ON s.id = u.shop_id
@@ -347,6 +354,11 @@ app.get("/api/auth/me", ensureDb, requireAuth, async (req, res) => {
       shopName: user.shop_name,
       businessType: user.business_type || "custom",
       menuItems: Array.isArray(user.menu_items) ? user.menu_items : [],
+      logoData: user.logo_data || "",
+      shopAddress: user.shop_address || "",
+      shopPhone: user.shop_phone || "",
+      shopEmail: user.shop_email || "",
+      jobsheetTerms: user.jobsheet_terms || "",
       name: user.name,
       email: user.email,
       role: user.role,
@@ -360,7 +372,8 @@ app.get("/api/auth/me", ensureDb, requireAuth, async (req, res) => {
 app.get("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, name, business_type, menu_items FROM shops WHERE id = $1`,
+      `SELECT id, name, business_type, menu_items, logo_data, shop_address, shop_phone, shop_email, jobsheet_terms
+       FROM shops WHERE id = $1`,
       [req.session.shopId]
     );
     const shop = result.rows[0];
@@ -370,7 +383,12 @@ app.get("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
         id: shop.id,
         shopName: shop.name,
         businessType: shop.business_type || "custom",
-        menuItems: Array.isArray(shop.menu_items) ? shop.menu_items : []
+        menuItems: Array.isArray(shop.menu_items) ? shop.menu_items : [],
+        logoData: shop.logo_data || "",
+        shopAddress: shop.shop_address || "",
+        shopPhone: shop.shop_phone || "",
+        shopEmail: shop.shop_email || "",
+        jobsheetTerms: shop.jobsheet_terms || ""
       }
     });
   } catch (err) {
@@ -380,9 +398,19 @@ app.get("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
 });
 
 app.put("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
-  const { shopName, businessType, menuItems } = req.body || {};
+  const { shopName, businessType, menuItems, logoData, shopAddress, shopPhone, shopEmail, jobsheetTerms } = req.body || {};
   const cleanBizType = ["computer", "takoyaki", "custom"].includes(businessType) ? businessType : null;
   const cleanName = typeof shopName === "string" && shopName.trim() ? shopName.trim().slice(0, 120) : null;
+  const cleanLogo =
+    typeof logoData === "string"
+      ? logoData === "" || logoData.startsWith("data:image/")
+        ? logoData.slice(0, 1500000)
+        : null
+      : null;
+  const cleanAddress = typeof shopAddress === "string" ? shopAddress.trim().slice(0, 500) : null;
+  const cleanPhone = typeof shopPhone === "string" ? shopPhone.trim().slice(0, 80) : null;
+  const cleanEmail = typeof shopEmail === "string" ? shopEmail.trim().slice(0, 190) : null;
+  const cleanTerms = typeof jobsheetTerms === "string" ? jobsheetTerms.trim().slice(0, 6000) : null;
 
   let cleanMenu = null;
   if (Array.isArray(menuItems)) {
@@ -401,10 +429,25 @@ app.put("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
       `UPDATE shops
        SET name = COALESCE($1, name),
            business_type = COALESCE($2, business_type),
-           menu_items = COALESCE($3::jsonb, menu_items)
-       WHERE id = $4
-       RETURNING id, name, business_type, menu_items`,
-      [cleanName, cleanBizType, cleanMenu ? JSON.stringify(cleanMenu) : null, req.session.shopId]
+           menu_items = COALESCE($3::jsonb, menu_items),
+           logo_data = COALESCE($4, logo_data),
+           shop_address = COALESCE($5, shop_address),
+           shop_phone = COALESCE($6, shop_phone),
+           shop_email = COALESCE($7, shop_email),
+           jobsheet_terms = COALESCE($8, jobsheet_terms)
+       WHERE id = $9
+       RETURNING id, name, business_type, menu_items, logo_data, shop_address, shop_phone, shop_email, jobsheet_terms`,
+      [
+        cleanName,
+        cleanBizType,
+        cleanMenu ? JSON.stringify(cleanMenu) : null,
+        cleanLogo,
+        cleanAddress,
+        cleanPhone,
+        cleanEmail,
+        cleanTerms,
+        req.session.shopId
+      ]
     );
     const shop = result.rows[0];
     if (!shop) {
@@ -423,7 +466,8 @@ app.put("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
       details: {
         shopName: shop.name,
         businessType: shop.business_type,
-        menuCount: Array.isArray(shop.menu_items) ? shop.menu_items.length : 0
+        menuCount: Array.isArray(shop.menu_items) ? shop.menu_items.length : 0,
+        hasLogo: Boolean(shop.logo_data)
       }
     });
 
@@ -433,7 +477,12 @@ app.put("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
         id: shop.id,
         shopName: shop.name,
         businessType: shop.business_type || "custom",
-        menuItems: Array.isArray(shop.menu_items) ? shop.menu_items : []
+        menuItems: Array.isArray(shop.menu_items) ? shop.menu_items : [],
+        logoData: shop.logo_data || "",
+        shopAddress: shop.shop_address || "",
+        shopPhone: shop.shop_phone || "",
+        shopEmail: shop.shop_email || "",
+        jobsheetTerms: shop.jobsheet_terms || ""
       }
     });
   } catch (err) {
@@ -1223,8 +1272,10 @@ app.delete("/api/plus/inventory/:id", ensureDb, requireAuth, requireOwner, requi
 app.get("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   try {
     const r = await pool.query(
-      `SELECT id, job_no, customer_name, customer_phone, device_model, serial_no,
-              problem_desc, diagnosis, status, estimated_cost, final_cost, created_at, updated_at
+      `SELECT id, job_no, customer_name, customer_phone, customer_email,
+              equipment_type, brand, device_model, serial_no, accessories,
+              problem_desc, diagnosis, received_by, status,
+              estimated_cost, deposit_paid, discount, final_cost, created_at, updated_at
        FROM jobsheets
        WHERE shop_id = $1 AND deleted_at IS NULL
        ORDER BY created_at DESC`,
@@ -1238,29 +1289,62 @@ app.get("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription,
 });
 
 app.post("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
-  const { customerName, customerPhone, deviceModel, serialNo, problemDesc, diagnosis, status, estimatedCost, finalCost } = req.body || {};
+  const {
+    customerName,
+    customerPhone,
+    customerEmail,
+    equipmentType,
+    brand,
+    deviceModel,
+    serialNo,
+    accessories,
+    problemDesc,
+    diagnosis,
+    receivedBy,
+    status,
+    estimatedCost,
+    depositPaid,
+    discount,
+    finalCost
+  } = req.body || {};
   if (!customerName || !deviceModel) {
     return res.status(400).json({ error: "Nama pelanggan dan model peranti/servis diperlukan." });
   }
   const jobNo = `JS-${Date.now().toString().slice(-6)}`;
   const validStatus = ["diterima", "dalam_proses", "siap", "diambil"].includes(status) ? status : "diterima";
+  const cleanAcc = accessories && typeof accessories === "object" ? accessories : {};
   try {
     const r = await pool.query(
-      `INSERT INTO jobsheets (shop_id, user_id, job_no, customer_name, customer_phone, device_model, serial_no, problem_desc, diagnosis, status, estimated_cost, final_cost)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-       RETURNING id, job_no, customer_name, customer_phone, device_model, serial_no, problem_desc, diagnosis, status, estimated_cost, final_cost, created_at`,
+      `INSERT INTO jobsheets (
+         shop_id, user_id, job_no, customer_name, customer_phone, customer_email,
+         equipment_type, brand, device_model, serial_no, accessories,
+         problem_desc, diagnosis, received_by, status,
+         estimated_cost, deposit_paid, discount, final_cost
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, $14, $15, $16, $17, $18, $19)
+       RETURNING id, job_no, customer_name, customer_phone, customer_email,
+                 equipment_type, brand, device_model, serial_no, accessories,
+                 problem_desc, diagnosis, received_by, status,
+                 estimated_cost, deposit_paid, discount, final_cost, created_at`,
       [
         req.session.shopId,
         req.session.userId,
         jobNo,
         customerName.trim().slice(0, 150),
         (customerPhone || "").trim().slice(0, 40),
+        (customerEmail || "").trim().slice(0, 190),
+        (equipmentType || "").trim().slice(0, 80),
+        (brand || "").trim().slice(0, 80),
         deviceModel.trim().slice(0, 150),
         (serialNo || "").trim().slice(0, 100),
+        JSON.stringify(cleanAcc),
         (problemDesc || "").trim(),
         (diagnosis || "").trim(),
+        (receivedBy || req.session.name || "").trim().slice(0, 100),
         validStatus,
         Number(estimatedCost || 0).toFixed(2),
+        Number(depositPaid || 0).toFixed(2),
+        Number(discount || 0).toFixed(2),
         Number(finalCost || 0).toFixed(2)
       ]
     );
@@ -1273,7 +1357,7 @@ app.post("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription
       action: "CREATE_JOBSHEET",
       entityType: "jobsheets",
       entityId: job.id,
-      details: { job_no: job.job_no, customer_name: job.customer_name }
+      details: { job_no: job.job_no, customer_name: job.customer_name, serial_no: job.serial_no }
     });
     res.status(201).json({ jobsheet: job });
   } catch (err) {
@@ -1284,27 +1368,70 @@ app.post("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription
 
 app.put("/api/plus/jobsheets/:id", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   const jobId = Number(req.params.id);
-  const { customerName, customerPhone, deviceModel, serialNo, problemDesc, diagnosis, status, estimatedCost, finalCost } = req.body || {};
+  const {
+    customerName,
+    customerPhone,
+    customerEmail,
+    equipmentType,
+    brand,
+    deviceModel,
+    serialNo,
+    accessories,
+    problemDesc,
+    diagnosis,
+    receivedBy,
+    status,
+    estimatedCost,
+    depositPaid,
+    discount,
+    finalCost
+  } = req.body || {};
   if (!jobId || !customerName || !deviceModel) {
     return res.status(400).json({ error: "Maklumat jobsheet tidak lengkap." });
   }
   const validStatus = ["diterima", "dalam_proses", "siap", "diambil"].includes(status) ? status : "diterima";
+  const cleanAcc = accessories && typeof accessories === "object" ? JSON.stringify(accessories) : null;
   try {
     const r = await pool.query(
       `UPDATE jobsheets
-       SET customer_name = $1, customer_phone = $2, device_model = $3, serial_no = $4,
-           problem_desc = $5, diagnosis = $6, status = $7, estimated_cost = $8, final_cost = $9, updated_at = NOW()
-       WHERE id = $10 AND shop_id = $11 AND deleted_at IS NULL
-       RETURNING id, job_no, customer_name, customer_phone, device_model, serial_no, problem_desc, diagnosis, status, estimated_cost, final_cost, updated_at`,
+       SET customer_name = $1,
+           customer_phone = $2,
+           customer_email = COALESCE($3, customer_email),
+           equipment_type = COALESCE($4, equipment_type),
+           brand = COALESCE($5, brand),
+           device_model = $6,
+           serial_no = $7,
+           accessories = COALESCE($8::jsonb, accessories),
+           problem_desc = $9,
+           diagnosis = $10,
+           received_by = COALESCE($11, received_by),
+           status = $12,
+           estimated_cost = $13,
+           deposit_paid = COALESCE($14, deposit_paid),
+           discount = COALESCE($15, discount),
+           final_cost = $16,
+           updated_at = NOW()
+       WHERE id = $17 AND shop_id = $18 AND deleted_at IS NULL
+       RETURNING id, job_no, customer_name, customer_phone, customer_email,
+                 equipment_type, brand, device_model, serial_no, accessories,
+                 problem_desc, diagnosis, received_by, status,
+                 estimated_cost, deposit_paid, discount, final_cost, updated_at`,
       [
         customerName.trim().slice(0, 150),
         (customerPhone || "").trim().slice(0, 40),
+        typeof customerEmail === "string" ? customerEmail.trim().slice(0, 190) : null,
+        typeof equipmentType === "string" ? equipmentType.trim().slice(0, 80) : null,
+        typeof brand === "string" ? brand.trim().slice(0, 80) : null,
         deviceModel.trim().slice(0, 150),
         (serialNo || "").trim().slice(0, 100),
+        cleanAcc,
         (problemDesc || "").trim(),
         (diagnosis || "").trim(),
+        typeof receivedBy === "string" ? receivedBy.trim().slice(0, 100) : null,
         validStatus,
         Number(estimatedCost || 0).toFixed(2),
+        depositPaid !== undefined ? Number(depositPaid || 0).toFixed(2) : null,
+        discount !== undefined ? Number(discount || 0).toFixed(2) : null,
         Number(finalCost || 0).toFixed(2),
         jobId,
         req.session.shopId

@@ -1490,22 +1490,210 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   });
 
+  // --- Profil & Logo Jobsheet Kedai (Level 3) ---
+  let draftShopLogoData = null;
+
+  function resizeLogoImage(dataUrl, maxDim = 420) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/png"));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
+  $("btnToggleShopBranding")?.addEventListener("click", () => {
+    const form = $("shopBrandingForm");
+    if (!form) return;
+    form.classList.toggle("hidden");
+    if (!form.classList.contains("hidden")) {
+      populateShopBrandingForm();
+    }
+  });
+
+  $("jsProfileLogoInput")?.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      draftShopLogoData = await resizeLogoImage(reader.result, 420);
+      const preview = $("jsProfileLogoPreview");
+      if (preview) {
+        preview.src = draftShopLogoData;
+        preview.classList.remove("hidden");
+      }
+      $("btnRemoveShopLogo")?.classList.remove("hidden");
+      showToast("Logo dipilih. Tekan Simpan Profil untuk menyimpan.");
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
+
+  $("btnRemoveShopLogo")?.addEventListener("click", () => {
+    draftShopLogoData = "";
+    const preview = $("jsProfileLogoPreview");
+    if (preview) {
+      preview.src = "";
+      preview.classList.add("hidden");
+    }
+    $("btnRemoveShopLogo")?.classList.add("hidden");
+    showToast("Logo dibuang. Tekan Simpan Profil untuk sahkan.");
+  });
+
+  $("btnFillDefaultTerms")?.addEventListener("click", () => {
+    const sName = (currentUser?.shopName || "KEDAI KAMI").toUpperCase();
+    const sample = [
+      `1. ${sName} tidak menjamin keselamatan data pelanggan dan tidak bertanggungjawab atas sebarang kehilangan data semasa proses pembaikan atau servis.`,
+      `2. ${sName} tidak bertanggungjawab atas sebarang calar, kemek atau kerosakan fizikal sedia ada pada peranti. Pelanggan hendaklah memeriksa peranti sebelum diserahkan.`,
+      `3. Waranti servis hanya meliputi alat ganti (hardware) yang diganti dan tidak merangkumi sistem operasi (OS) atau perisian.`,
+      `4. Pelanggan dikehendaki membawa salinan Jobsheet dan Kad Pengenalan (IC) / Pasport semasa mengambil peranti.`,
+      `5. Segala bayaran yang telah dibuat tidak boleh dikembalikan.`,
+      `6. Jika peranti yang siap dibaiki tidak dituntut dalam tempoh tiga (3) bulan, ${sName} berhak melupuskan unit tersebut.`
+    ].join("\n");
+    if ($("jsProfileTerms")) $("jsProfileTerms").value = sample;
+    showToast("Contoh terma & syarat diisi. Anda boleh ubah ikut kesesuaian kedai.");
+  });
+
+  $("shopBrandingForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!currentUser) return showToast("Sila log masuk dahulu.");
+    try {
+      const payload = {
+        shopAddress: $("jsProfileAddress").value.trim(),
+        shopPhone: $("jsProfilePhone").value.trim(),
+        shopEmail: $("jsProfileEmail").value.trim(),
+        jobsheetTerms: $("jsProfileTerms").value.trim()
+      };
+      if (draftShopLogoData !== null) {
+        payload.logoData = draftShopLogoData;
+      }
+      const { shop } = await apiFetch("/api/shop/settings", {
+        method: "PUT",
+        body: JSON.stringify(payload)
+      });
+      if (shop && currentUser) {
+        currentUser.logoData = shop.logoData || "";
+        currentUser.shopAddress = shop.shopAddress || "";
+        currentUser.shopPhone = shop.shopPhone || "";
+        currentUser.shopEmail = shop.shopEmail || "";
+        currentUser.jobsheetTerms = shop.jobsheetTerms || "";
+      }
+      draftShopLogoData = null;
+      populateShopBrandingForm();
+      $("shopBrandingForm").classList.add("hidden");
+      showToast("Profil & logo jobsheet kedai berjaya disimpan!");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  // --- Sokongan USB / Bluetooth Barcode Scanner untuk No. Siri (S/N) ---
+  function playScanBeep() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1180, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.12);
+    } catch {}
+  }
+
+  $("btnFocusBarcodeSN")?.addEventListener("click", () => {
+    const inp = $("jsSerial");
+    if (!inp) return;
+    inp.focus();
+    inp.select();
+    const st = $("snScanStatus");
+    if (st) {
+      st.textContent = "🟢 Sedia imbas! Tembak barcode S/N sekarang...";
+      st.style.color = "#10b981";
+    }
+  });
+
+  $("jsSerial")?.addEventListener("keydown", (e) => {
+    // USB / Bluetooth barcode scanner sentiasa menghantar kekunci Enter di hujung bacaan.
+    // Sekat Enter supaya borang Jobsheet tidak tersubmit secara tidak sengaja!
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const cleaned = $("jsSerial").value.trim().toUpperCase();
+      $("jsSerial").value = cleaned;
+      if (cleaned) {
+        playScanBeep();
+        const st = $("snScanStatus");
+        if (st) {
+          st.textContent = `✅ S/N Diimbas: ${cleaned}`;
+          st.style.color = "#10b981";
+        }
+        showToast(`Barcode S/N dibaca: ${cleaned}`);
+        $("jsProblem")?.focus();
+      }
+    }
+  });
+
   $("jobsheetForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
+      const accessories = {
+        adaptor: Boolean($("accAdaptor")?.checked),
+        battery: Boolean($("accBattery")?.checked),
+        bag: Boolean($("accBag")?.checked),
+        case: Boolean($("accCase")?.checked),
+        hdd: Boolean($("accHdd")?.checked),
+        ram: Boolean($("accRam")?.checked),
+        post: Boolean($("accPost")?.checked),
+        warranty: Boolean($("accWarranty")?.checked)
+      };
       await apiFetch("/api/plus/jobsheets", {
         method: "POST",
         body: JSON.stringify({
           customerName: $("jsCustomer").value.trim(),
           customerPhone: $("jsPhone").value.trim(),
+          customerEmail: $("jsCustomerEmail")?.value.trim() || "",
+          receivedBy: $("jsReceivedBy")?.value.trim() || currentUser?.name || "",
+          equipmentType: $("jsEquipType")?.value.trim() || "",
+          brand: $("jsBrand")?.value.trim() || "",
           deviceModel: $("jsDevice").value.trim(),
-          serialNo: $("jsSerial").value.trim(),
+          serialNo: $("jsSerial").value.trim().toUpperCase(),
+          accessories,
           estimatedCost: parseFloat($("jsEst").value) || 0,
+          depositPaid: parseFloat($("jsDeposit")?.value) || 0,
+          discount: parseFloat($("jsDiscount")?.value) || 0,
           status: $("jsStatus").value,
-          problemDesc: $("jsProblem").value.trim()
+          problemDesc: $("jsProblem").value.trim(),
+          diagnosis: $("jsDiagnosis")?.value.trim() || ""
         })
       });
       $("jobsheetForm").reset();
+      if ($("jsReceivedBy") && currentUser?.name) $("jsReceivedBy").value = currentUser.name;
+      if ($("snScanStatus")) {
+        $("snScanStatus").textContent = "Klik kotak S/N & imbas barcode";
+        $("snScanStatus").style.color = "var(--muted)";
+      }
       await loadPlusData();
       showToast("Jobsheet berjaya disimpan!");
     } catch (err) {
@@ -1615,14 +1803,56 @@ function renderDocDraftItems() {
     .join("");
 }
 
+let plusJobsheetsCache = [];
+
+function populateShopBrandingForm() {
+  if (!currentUser) return;
+  if ($("jsProfileAddress")) $("jsProfileAddress").value = currentUser.shopAddress || "";
+  if ($("jsProfilePhone")) $("jsProfilePhone").value = currentUser.shopPhone || "";
+  if ($("jsProfileEmail")) $("jsProfileEmail").value = currentUser.shopEmail || "";
+  if ($("jsProfileTerms")) $("jsProfileTerms").value = currentUser.jobsheetTerms || "";
+  if ($("jsReceivedBy") && !$("jsReceivedBy").value) $("jsReceivedBy").value = currentUser.name || "";
+
+  const preview = $("jsProfileLogoPreview");
+  const removeBtn = $("btnRemoveShopLogo");
+  if (currentUser.logoData) {
+    if (preview) {
+      preview.src = currentUser.logoData;
+      preview.classList.remove("hidden");
+    }
+    removeBtn?.classList.remove("hidden");
+  } else {
+    if (preview) {
+      preview.src = "";
+      preview.classList.add("hidden");
+    }
+    removeBtn?.classList.add("hidden");
+  }
+
+  const summary = $("shopBrandingSummary");
+  if (summary) {
+    const parts = [];
+    if (currentUser.logoData) parts.push("✅ Logo siap");
+    if (currentUser.shopAddress) parts.push("📍 Alamat siap");
+    if (currentUser.shopPhone) parts.push(`📞 ${currentUser.shopPhone}`);
+    if (currentUser.shopEmail) parts.push(`✉️ ${currentUser.shopEmail}`);
+    if (currentUser.jobsheetTerms) parts.push("📜 Terma siap");
+    summary.textContent = parts.length
+      ? parts.join(" • ")
+      : "Muat naik logo kedai, alamat, no. telefon, emel dan terma & syarat servis anda untuk dipaparkan pada cetakan Jobsheet A4.";
+  }
+}
+
 async function loadPlusData() {
   if (!currentUser || getCurrentPlan() !== "plus") return;
+  populateShopBrandingForm();
   try {
     const [{ jobsheets }, { documents }, { items }] = await Promise.all([
       apiFetch("/api/plus/jobsheets"),
       apiFetch("/api/plus/documents"),
       apiFetch("/api/plus/inventory")
     ]);
+    plusJobsheetsCache = jobsheets;
     plusDocsCache = documents;
 
     const jsStatusLabels = { diterima: "Diterima", dalam_proses: "Dalam Proses", siap: "Siap", diambil: "Sudah Diambil" };
@@ -1633,12 +1863,13 @@ async function loadPlusData() {
             <div class="tx-item">
               <div class="tx-left">
                 <div class="tx-title">${escapeHtml(j.job_no)} • ${escapeHtml(j.customer_name)}</div>
-                <div class="tx-meta">${escapeHtml(j.device_model)}${j.problem_desc ? ` • ${escapeHtml(j.problem_desc)}` : ""}</div>
+                <div class="tx-meta">${[j.brand, j.device_model].filter(Boolean).map(escapeHtml).join(" ")}${j.serial_no ? ` • S/N: <strong>${escapeHtml(j.serial_no)}</strong>` : ""}${j.problem_desc ? ` • ${escapeHtml(j.problem_desc)}` : ""}</div>
                 <div><span class="tag tag-jualan">${jsStatusLabels[j.status] || j.status}</span></div>
               </div>
               <div class="tx-right">
                 <span class="tx-amount">${formatRM(j.estimated_cost)}</span>
-                <div style="display:flex;gap:4px;">
+                <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+                  <button class="btn btn-secondary btn-sm" onclick="printJobsheet(${j.id})" title="Cetak Jobsheet A4">🖨️ Cetak</button>
                   <select class="select-sm" onchange="updateJobsheetStatus(${j.id}, this.value)" style="padding:3px 6px;font-size:0.72rem;">
                     ${Object.entries(jsStatusLabels).map(([k, v]) => `<option value="${k}" ${j.status === k ? "selected" : ""}>${v}</option>`).join("")}
                   </select>
@@ -1699,6 +1930,144 @@ async function loadPlusData() {
     console.warn("Gagal muat data Plus+:", err);
   }
 }
+
+window.printJobsheet = function (id) {
+  const j = plusJobsheetsCache.find((x) => x.id === id);
+  if (!j) return showToast("Jobsheet tidak ditemui.");
+  const acc = j.accessories && typeof j.accessories === "object" ? j.accessories : {};
+  const badge = (ok) =>
+    ok
+      ? '<span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#15803d;color:#fff;font-size:11px;font-weight:700;">&#10003;</span>'
+      : '<span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#dc2626;color:#fff;font-size:11px;font-weight:700;">&#10005;</span>';
+
+  const d = new Date(j.created_at || Date.now());
+  const dateFmt = `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
+  const shopName = currentUser?.shopName || "KiraKedai";
+  const shopAddr = (currentUser?.shopAddress || "").split(/\r?\n/).filter(Boolean).map(escapeHtml).join("<br/>");
+  const shopPhone = escapeHtml(currentUser?.shopPhone || "");
+  const shopEmail = escapeHtml(currentUser?.shopEmail || "");
+  const logoHtml = currentUser?.logoData
+    ? `<img src="${currentUser.logoData}" alt="Logo" style="width:74px;height:74px;object-fit:contain;margin-right:14px;" />`
+    : "";
+  const termsLines = (currentUser?.jobsheetTerms || "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const termsHtml = termsLines.length
+    ? `<div style="margin-top:34px;color:#555;font-size:11.5px;line-height:1.5;">
+         <div style="font-weight:700;letter-spacing:0.4px;margin-bottom:6px;">SERVICE TERM &amp; CONDITION</div>
+         ${termsLines.map((line) => `<p style="margin:3px 0;">${escapeHtml(line)}</p>`).join("")}
+       </div>`
+    : "";
+
+  const win = window.open("", "_blank", "width=850,height=1050");
+  if (!win) return showToast("Sila benarkan pop-up pelayar untuk mencetak Jobsheet.");
+  win.document.write(`<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <title>JOBSHEET ${escapeHtml(j.job_no)}</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    body { font-family: "Times New Roman", Georgia, serif; color: #111; margin: 0; padding: 22px; background: #fff; }
+    .no-print { display: flex; gap: 10px; justify-content: flex-end; margin-bottom: 14px; font-family: system-ui, sans-serif; }
+    .no-print button { padding: 8px 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; }
+    .no-print button.sec { background: #f1f5f9; color: #111; }
+    .header { display: flex; align-items: center; border-bottom: 2px solid #111; padding-bottom: 12px; margin-bottom: 18px; }
+    .shop-meta { font-size: 13px; line-height: 1.4; }
+    .shop-meta strong { font-size: 15px; display: block; }
+    .title-bar { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
+    .title-bar .center { flex: 1; text-align: center; font-size: 17px; letter-spacing: 1px; }
+    .title-bar .jobno { font-size: 16px; white-space: nowrap; }
+    .title-bar .jobno span { color: #dc2626; font-size: 20px; font-weight: 700; }
+    .grid2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; margin-bottom: 22px; font-size: 13.5px; }
+    .sec-title { font-size: 13px; letter-spacing: 0.4px; margin-bottom: 8px; font-weight: 600; }
+    table.kv { width: 100%; border-collapse: collapse; }
+    table.kv td { padding: 3px 4px; vertical-align: top; }
+    table.kv td.lbl { width: 115px; }
+    table.kv td.sep { width: 12px; }
+    .eq-grid { display: grid; grid-template-columns: 1fr 0.85fr 1.15fr; gap: 6px 12px; font-size: 13.5px; margin-bottom: 22px; }
+    .acc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 12px; font-size: 13.5px; margin-bottom: 24px; }
+    .acc-item { display: flex; align-items: center; gap: 6px; }
+    @media print {
+      body { padding: 0; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <button type="button" class="sec" onclick="window.close()">Tutup</button>
+    <button type="button" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+  </div>
+
+  <div class="header">
+    ${logoHtml}
+    <div class="shop-meta">
+      <strong>${escapeHtml(shopName.toUpperCase())}</strong>
+      ${shopAddr ? `<div>${shopAddr}</div>` : ""}
+      ${shopPhone ? `<div>${shopPhone}</div>` : ""}
+      ${shopEmail ? `<div>${shopEmail}</div>` : ""}
+    </div>
+  </div>
+
+  <div class="title-bar">
+    <div style="width:120px;"></div>
+    <div class="center">JOBSHEET</div>
+    <div class="jobno">No : <span>${escapeHtml(j.job_no)}</span></div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="sec-title">CUSTOMER DETAIL</div>
+      <table class="kv">
+        <tr><td class="lbl">Name</td><td class="sep">:</td><td>${escapeHtml(j.customer_name)}</td></tr>
+        <tr><td class="lbl">Phone No.</td><td class="sep">:</td><td>${escapeHtml(j.customer_phone || "-")}</td></tr>
+        <tr><td class="lbl">Email</td><td class="sep">:</td><td>${escapeHtml(j.customer_email || "")}</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="sec-title">SERVICE DETAIL</div>
+      <table class="kv">
+        <tr><td class="lbl">Received</td><td class="sep">:</td><td>${dateFmt}${j.received_by ? ` / ${escapeHtml(j.received_by.toUpperCase())}` : ""}</td></tr>
+        <tr><td class="lbl">Total Charges</td><td class="sep">:</td><td>${formatRM(j.final_cost > 0 ? j.final_cost : j.estimated_cost)}</td></tr>
+        <tr><td class="lbl">Deposit Paid</td><td class="sep">:</td><td>${formatRM(j.deposit_paid || 0)}</td></tr>
+        <tr><td class="lbl">Discount</td><td class="sep">:</td><td>${formatRM(j.discount || 0)}</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="sec-title">EQUIPMENT DETAIL</div>
+  <div class="eq-grid">
+    <div>Equipment : ${escapeHtml(j.equipment_type || "-")}</div>
+    <div>Brand : ${escapeHtml(j.brand || "-")}</div>
+    <div>Model No : ${escapeHtml(j.device_model || "-")}</div>
+    <div>S/N : <strong>${escapeHtml(j.serial_no || "-")}</strong></div>
+    <div class="acc-item">Post : ${badge(acc.post)}</div>
+    <div class="acc-item">Warranty : ${badge(acc.warranty)}</div>
+  </div>
+
+  <div class="sec-title">ACCESSORIES ATTACHED</div>
+  <div class="acc-grid">
+    <div class="acc-item">Adaptor : ${badge(acc.adaptor)}</div>
+    <div class="acc-item">Battery : ${badge(acc.battery)}</div>
+    <div class="acc-item">Bag : ${badge(acc.bag)}</div>
+    <div class="acc-item">Case : ${badge(acc.case)}</div>
+    <div class="acc-item">HDD : ${badge(acc.hdd)}</div>
+    <div class="acc-item">RAM : ${badge(acc.ram)}</div>
+  </div>
+
+  <table class="kv" style="font-size:13.5px;">
+    <tr><td class="lbl">Problem Reported</td><td class="sep">:</td><td>${escapeHtml(j.problem_desc || "-")}</td></tr>
+    <tr><td class="lbl">Repair Report</td><td class="sep">:</td><td>${escapeHtml(j.diagnosis || "")}</td></tr>
+    <tr><td class="lbl">Reported By</td><td class="sep">:</td><td>${escapeHtml(j.received_by || "")}</td></tr>
+  </table>
+
+  ${termsHtml}
+</body>
+</html>`);
+  win.document.close();
+};
 
 window.updateJobsheetStatus = async function (id, status) {
   try {
