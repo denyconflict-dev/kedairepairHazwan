@@ -83,7 +83,7 @@
 
         <div class="card" id="channelBreakdownCard">
           <div class="card-header" style="flex-wrap:wrap;gap:8px;">
-            <h2>📊 Pecahan Jualan (5 Saluran)</h2>
+            <h2>📊 Pecahan Jualan (6 Saluran)</h2>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" id="btnToggleManualChannels" class="btn btn-primary btn-sm">✍️ Isi Manual</button>
               <button type="button" id="btnShowFullSalesReport" class="btn btn-secondary btn-sm">📄 Laporan</button>
@@ -107,10 +107,10 @@
             </div>
           </div>
 
-          <!-- Borang Isi Manual 5 Pecahan Jualan -->
+          <!-- Borang Isi Manual 6 Pecahan Jualan -->
           <div id="manualChannelFormWrap" class="hidden" style="background:var(--glass-subtle);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <strong style="font-size:0.9rem;">✍️ Masuk Amaun Manual 5 Pecahan Jualan</strong>
+              <strong style="font-size:0.9rem;">✍️ Masuk Amaun Manual 6 Pecahan Jualan</strong>
               <button type="button" id="btnCloseManualChannels" class="link-btn">Tutup</button>
             </div>
             <form id="manualChannelForm">
@@ -144,9 +144,15 @@
                   <input type="number" id="mcFoodpanda" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
                 </div>
               </div>
-              <div style="margin-bottom:10px;">
-                <label for="mcTransfer">🏦 Transfer / Kad RM</label>
-                <input type="number" id="mcTransfer" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
+              <div class="form-grid" style="margin-bottom:10px;">
+                <div>
+                  <label for="mcShopeeFood">🟠 ShopeeFood RM</label>
+                  <input type="number" id="mcShopeeFood" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
+                </div>
+                <div>
+                  <label for="mcTransfer">🏦 Transfer / Kad RM</label>
+                  <input type="number" id="mcTransfer" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
+                </div>
               </div>
               <div class="total-bar" style="margin-bottom:10px;">
                 <span>JUMLAH INPUT INI</span>
@@ -168,7 +174,7 @@
             <h2>💵 Catat Duit Masuk (Level 1)</h2>
             <button type="button" class="btn btn-primary btn-sm" onclick="openUpgradeModal()">💎 Naik Taraf POS</button>
           </div>
-          <p class="hint">Pelan Percuma (Personal / Suri Rumah): Catat duit masuk dengan pantas. Untuk menu POS, 5 saluran jualan &amp; akaun staff, naik taraf ke <strong>Level 2 (SME)</strong>.</p>
+          <p class="hint">Pelan Percuma (Personal / Suri Rumah): Catat duit masuk dengan pantas. Untuk menu POS, 6 saluran jualan &amp; akaun staff, naik taraf ke <strong>Level 2 (SME)</strong>.</p>
           <form id="simpleIncomeForm">
             <label for="simpleIncTitle">Sumber / Nama</label>
             <input type="text" id="simpleIncTitle" required placeholder="cth: Gaji / Jualan Kuih / Duit Masuk" style="margin-bottom:8px;" />
@@ -228,6 +234,7 @@
                   <option value="DuitNow QR">📱 DuitNow QR</option>
                   <option value="GrabFood">🟢 GrabFood</option>
                   <option value="Foodpanda">🩷 Foodpanda</option>
+                  <option value="ShopeeFood">🟠 ShopeeFood</option>
                   <option value="Bank Transfer">🏦 Bank Transfer</option>
                   <option value="Kad">💳 Kad Debit/Kredit</option>
                 </select>
@@ -672,6 +679,7 @@
             <option value="DuitNow QR">📱 DuitNow QR</option>
             <option value="GrabFood">🟢 GrabFood</option>
             <option value="Foodpanda">🩷 Foodpanda</option>
+            <option value="ShopeeFood">🟠 ShopeeFood</option>
             <option value="Bank Transfer">🏦 Bank Transfer</option>
             <option value="Kad">💳 Kad Debit/Kredit</option>
           </select>
@@ -811,7 +819,7 @@
             <strong>Level 2 — Peniaga Kecil / SME</strong>
             <span class="tag" style="background:rgba(59,130,246,.16);color:#3b82f6;">SME</span>
           </div>
-          <p class="hint" style="margin:4px 0 8px;">Semua dalam Level 1 + POS Jualan, 5 Saluran (Cash/QR/Grab/Panda), Menu Custom, Akaun Staff &amp; Eksport CSV Niagawan.</p>
+          <p class="hint" style="margin:4px 0 8px;">Semua dalam Level 1 + POS Jualan, 6 Saluran (Cash/QR/Grab/Panda/ShopeeFood), Menu Custom, Akaun Staff &amp; Eksport CSV.</p>
           <button type="button" class="btn btn-primary btn-sm full-width" onclick="requestPlanUpgrade('pro')">⭐ Pilih &amp; Langgan Level 2</button>
         </div>
 
@@ -856,7 +864,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261205b"></script>
+  <script src="app.js?v=20261206a"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

@@ -470,6 +470,7 @@ function computeChannelTotals(salesList) {
     "DuitNow QR": { label: "📱 DuitNow QR", total: 0, count: 0, color: "var(--primary)" },
     GrabFood: { label: "🟢 GrabFood", total: 0, count: 0, color: "#10b981" },
     Foodpanda: { label: "🩷 Foodpanda", total: 0, count: 0, color: "#ec4899" },
+    ShopeeFood: { label: "🟠 ShopeeFood", total: 0, count: 0, color: "#f97316" },
     Lain: { label: "🏦 Transfer / Kad", total: 0, count: 0, color: "#8b5cf6" }
   };
   salesList.forEach((tx) => {
@@ -556,11 +557,12 @@ function buildWhatsAppSalesReportText(focusDate = null) {
     `⚡ *Jualan Semasa (${r.currentLabel}):* ${formatRM(r.currentTotal)} (${r.currentCount} rekod)`,
     `🗓️ *Jualan Bulanan (${r.targetMonth}):* ${formatRM(r.monthlyTotal)} (${r.monthlyCount} rekod)`,
     `-------------------------`,
-    `*Pecahan 5 Saluran (${r.currentLabel}):*`,
+    `*Pecahan 6 Saluran (${r.currentLabel}):*`,
     `💵 Cash (Tunai): ${formatRM(ch.Tunai.total)} (${ch.Tunai.count} bil)`,
     `📱 DuitNow QR: ${formatRM(ch["DuitNow QR"].total)} (${ch["DuitNow QR"].count} bil)`,
     `🟢 GrabFood: ${formatRM(ch.GrabFood.total)} (${ch.GrabFood.count} bil)`,
     `🩷 Foodpanda: ${formatRM(ch.Foodpanda.total)} (${ch.Foodpanda.count} bil)`,
+    `🟠 ShopeeFood: ${formatRM(ch.ShopeeFood.total)} (${ch.ShopeeFood.count} bil)`,
     `🏦 Transfer/Kad: ${formatRM(ch.Lain.total)} (${ch.Lain.count} bil)`,
     `-------------------------`,
     `🏪 Belian Kedai (${r.targetMonth}): ${formatRM(r.monthlyShopExp)}`,
@@ -592,11 +594,12 @@ function openSalesReportModal(focusDate = null) {
     </div>
 
     <div style="background:var(--glass-subtle);padding:10px 12px;border-radius:12px;margin-bottom:10px;">
-      <strong style="display:block;margin-bottom:6px;">Pecahan 5 Saluran (${escapeHtml(r.currentLabel)}):</strong>
+      <strong style="display:block;margin-bottom:6px;">Pecahan 6 Saluran (${escapeHtml(r.currentLabel)}):</strong>
       <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>💵 Cash (Tunai)</span><strong>${formatRM(ch.Tunai.total)}</strong></div>
       <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>📱 DuitNow QR</span><strong>${formatRM(ch["DuitNow QR"].total)}</strong></div>
       <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🟢 GrabFood</span><strong>${formatRM(ch.GrabFood.total)}</strong></div>
       <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🩷 Foodpanda</span><strong>${formatRM(ch.Foodpanda.total)}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🟠 ShopeeFood</span><strong>${formatRM(ch.ShopeeFood.total)}</strong></div>
       <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🏦 Transfer / Kad</span><strong>${formatRM(ch.Lain.total)}</strong></div>
       <div style="display:flex;justify-content:space-between;padding:6px 0 0;margin-top:4px;border-top:1px solid var(--border);"><span><strong>Jumlah (${escapeHtml(r.currentLabel)})</strong></span><strong>${formatRM(r.currentTotal)}</strong></div>
     </div>
@@ -1194,7 +1197,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Manual 5-Channel Sales Entry & Full Report (Harian, Semasa, Bulanan)
   const updateManualChannelTotal = () => {
-    const sum = ["mcTunai", "mcDuitNow", "mcGrabFood", "mcFoodpanda", "mcTransfer"].reduce((acc, id) => {
+    const sum = ["mcTunai", "mcDuitNow", "mcGrabFood", "mcFoodpanda", "mcShopeeFood", "mcTransfer"].reduce((acc, id) => {
       const val = parseFloat($(id)?.value);
       return acc + (!isNaN(val) && val > 0 ? val : 0);
     }, 0);
@@ -1231,6 +1234,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       { id: "mcDuitNow", paymentMethod: "DuitNow QR" },
       { id: "mcGrabFood", paymentMethod: "GrabFood" },
       { id: "mcFoodpanda", paymentMethod: "Foodpanda" },
+      { id: "mcShopeeFood", paymentMethod: "ShopeeFood" },
       { id: "mcTransfer", paymentMethod: "Bank Transfer" }
     ];
 
