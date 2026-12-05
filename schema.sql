@@ -12,8 +12,10 @@ CREATE TABLE IF NOT EXISTS shops (
 -- Pastikan jadual shops sedia ada turut mendapat kolum business_type, menu_items, langganan & kuota AI tanpa memadam data
 ALTER TABLE shops ADD COLUMN IF NOT EXISTS business_type VARCHAR(40) NOT NULL DEFAULT 'custom';
 ALTER TABLE shops ADD COLUMN IF NOT EXISTS menu_items JSONB NOT NULL DEFAULT '[]'::jsonb;
-ALTER TABLE shops ADD COLUMN IF NOT EXISTS plan VARCHAR(20) NOT NULL DEFAULT 'pro';
-ALTER TABLE shops ALTER COLUMN plan SET DEFAULT 'pro';
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS plan VARCHAR(20) NOT NULL DEFAULT 'free';
+ALTER TABLE shops ALTER COLUMN plan SET DEFAULT 'free';
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS requested_plan VARCHAR(20) NULL;
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS upgrade_requested_at TIMESTAMPTZ NULL;
 ALTER TABLE shops ADD COLUMN IF NOT EXISTS trial_ends_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '14 days');
 ALTER TABLE shops ADD COLUMN IF NOT EXISTS ai_scan_limit INTEGER NOT NULL DEFAULT 300;
 ALTER TABLE shops ADD COLUMN IF NOT EXISTS ai_scan_count INTEGER NOT NULL DEFAULT 0;
@@ -29,6 +31,11 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM app_migrations WHERE name = 'beta_free_all_v1') THEN
     UPDATE shops SET plan = 'pro' WHERE plan = 'trial';
     INSERT INTO app_migrations (name) VALUES ('beta_free_all_v1');
+  END IF;
+  -- Kekalkan semua pengguna sedia ada di Level 2 (pro), pengguna baharu bermula di Level 1 (free)
+  IF NOT EXISTS (SELECT 1 FROM app_migrations WHERE name = 'three_tier_v1') THEN
+    UPDATE shops SET plan = 'pro' WHERE plan IN ('pro', 'trial');
+    INSERT INTO app_migrations (name) VALUES ('three_tier_v1');
   END IF;
 END $$;
 
@@ -102,6 +109,65 @@ CREATE TABLE IF NOT EXISTS audit_log (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- LEVEL 3 (KiraKedai Plus+): Inventori, Jobsheet, Invois/Resit/Quotation
+CREATE TABLE IF NOT EXISTS inventory_items (
+  id SERIAL PRIMARY KEY,
+  shop_id INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+  sku VARCHAR(60) NOT NULL DEFAULT '',
+  name VARCHAR(160) NOT NULL,
+  category VARCHAR(80) NOT NULL DEFAULT 'Umum',
+  stock_qty INTEGER NOT NULL DEFAULT 0,
+  min_stock INTEGER NOT NULL DEFAULT 2,
+  cost_price NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  sell_price NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ NULL,
+  deleted_by INTEGER NULL REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS jobsheets (
+  id SERIAL PRIMARY KEY,
+  shop_id INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  job_no VARCHAR(40) NOT NULL,
+  customer_name VARCHAR(150) NOT NULL,
+  customer_phone VARCHAR(40) NOT NULL DEFAULT '',
+  device_model VARCHAR(150) NOT NULL,
+  serial_no VARCHAR(100) NOT NULL DEFAULT '',
+  problem_desc TEXT NOT NULL DEFAULT '',
+  diagnosis TEXT NOT NULL DEFAULT '',
+  status VARCHAR(30) NOT NULL DEFAULT 'diterima' CHECK (status IN ('diterima', 'dalam_proses', 'siap', 'diambil')),
+  estimated_cost NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  final_cost NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ NULL,
+  deleted_by INTEGER NULL REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS documents (
+  id SERIAL PRIMARY KEY,
+  shop_id INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  doc_type VARCHAR(20) NOT NULL CHECK (doc_type IN ('quotation', 'invoice', 'receipt')),
+  doc_no VARCHAR(40) NOT NULL,
+  customer_name VARCHAR(150) NOT NULL,
+  customer_phone VARCHAR(40) NOT NULL DEFAULT '',
+  items JSONB NOT NULL DEFAULT '[]'::jsonb,
+  total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  notes TEXT NOT NULL DEFAULT '',
+  status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'sent', 'paid')),
+  doc_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ NULL,
+  deleted_by INTEGER NULL REFERENCES users(id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_sales_shop_active ON sales(shop_id, deleted_at, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_expenses_shop_active ON expenses(shop_id, deleted_at, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_shop_time ON audit_log(shop_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_inventory_shop_active ON inventory_items(shop_id, deleted_at, name);
+CREATE INDEX IF NOT EXISTS idx_jobsheets_shop_active ON jobsheets(shop_id, deleted_at, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_documents_shop_active ON documents(shop_id, deleted_at, created_at DESC);

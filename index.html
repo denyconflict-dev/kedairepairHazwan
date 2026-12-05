@@ -77,11 +77,11 @@
         </div>
 
         <div class="quick-actions">
-          <button class="btn btn-primary" data-goto="pos">➕ Rekod Jualan POS</button>
+          <button class="btn btn-primary" data-goto="pos" id="btnQuickPos">➕ Rekod Jualan POS</button>
           <button class="btn btn-accent" data-goto="receipt">📷 Muat Naik Resit</button>
         </div>
 
-        <div class="card">
+        <div class="card" id="channelBreakdownCard">
           <div class="card-header" style="flex-wrap:wrap;gap:8px;">
             <h2>📊 Pecahan Jualan (5 Saluran)</h2>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -160,8 +160,35 @@
         </div>
       </section>
 
-      <!-- 2. POS JUALAN -->
+      <!-- 2. POS JUALAN / CATAT DUIT MASUK -->
       <section id="view-pos" class="view">
+        <!-- Level 1 (Percuma): Catat Duit Masuk Ringkas -->
+        <div id="simpleIncomeCard" class="card hidden">
+          <div class="card-header">
+            <h2>💵 Catat Duit Masuk (Level 1)</h2>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openUpgradeModal()">💎 Naik Taraf POS</button>
+          </div>
+          <p class="hint">Pelan Percuma (Personal / Suri Rumah): Catat duit masuk dengan pantas. Untuk menu POS, 5 saluran jualan &amp; akaun staff, naik taraf ke <strong>Level 2 (SME)</strong>.</p>
+          <form id="simpleIncomeForm">
+            <label for="simpleIncTitle">Sumber / Nama</label>
+            <input type="text" id="simpleIncTitle" required placeholder="cth: Gaji / Jualan Kuih / Duit Masuk" style="margin-bottom:8px;" />
+            <div class="form-grid">
+              <div>
+                <label for="simpleIncAmount">Jumlah (RM)</label>
+                <input type="number" id="simpleIncAmount" step="0.01" min="0.01" required placeholder="0.00" />
+              </div>
+              <div>
+                <label for="simpleIncDate">Tarikh</label>
+                <input type="date" id="simpleIncDate" required />
+              </div>
+            </div>
+            <label for="simpleIncNotes">Nota (Pilihan)</label>
+            <input type="text" id="simpleIncNotes" placeholder="cth: Transfer bank" style="margin-bottom:12px;" />
+            <button type="submit" class="btn btn-accent full-width">✅ Simpan Duit Masuk</button>
+          </form>
+        </div>
+
+        <div id="posFullWrap">
         <div class="card">
           <div class="card-header">
             <h2>Menu / Servis Pantas</h2>
@@ -212,6 +239,7 @@
             </div>
             <button id="btnCompleteSale" class="btn btn-primary btn-lg full-width">✅ Sahkan &amp; Rekod Jualan</button>
           </div>
+        </div>
         </div>
       </section>
 
@@ -365,6 +393,168 @@
           </div>
         </div>
       </section>
+
+      <!-- 6. LEVEL 3: KIRAKEDAI PLUS+ (JOBSHEET, INVOIS/RESIT/QUOTATION, INVENTORI) -->
+      <section id="view-plus" class="view">
+        <div id="plusLockedCard" class="card hidden">
+          <h2>🚀 KiraKedai Plus+ (Level 3)</h2>
+          <p class="hint">Fungsi <strong>Jobsheet, Invois, Resit Rasmi, Quotation &amp; Inventori</strong> tersedia khas untuk pelanggan <strong>Level 3 (KiraKedai Plus+)</strong>.</p>
+          <button type="button" class="btn btn-primary full-width" onclick="openUpgradeModal()">💎 Lihat Pelan &amp; Naik Taraf ke Plus+</button>
+        </div>
+
+        <div id="plusMainWrap" class="hidden">
+          <div class="card" style="padding:10px;">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+              <button type="button" class="cat-btn active plus-tab-btn" data-plustab="jobsheet">📋 Jobsheet</button>
+              <button type="button" class="cat-btn plus-tab-btn" data-plustab="docs">📄 Invois/Quote</button>
+              <button type="button" class="cat-btn plus-tab-btn" data-plustab="inventory">📦 Inventori</button>
+            </div>
+          </div>
+
+          <!-- Sub-tab: Jobsheet -->
+          <div id="plus-tab-jobsheet" class="plus-subtab">
+            <div class="card">
+              <h2>📋 Tambah Jobsheet Baru</h2>
+              <form id="jobsheetForm">
+                <div class="form-grid">
+                  <div>
+                    <label for="jsCustomer">Nama Pelanggan</label>
+                    <input type="text" id="jsCustomer" required placeholder="cth: En. Ali" />
+                  </div>
+                  <div>
+                    <label for="jsPhone">No. Telefon</label>
+                    <input type="text" id="jsPhone" placeholder="01x-xxxxxxx" />
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <div>
+                    <label for="jsDevice">Peranti / Servis</label>
+                    <input type="text" id="jsDevice" required placeholder="cth: Asus Vivobook X415" />
+                  </div>
+                  <div>
+                    <label for="jsSerial">No. Siri (Pilihan)</label>
+                    <input type="text" id="jsSerial" placeholder="SN..." />
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <div>
+                    <label for="jsEst">Anggaran Kos (RM)</label>
+                    <input type="number" id="jsEst" step="0.01" min="0" placeholder="0.00" />
+                  </div>
+                  <div>
+                    <label for="jsStatus">Status</label>
+                    <select id="jsStatus">
+                      <option value="diterima">Diterima</option>
+                      <option value="dalam_proses">Dalam Proses</option>
+                      <option value="siap">Siap</option>
+                      <option value="diambil">Sudah Diambil</option>
+                    </select>
+                  </div>
+                </div>
+                <label for="jsProblem">Masalah / Aduan</label>
+                <input type="text" id="jsProblem" placeholder="cth: Tak boleh on, skrin pecah" style="margin-bottom:10px;" />
+                <button type="submit" class="btn btn-primary full-width">💾 Simpan Jobsheet</button>
+              </form>
+            </div>
+            <div class="card">
+              <h2>Senarai Jobsheet</h2>
+              <div id="jobsheetsList" class="tx-list"></div>
+            </div>
+          </div>
+
+          <!-- Sub-tab: Invois / Resit / Quotation -->
+          <div id="plus-tab-docs" class="plus-subtab hidden">
+            <div class="card">
+              <h2>📄 Cipta Quotation / Invois / Resit Rasmi</h2>
+              <form id="docForm">
+                <div class="form-grid">
+                  <div>
+                    <label for="docType">Jenis Dokumen</label>
+                    <select id="docType">
+                      <option value="quotation">Quotation (Sebut Harga)</option>
+                      <option value="invoice" selected>Invois</option>
+                      <option value="receipt">Resit Rasmi</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="docDate">Tarikh</label>
+                    <input type="date" id="docDate" required />
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <div>
+                    <label for="docCustomer">Nama Pelanggan / Syarikat</label>
+                    <input type="text" id="docCustomer" required placeholder="cth: Syarikat ABC Sdn Bhd" />
+                  </div>
+                  <div>
+                    <label for="docPhone">No. Telefon</label>
+                    <input type="text" id="docPhone" placeholder="01x-xxxxxxx" />
+                  </div>
+                </div>
+                <label>Item Dokumen</label>
+                <div class="form-row" style="margin-bottom:8px;">
+                  <input type="text" id="docItemName" placeholder="Nama servis / barang" />
+                  <input type="number" id="docItemQty" value="1" min="1" style="max-width:65px;" />
+                  <input type="number" id="docItemPrice" step="0.01" min="0" placeholder="RM" class="input-price" />
+                  <button type="button" id="btnAddDocItem" class="btn btn-secondary btn-sm">+</button>
+                </div>
+                <div id="docDraftItems" class="tx-list" style="margin-bottom:8px;"></div>
+                <label for="docNotes">Nota / Terma (Pilihan)</label>
+                <input type="text" id="docNotes" placeholder="cth: Waranti 3 bulan" style="margin-bottom:10px;" />
+                <button type="submit" class="btn btn-accent full-width">✅ Jana &amp; Simpan Dokumen</button>
+              </form>
+            </div>
+            <div class="card">
+              <h2>Senarai Dokumen</h2>
+              <div id="documentsList" class="tx-list"></div>
+            </div>
+          </div>
+
+          <!-- Sub-tab: Inventori -->
+          <div id="plus-tab-inventory" class="plus-subtab hidden">
+            <div class="card">
+              <h2>📦 Tambah Stok Inventori</h2>
+              <form id="inventoryForm">
+                <div class="form-grid">
+                  <div>
+                    <label for="invName">Nama Barang / Spare Part</label>
+                    <input type="text" id="invName" required placeholder="cth: SSD Kingston 500GB" />
+                  </div>
+                  <div>
+                    <label for="invSku">Kod / SKU (Pilihan)</label>
+                    <input type="text" id="invSku" placeholder="SKU-001" />
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <div>
+                    <label for="invQty">Kuantiti Stok</label>
+                    <input type="number" id="invQty" value="1" min="0" required />
+                  </div>
+                  <div>
+                    <label for="invMin">Amaran Stok Minima</label>
+                    <input type="number" id="invMin" value="2" min="0" />
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <div>
+                    <label for="invCost">Harga Kos (RM)</label>
+                    <input type="number" id="invCost" step="0.01" min="0" placeholder="0.00" />
+                  </div>
+                  <div>
+                    <label for="invSell">Harga Jual (RM)</label>
+                    <input type="number" id="invSell" step="0.01" min="0" placeholder="0.00" />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary full-width">💾 Simpan Barang Inventori</button>
+              </form>
+            </div>
+            <div class="card">
+              <h2>Senarai Inventori</h2>
+              <div id="inventoryList" class="tx-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- Bottom Navigation (Mobile-first) -->
@@ -373,17 +563,21 @@
         <span>📊</span>
         <small>Ringkasan</small>
       </button>
-      <button class="nav-btn" data-goto="pos">
+      <button class="nav-btn" data-goto="pos" id="navPosBtn">
         <span>🧾</span>
-        <small>POS Jualan</small>
+        <small id="navPosLabel">POS Jualan</small>
       </button>
       <button class="nav-btn" data-goto="receipt">
         <span>📷</span>
         <small>Imbas Resit</small>
       </button>
+      <button class="nav-btn" data-goto="plus" id="navPlusBtn">
+        <span>🚀</span>
+        <small>Plus+</small>
+      </button>
       <button class="nav-btn" data-goto="recent">
         <span>🕒</span>
-        <small>Transaksi Terkini</small>
+        <small>Terkini</small>
       </button>
       <button class="nav-btn" data-goto="records">
         <span>📁</span>
@@ -592,6 +786,56 @@
 
         <button id="btnSaveSettings" class="btn btn-primary full-width" style="margin-top: 12px;">Simpan Tetapan</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal: Naik Taraf Pelan (Level 1 / Level 2 / Level 3 Plus+) -->
+  <div id="upgradeModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="card-header">
+        <h3>💎 Pilih Pelan KiraKedai</h3>
+        <button id="btnCloseUpgrade" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="kpi-card" style="border-left:4px solid #64748b;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>Level 1 — Personal / Suri Rumah</strong>
+            <span class="tag tag-jualan">PERCUMA</span>
+          </div>
+          <p class="hint" style="margin:4px 0 0;">Catat duit keluar masuk, ringkasan kewangan &amp; imbas resit daripada kamera/PDF.</p>
+        </div>
+
+        <div class="kpi-card" style="border-left:4px solid #3b82f6;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>Level 2 — Peniaga Kecil / SME</strong>
+            <span class="tag" style="background:rgba(59,130,246,.16);color:#3b82f6;">SME</span>
+          </div>
+          <p class="hint" style="margin:4px 0 8px;">Semua dalam Level 1 + POS Jualan, 5 Saluran (Cash/QR/Grab/Panda), Menu Custom, Akaun Staff &amp; Eksport CSV Niagawan.</p>
+          <button type="button" class="btn btn-primary btn-sm full-width" onclick="requestPlanUpgrade('pro')">⭐ Pilih &amp; Langgan Level 2</button>
+        </div>
+
+        <div class="kpi-card" style="border-left:4px solid #10b981;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>Level 3 — KiraKedai Plus+</strong>
+            <span class="tag tag-jualan">PLUS+</span>
+          </div>
+          <p class="hint" style="margin:4px 0 8px;">Semua dalam Level 2 + <strong>Jobsheet, Invois, Resit Rasmi, Quotation &amp; Inventori</strong>.</p>
+          <button type="button" class="btn btn-accent btn-sm full-width" onclick="requestPlanUpgrade('plus')">🚀 Pilih &amp; Langgan Level 3 (Plus+)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Pratonton & Cetak Dokumen Plus+ -->
+  <div id="docPreviewModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="card-header">
+        <h3 id="docPreviewTitle">Dokumen</h3>
+        <button id="btnCloseDocPreview" class="icon-btn">✕</button>
+      </div>
+      <div id="docPreviewBody" class="modal-body"></div>
     </div>
   </div>
 

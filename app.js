@@ -119,11 +119,28 @@ async function apiFetch(url, options = {}) {
   return data;
 }
 
+function getCurrentPlan() {
+  return currentUser?.subscription?.plan || "free";
+}
+
 function updateSubscriptionUI() {
   const banner = $("trialBanner");
   const sub = currentUser?.subscription;
+  const plan = getCurrentPlan();
+  const isPlus = plan === "plus";
+  const isProOrPlus = plan === "pro" || plan === "plus";
+
+  // Kawalan UI mengikut Level 1 (free), Level 2 (pro), Level 3 (plus)
+  if ($("simpleIncomeCard")) $("simpleIncomeCard").classList.toggle("hidden", isProOrPlus);
+  if ($("posFullWrap")) $("posFullWrap").classList.toggle("hidden", !isProOrPlus);
+  if ($("channelBreakdownCard")) $("channelBreakdownCard").classList.toggle("hidden", !isProOrPlus);
+  if ($("navPosLabel")) $("navPosLabel").textContent = isProOrPlus ? "POS Jualan" : "Duit Masuk";
+  if ($("btnQuickPos")) $("btnQuickPos").textContent = isProOrPlus ? "➕ Rekod Jualan POS" : "➕ Catat Duit Masuk";
+  if ($("plusLockedCard")) $("plusLockedCard").classList.toggle("hidden", isPlus);
+  if ($("plusMainWrap")) $("plusMainWrap").classList.toggle("hidden", !isPlus);
+
   if (!banner) return;
-  if (!currentUser || !sub || sub.plan === "pro") {
+  if (!currentUser || !sub) {
     banner.classList.add("hidden");
     banner.classList.remove("expired");
     return;
@@ -133,17 +150,29 @@ function updateSubscriptionUI() {
     banner.classList.remove("hidden");
     banner.classList.add("expired");
     banner.innerHTML = `
-      <span>⚠️ ${
-        sub.plan === "suspended"
-          ? "Akaun kedai anda sedang digantung."
-          : "Tempoh trial anda telah tamat."
-      } Sila hubungi admin KiraKedai untuk aktifkan pelan Pro.</span>
+      <span>⚠️ Akaun kedai anda sedang digantung. Sila hubungi admin KiraKedai.</span>
     `;
-  } else if (sub.plan === "trial") {
+  } else if (sub.plan === "free") {
     banner.classList.remove("hidden", "expired");
-    const endDateStr = sub.trialEndsAt ? new Date(sub.trialEndsAt).toLocaleDateString("ms-MY") : "-";
+    const pendingNote = sub.requestedPlan
+      ? ` • <strong>Permintaan naik taraf ke ${sub.requestedPlan === "plus" ? "Level 3 (Plus+)" : "Level 2 (SME)"} dihantar!</strong>`
+      : "";
     banner.innerHTML = `
-      <span>⏳ Pelan Trial: berbaki <strong>${sub.daysLeft} hari</strong> (tamat ${endDateStr})</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span>🌱 <strong>Level 1 (Percuma)</strong>: Catat Duit Keluar/Masuk &amp; Imbas Resit${pendingNote}</span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openUpgradeModal()">💎 Naik Taraf Level 2 / 3</button>
+      </div>
+    `;
+  } else if (sub.plan === "pro") {
+    banner.classList.remove("hidden", "expired");
+    const pendingNote = sub.requestedPlan === "plus"
+      ? ` • <strong>Permintaan naik taraf ke Plus+ dihantar!</strong>`
+      : "";
+    banner.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span>⭐ <strong>Level 2 (SME)</strong> Aktif${pendingNote}</span>
+        <button type="button" class="btn btn-accent btn-sm" onclick="openUpgradeModal()">🚀 Naik Taraf Plus+</button>
+      </div>
     `;
   } else {
     banner.classList.add("hidden");
@@ -161,19 +190,27 @@ function updateAuthUI() {
     $("authUserPane").classList.remove("hidden");
     const sub = currentUser.subscription;
     const planLabel = sub
-      ? sub.plan === "pro"
-        ? "PRO AKTIF"
-        : sub.isExpired
-          ? "TAMAT TEMPOH"
-          : `TRIAL (${sub.daysLeft} HARI)`
-      : "TRIAL";
+      ? sub.plan === "plus"
+        ? "LEVEL 3 • PLUS+"
+        : sub.plan === "pro"
+          ? "LEVEL 2 • SME"
+          : sub.plan === "free"
+            ? "LEVEL 1 • PERCUMA"
+            : sub.isExpired
+              ? "DIGANTUNG"
+              : `TRIAL (${sub.daysLeft} HARI)`
+      : "LEVEL 1";
     $("authUserInfo").innerHTML = `
       <strong>Kedai:</strong> ${escapeHtml(currentUser.shopName)}<br/>
       <strong>Pengguna:</strong> ${escapeHtml(currentUser.name)} (${escapeHtml(currentUser.email)})<br/>
       <strong>Peranan:</strong> <span class="tag tag-jualan">${currentUser.role.toUpperCase()}</span>
       <span class="tag tag-kedai" style="margin-left:4px;">${planLabel}</span>
+      <div style="margin-top:8px;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="openUpgradeModal()">💎 Pilih / Naik Taraf Pelan</button>
+      </div>
     `;
-    $("ownerTools").classList.toggle("hidden", currentUser.role !== "owner");
+    const isProOrPlus = sub && (sub.plan === "pro" || sub.plan === "plus");
+    $("ownerTools").classList.toggle("hidden", currentUser.role !== "owner" || !isProOrPlus);
   } else {
     btn.textContent = "🔐 Log Masuk";
     $("shopTitle").textContent = "Jualan • Belian Kedai • Ambilan";
@@ -227,6 +264,9 @@ async function refreshTransactions() {
     transactions = [...mappedSales, ...mappedExpenses].sort(
       (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
     );
+    if (getCurrentPlan() === "plus") {
+      loadPlusData();
+    }
   } catch (err) {
     console.warn("Gagal muat rekod dari pelayan:", err);
     if (err.status === 401) {
@@ -1363,4 +1403,346 @@ document.addEventListener("DOMContentLoaded", async () => {
       showToast(err.message);
     }
   });
+
+  // --- LEVEL 1: CATAT DUIT MASUK RINGKAS ---
+  if ($("simpleIncDate")) $("simpleIncDate").value = todayStr();
+  $("simpleIncomeForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!currentUser) {
+      $("authModal").classList.remove("hidden");
+      showToast("Sila log masuk dahulu.");
+      return;
+    }
+    const amount = parseFloat($("simpleIncAmount").value);
+    if (isNaN(amount) || amount <= 0) return showToast("Masukkan jumlah RM yang sah.");
+    try {
+      await apiFetch("/api/sales", {
+        method: "POST",
+        body: JSON.stringify({
+          customerName: $("simpleIncTitle").value.trim(),
+          paymentMethod: "Tunai",
+          amount,
+          notes: $("simpleIncNotes").value.trim(),
+          saleDate: $("simpleIncDate").value || todayStr()
+        })
+      });
+      $("simpleIncomeForm").reset();
+      $("simpleIncDate").value = todayStr();
+      await refreshTransactions();
+      showToast(`Duit masuk ${formatRM(amount)} berjaya disimpan!`);
+      switchView("dashboard");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  // --- MODAL NAIK TARAF PELAN ---
+  $("btnCloseUpgrade")?.addEventListener("click", () => $("upgradeModal").classList.add("hidden"));
+  $("btnCloseDocPreview")?.addEventListener("click", () => $("docPreviewModal").classList.add("hidden"));
+
+  // --- LEVEL 3 (KiraKedai Plus+): JOBSHEET, DOKUMEN & INVENTORI ---
+  if ($("docDate")) $("docDate").value = todayStr();
+  document.querySelectorAll(".plus-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".plus-tab-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".plus-subtab").forEach((p) => p.classList.add("hidden"));
+      $(`plus-tab-${btn.dataset.plustab}`)?.classList.remove("hidden");
+    });
+  });
+
+  $("jobsheetForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/api/plus/jobsheets", {
+        method: "POST",
+        body: JSON.stringify({
+          customerName: $("jsCustomer").value.trim(),
+          customerPhone: $("jsPhone").value.trim(),
+          deviceModel: $("jsDevice").value.trim(),
+          serialNo: $("jsSerial").value.trim(),
+          estimatedCost: parseFloat($("jsEst").value) || 0,
+          status: $("jsStatus").value,
+          problemDesc: $("jsProblem").value.trim()
+        })
+      });
+      $("jobsheetForm").reset();
+      await loadPlusData();
+      showToast("Jobsheet berjaya disimpan!");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("btnAddDocItem")?.addEventListener("click", () => {
+    const name = $("docItemName").value.trim();
+    const qty = parseInt($("docItemQty").value, 10) || 1;
+    const price = parseFloat($("docItemPrice").value) || 0;
+    if (!name) return showToast("Masukkan nama item dokumen.");
+    docDraftItems.push({ name, qty, price });
+    $("docItemName").value = "";
+    $("docItemQty").value = "1";
+    $("docItemPrice").value = "";
+    renderDocDraftItems();
+  });
+
+  $("docForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!docDraftItems.length) return showToast("Tambah sekurang-kurangnya 1 item.");
+    try {
+      await apiFetch("/api/plus/documents", {
+        method: "POST",
+        body: JSON.stringify({
+          docType: $("docType").value,
+          docDate: $("docDate").value || todayStr(),
+          customerName: $("docCustomer").value.trim(),
+          customerPhone: $("docPhone").value.trim(),
+          items: docDraftItems,
+          notes: $("docNotes").value.trim()
+        })
+      });
+      docDraftItems = [];
+      renderDocDraftItems();
+      $("docForm").reset();
+      $("docDate").value = todayStr();
+      await loadPlusData();
+      showToast("Dokumen berjaya dijana!");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("inventoryForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await apiFetch("/api/plus/inventory", {
+        method: "POST",
+        body: JSON.stringify({
+          name: $("invName").value.trim(),
+          sku: $("invSku").value.trim(),
+          stockQty: parseInt($("invQty").value, 10) || 0,
+          minStock: parseInt($("invMin").value, 10) || 2,
+          costPrice: parseFloat($("invCost").value) || 0,
+          sellPrice: parseFloat($("invSell").value) || 0
+        })
+      });
+      $("inventoryForm").reset();
+      await loadPlusData();
+      showToast("Barang inventori disimpan!");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
 });
+
+let docDraftItems = [];
+let plusDocsCache = [];
+
+window.openUpgradeModal = function () {
+  $("upgradeModal")?.classList.remove("hidden");
+};
+
+window.requestPlanUpgrade = async function (targetPlan) {
+  if (!currentUser) {
+    $("upgradeModal").classList.add("hidden");
+    $("authModal").classList.remove("hidden");
+    return showToast("Sila log masuk akaun kedai dahulu.");
+  }
+  try {
+    const { subscription } = await apiFetch("/api/subscription/request-upgrade", {
+      method: "POST",
+      body: JSON.stringify({ targetPlan })
+    });
+    currentUser.subscription = subscription;
+    updateSubscriptionUI();
+    $("upgradeModal").classList.add("hidden");
+    showToast(`Permintaan naik taraf ke ${targetPlan === "plus" ? "Level 3 (Plus+)" : "Level 2 (SME)"} berjaya dihantar! Admin akan aktifkan akaun anda.`);
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
+function renderDocDraftItems() {
+  const el = $("docDraftItems");
+  if (!el) return;
+  el.innerHTML = docDraftItems
+    .map(
+      (it, idx) => `
+      <div class="tx-item" style="padding:7px 10px;">
+        <span>${escapeHtml(it.name)} (x${it.qty}) — <strong>${formatRM(it.qty * it.price)}</strong></span>
+        <button type="button" class="link-btn danger" onclick="docDraftItems.splice(${idx},1);renderDocDraftItems();">Buang</button>
+      </div>`
+    )
+    .join("");
+}
+
+async function loadPlusData() {
+  if (!currentUser || getCurrentPlan() !== "plus") return;
+  try {
+    const [{ jobsheets }, { documents }, { items }] = await Promise.all([
+      apiFetch("/api/plus/jobsheets"),
+      apiFetch("/api/plus/documents"),
+      apiFetch("/api/plus/inventory")
+    ]);
+    plusDocsCache = documents;
+
+    const jsStatusLabels = { diterima: "Diterima", dalam_proses: "Dalam Proses", siap: "Siap", diambil: "Sudah Diambil" };
+    $("jobsheetsList").innerHTML = jobsheets.length
+      ? jobsheets
+          .map(
+            (j) => `
+            <div class="tx-item">
+              <div class="tx-left">
+                <div class="tx-title">${escapeHtml(j.job_no)} • ${escapeHtml(j.customer_name)}</div>
+                <div class="tx-meta">${escapeHtml(j.device_model)}${j.problem_desc ? ` • ${escapeHtml(j.problem_desc)}` : ""}</div>
+                <div><span class="tag tag-jualan">${jsStatusLabels[j.status] || j.status}</span></div>
+              </div>
+              <div class="tx-right">
+                <span class="tx-amount">${formatRM(j.estimated_cost)}</span>
+                <div style="display:flex;gap:4px;">
+                  <select class="select-sm" onchange="updateJobsheetStatus(${j.id}, this.value)" style="padding:3px 6px;font-size:0.72rem;">
+                    ${Object.entries(jsStatusLabels).map(([k, v]) => `<option value="${k}" ${j.status === k ? "selected" : ""}>${v}</option>`).join("")}
+                  </select>
+                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('jobsheets', ${j.id})">🗑️</button>` : ""}
+                </div>
+              </div>
+            </div>`
+          )
+          .join("")
+      : '<p class="empty-msg">Belum ada jobsheet.</p>';
+
+    const docTypeLabels = { quotation: "QUOTATION", invoice: "INVOIS", receipt: "RESIT RASMI" };
+    $("documentsList").innerHTML = documents.length
+      ? documents
+          .map(
+            (d) => `
+            <div class="tx-item">
+              <div class="tx-left">
+                <div class="tx-title">${escapeHtml(d.doc_no)} • ${escapeHtml(d.customer_name)}</div>
+                <div class="tx-meta">${d.doc_date} • ${docTypeLabels[d.doc_type] || d.doc_type} (${d.status.toUpperCase()})</div>
+              </div>
+              <div class="tx-right">
+                <span class="tx-amount amt-jualan">${formatRM(d.total_amount)}</span>
+                <div style="display:flex;gap:5px;">
+                  <button class="btn btn-secondary btn-sm" onclick="previewPlusDoc(${d.id})">👁️ Lihat</button>
+                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('documents', ${d.id})">🗑️</button>` : ""}
+                </div>
+              </div>
+            </div>`
+          )
+          .join("")
+      : '<p class="empty-msg">Belum ada dokumen.</p>';
+
+    $("inventoryList").innerHTML = items.length
+      ? items
+          .map((it) => {
+            const low = it.stock_qty <= it.min_stock;
+            return `
+              <div class="tx-item">
+                <div class="tx-left">
+                  <div class="tx-title">${escapeHtml(it.name)} ${it.sku ? `<small style="color:var(--muted);">(${escapeHtml(it.sku)})</small>` : ""}</div>
+                  <div class="tx-meta">Kos: ${formatRM(it.cost_price)} • Jual: ${formatRM(it.sell_price)}</div>
+                  <div><span class="tag ${low ? "tag-ambilan_peribadi" : "tag-jualan"}">Stok: ${it.stock_qty} ${low ? "⚠️ Rendah" : ""}</span></div>
+                </div>
+                <div class="tx-right">
+                  <div class="qty-ctrl">
+                    <button type="button" onclick="adjustInventory(${it.id}, -1)">-</button>
+                    <span>${it.stock_qty}</span>
+                    <button type="button" onclick="adjustInventory(${it.id}, 1)">+</button>
+                  </div>
+                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('inventory', ${it.id})">🗑️</button>` : ""}
+                </div>
+              </div>`;
+          })
+          .join("")
+      : '<p class="empty-msg">Belum ada barang inventori.</p>';
+  } catch (err) {
+    console.warn("Gagal muat data Plus+:", err);
+  }
+}
+
+window.updateJobsheetStatus = async function (id, status) {
+  try {
+    const { jobsheets } = await apiFetch("/api/plus/jobsheets");
+    const j = jobsheets.find((x) => x.id === id);
+    if (!j) return;
+    await apiFetch(`/api/plus/jobsheets/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        customerName: j.customer_name,
+        customerPhone: j.customer_phone,
+        deviceModel: j.device_model,
+        serialNo: j.serial_no,
+        problemDesc: j.problem_desc,
+        diagnosis: j.diagnosis,
+        estimatedCost: j.estimated_cost,
+        finalCost: j.final_cost,
+        status
+      })
+    });
+    showToast("Status jobsheet dikemas kini!");
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
+window.adjustInventory = async function (id, delta) {
+  try {
+    const { items } = await apiFetch("/api/plus/inventory");
+    const it = items.find((x) => x.id === id);
+    if (!it) return;
+    await apiFetch(`/api/plus/inventory/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        sku: it.sku,
+        name: it.name,
+        category: it.category,
+        stockQty: Math.max(0, Number(it.stock_qty) + delta),
+        minStock: it.min_stock,
+        costPrice: it.cost_price,
+        sellPrice: it.sell_price
+      })
+    });
+    await loadPlusData();
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
+window.deletePlusItem = async function (resource, id) {
+  if (!confirm("Padam rekod ini?")) return;
+  try {
+    await apiFetch(`/api/plus/${resource}/${id}`, { method: "DELETE" });
+    await loadPlusData();
+    showToast("Rekod dipadam (soft delete).");
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
+window.previewPlusDoc = function (id) {
+  const doc = plusDocsCache.find((d) => d.id === id);
+  if (!doc) return;
+  const typeTitle = doc.doc_type === "quotation" ? "QUOTATION" : doc.doc_type === "receipt" ? "RESIT RASMI" : "INVOIS";
+  const itemsHtml = (doc.items || [])
+    .map((it) => `<tr><td style="padding:5px 0;">${escapeHtml(it.name)} (x${it.qty})</td><td style="text-align:right;">${formatRM(it.qty * it.price)}</td></tr>`)
+    .join("");
+  $("docPreviewTitle").textContent = `${typeTitle} #${doc.doc_no}`;
+  $("docPreviewBody").innerHTML = `
+    <div style="font-size:0.86rem;line-height:1.5;">
+      <strong>${escapeHtml(currentUser?.shopName || "KiraKedai")}</strong><br/>
+      Kepada: <strong>${escapeHtml(doc.customer_name)}</strong> (${escapeHtml(doc.customer_phone || "-")})<br/>
+      Tarikh: ${doc.doc_date} • Status: <strong>${doc.status.toUpperCase()}</strong>
+      <table style="width:100%;margin:10px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+        ${itemsHtml}
+      </table>
+      <div style="display:flex;justify-content:space-between;font-size:1rem;">
+        <strong>JUMLAH BESAR</strong>
+        <strong>${formatRM(doc.total_amount)}</strong>
+      </div>
+      ${doc.notes ? `<p class="hint" style="margin-top:8px;">Nota: ${escapeHtml(doc.notes)}</p>` : ""}
+      <button type="button" class="btn btn-primary full-width" style="margin-top:12px;" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+    </div>
+  `;
+  $("docPreviewModal").classList.remove("hidden");
+};

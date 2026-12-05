@@ -55,26 +55,30 @@ function resolveIsSuperAdmin(userRow) {
 }
 
 function formatSubscription(shopRow, includeAiUsage = false) {
-  const plan = shopRow.plan || "trial";
+  const plan = shopRow.plan || "free";
   const trialEndsAt = shopRow.trial_ends_at ? new Date(shopRow.trial_ends_at).toISOString() : null;
   const nowMs = Date.now();
   const endsMs = trialEndsAt ? new Date(trialEndsAt).getTime() : nowMs;
-  const daysLeft = plan === "pro" ? null : Math.max(0, Math.ceil((endsMs - nowMs) / 86400000));
+  const unlimitedPlans = ["free", "pro", "plus"];
+  const daysLeft = unlimitedPlans.includes(plan) ? null : Math.max(0, Math.ceil((endsMs - nowMs) / 86400000));
   const isExpired = plan === "suspended" || (plan === "trial" && trialEndsAt && endsMs < nowMs);
+  const requestedPlan = shopRow.requested_plan || null;
+  const upgradeRequestedAt = shopRow.upgrade_requested_at ? new Date(shopRow.upgrade_requested_at).toISOString() : null;
   if (!includeAiUsage) {
-    return { plan, trialEndsAt, daysLeft, isExpired };
+    return { plan, trialEndsAt, daysLeft, isExpired, requestedPlan, upgradeRequestedAt };
   }
   const ym = getCurrentYearMonth();
   const aiScanUsed = shopRow.ai_scan_month === ym ? Number(shopRow.ai_scan_count || 0) : 0;
   const aiScanLimit = Number(shopRow.ai_scan_limit ?? DEFAULT_AI_SCAN_LIMIT);
-  return { plan, trialEndsAt, daysLeft, isExpired, aiScanUsed, aiScanLimit };
+  return { plan, trialEndsAt, daysLeft, isExpired, requestedPlan, upgradeRequestedAt, aiScanUsed, aiScanLimit };
 }
 
 async function requireActiveSubscription(req, res, next) {
   if (req.session?.isSuperAdmin) return next();
   try {
     const r = await pool.query(
-      `SELECT plan, trial_ends_at, ai_scan_count, ai_scan_limit, ai_scan_month FROM shops WHERE id = $1`,
+      `SELECT plan, trial_ends_at, requested_plan, upgrade_requested_at, ai_scan_count, ai_scan_limit, ai_scan_month
+       FROM shops WHERE id = $1`,
       [req.session.shopId]
     );
     const shop = r.rows[0];
@@ -85,7 +89,7 @@ async function requireActiveSubscription(req, res, next) {
         error:
           sub.plan === "suspended"
             ? "Akaun kedai anda sedang digantung. Sila hubungi admin KiraKedai."
-            : "Tempoh trial kedai anda telah tamat. Sila hubungi admin KiraKedai untuk aktifkan pelan Pro.",
+            : "Tempoh trial kedai anda telah tamat. Sila pilih pelan untuk teruskan.",
         subscriptionExpired: true,
         subscription: sub
       });
@@ -96,6 +100,24 @@ async function requireActiveSubscription(req, res, next) {
     console.error(err);
     res.status(500).json({ error: "Gagal menyemak status langganan kedai." });
   }
+}
+
+function requirePlan(allowedPlans) {
+  return (req, res, next) => {
+    if (req.session?.isSuperAdmin) return next();
+    const currentPlan = req.shopSubscription?.plan || "free";
+    if (!allowedPlans.includes(currentPlan)) {
+      return res.status(403).json({
+        error: allowedPlans.includes("plus") && !allowedPlans.includes("pro")
+          ? "Fungsi ini hanya untuk pelan Level 3 (KiraKedai Plus+). Sila naik taraf pelan anda."
+          : "Fungsi ini memerlukan pelan Level 2 (SME) atau Level 3 (KiraKedai Plus+).",
+        upgradeRequired: true,
+        requiredPlans: allowedPlans,
+        currentPlan
+      });
+    }
+    next();
+  };
 }
 
 // --- AUTH ROUTES ---
@@ -118,8 +140,8 @@ app.post("/api/auth/register-shop", ensureDb, async (req, res) => {
 
     const shopRes = await client.query(
       `INSERT INTO shops (name, business_type, menu_items, plan, trial_ends_at, ai_scan_limit)
-       VALUES ($1, $2, '[]'::jsonb, 'pro', NOW() + INTERVAL '14 days', $3)
-       RETURNING id, name, business_type, menu_items, plan, trial_ends_at, ai_scan_count, ai_scan_limit, ai_scan_month`,
+       VALUES ($1, $2, '[]'::jsonb, 'free', NOW() + INTERVAL '14 days', $3)
+       RETURNING id, name, business_type, menu_items, plan, requested_plan, upgrade_requested_at, trial_ends_at, ai_scan_count, ai_scan_limit, ai_scan_month`,
       [shopName.trim(), cleanBizType, DEFAULT_AI_SCAN_LIMIT]
     );
     const shop = shopRes.rows[0];
@@ -371,8 +393,8 @@ app.put("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
   }
 });
 
-// Owner boleh tambah akaun Staff untuk kedainya sendiri (shop_id dari sesi)
-app.post("/api/auth/add-staff", ensureDb, requireAuth, requireOwner, async (req, res) => {
+// Owner (Level 2 / Level 3) boleh tambah akaun Staff untuk kedainya sendiri (shop_id dari sesi)
+app.post("/api/auth/add-staff", ensureDb, requireAuth, requireOwner, requireActiveSubscription, requirePlan(["pro", "plus"]), async (req, res) => {
   const { name, email, password } = req.body || {};
   if (!name || !email || !password || password.length < 6) {
     return res.status(400).json({ error: "Nama, emel dan kata laluan (min 6 aksara) diperlukan." });
@@ -986,6 +1008,466 @@ Panduan pengkelasan:
   }
 });
 
+// --- PERMINTAAN NAIK TARAF PELAN (LEVEL 1 -> LEVEL 2 / LEVEL 3) ---
+app.post("/api/subscription/request-upgrade", ensureDb, requireAuth, requireOwner, async (req, res) => {
+  const { targetPlan } = req.body || {};
+  if (!["pro", "plus"].includes(targetPlan)) {
+    return res.status(400).json({ error: "Pelan pilihan tidak sah (pro atau plus sahaja)." });
+  }
+  try {
+    const r = await pool.query(
+      `UPDATE shops
+       SET requested_plan = $1, upgrade_requested_at = NOW()
+       WHERE id = $2
+       RETURNING id, name, plan, requested_plan, upgrade_requested_at, trial_ends_at, ai_scan_count, ai_scan_limit, ai_scan_month`,
+      [targetPlan, req.session.shopId]
+    );
+    const shop = r.rows[0];
+    if (!shop) return res.status(404).json({ error: "Kedai tidak ditemui." });
+
+    await writeAuditLog(pool, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "REQUEST_UPGRADE",
+      entityType: "shops",
+      entityId: req.session.shopId,
+      details: { targetPlan }
+    });
+
+    res.json({ ok: true, subscription: formatSubscription(shop, true) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal menghantar permintaan naik taraf." });
+  }
+});
+
+// --- LEVEL 3 (KiraKedai Plus+): INVENTORI, JOBSHEET & DOKUMEN (INVOIS/RESIT/QUOTATION) ---
+app.get("/api/plus/inventory", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  try {
+    const r = await pool.query(
+      `SELECT id, sku, name, category, stock_qty, min_stock, cost_price, sell_price, created_at, updated_at
+       FROM inventory_items
+       WHERE shop_id = $1 AND deleted_at IS NULL
+       ORDER BY name ASC`,
+      [req.session.shopId]
+    );
+    res.json({ items: r.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mendapatkan senarai inventori." });
+  }
+});
+
+app.post("/api/plus/inventory", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const { sku, name, category, stockQty, minStock, costPrice, sellPrice } = req.body || {};
+  if (!name || !name.trim()) return res.status(400).json({ error: "Nama barang inventori diperlukan." });
+  try {
+    const r = await pool.query(
+      `INSERT INTO inventory_items (shop_id, sku, name, category, stock_qty, min_stock, cost_price, sell_price)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING id, sku, name, category, stock_qty, min_stock, cost_price, sell_price, created_at`,
+      [
+        req.session.shopId,
+        (sku || "").trim().slice(0, 60),
+        name.trim().slice(0, 160),
+        (category || "Umum").trim().slice(0, 80),
+        parseInt(stockQty, 10) || 0,
+        parseInt(minStock, 10) || 2,
+        Number(costPrice || 0).toFixed(2),
+        Number(sellPrice || 0).toFixed(2)
+      ]
+    );
+    const item = r.rows[0];
+    await writeAuditLog(pool, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "CREATE_INVENTORY",
+      entityType: "inventory_items",
+      entityId: item.id,
+      details: { name: item.name, stock_qty: item.stock_qty }
+    });
+    res.status(201).json({ item });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal menambah item inventori." });
+  }
+});
+
+app.put("/api/plus/inventory/:id", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const itemId = Number(req.params.id);
+  const { sku, name, category, stockQty, minStock, costPrice, sellPrice } = req.body || {};
+  if (!itemId || !name || !name.trim()) return res.status(400).json({ error: "ID atau nama barang tidak sah." });
+  try {
+    const r = await pool.query(
+      `UPDATE inventory_items
+       SET sku = $1, name = $2, category = $3, stock_qty = $4, min_stock = $5,
+           cost_price = $6, sell_price = $7, updated_at = NOW()
+       WHERE id = $8 AND shop_id = $9 AND deleted_at IS NULL
+       RETURNING id, sku, name, category, stock_qty, min_stock, cost_price, sell_price, updated_at`,
+      [
+        (sku || "").trim().slice(0, 60),
+        name.trim().slice(0, 160),
+        (category || "Umum").trim().slice(0, 80),
+        parseInt(stockQty, 10) || 0,
+        parseInt(minStock, 10) || 2,
+        Number(costPrice || 0).toFixed(2),
+        Number(sellPrice || 0).toFixed(2),
+        itemId,
+        req.session.shopId
+      ]
+    );
+    const item = r.rows[0];
+    if (!item) return res.status(404).json({ error: "Item inventori tidak ditemui." });
+    await writeAuditLog(pool, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "UPDATE_INVENTORY",
+      entityType: "inventory_items",
+      entityId: item.id,
+      details: { name: item.name, stock_qty: item.stock_qty }
+    });
+    res.json({ item });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mengemas kini inventori." });
+  }
+});
+
+app.delete("/api/plus/inventory/:id", ensureDb, requireAuth, requireOwner, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const itemId = Number(req.params.id);
+  if (!itemId) return res.status(400).json({ error: "ID tidak sah." });
+  try {
+    const r = await pool.query(
+      `UPDATE inventory_items SET deleted_at = NOW(), deleted_by = $1
+       WHERE id = $2 AND shop_id = $3 AND deleted_at IS NULL RETURNING id, name`,
+      [req.session.userId, itemId, req.session.shopId]
+    );
+    const deleted = r.rows[0];
+    if (!deleted) return res.status(404).json({ error: "Item inventori tidak ditemui." });
+    await writeAuditLog(pool, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "SOFT_DELETE_INVENTORY",
+      entityType: "inventory_items",
+      entityId: deleted.id,
+      details: { name: deleted.name }
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal memadam item inventori." });
+  }
+});
+
+// JOBSHEET
+app.get("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  try {
+    const r = await pool.query(
+      `SELECT id, job_no, customer_name, customer_phone, device_model, serial_no,
+              problem_desc, diagnosis, status, estimated_cost, final_cost, created_at, updated_at
+       FROM jobsheets
+       WHERE shop_id = $1 AND deleted_at IS NULL
+       ORDER BY created_at DESC`,
+      [req.session.shopId]
+    );
+    res.json({ jobsheets: r.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mendapatkan senarai jobsheet." });
+  }
+});
+
+app.post("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const { customerName, customerPhone, deviceModel, serialNo, problemDesc, diagnosis, status, estimatedCost, finalCost } = req.body || {};
+  if (!customerName || !deviceModel) {
+    return res.status(400).json({ error: "Nama pelanggan dan model peranti/servis diperlukan." });
+  }
+  const jobNo = `JS-${Date.now().toString().slice(-6)}`;
+  const validStatus = ["diterima", "dalam_proses", "siap", "diambil"].includes(status) ? status : "diterima";
+  try {
+    const r = await pool.query(
+      `INSERT INTO jobsheets (shop_id, user_id, job_no, customer_name, customer_phone, device_model, serial_no, problem_desc, diagnosis, status, estimated_cost, final_cost)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+       RETURNING id, job_no, customer_name, customer_phone, device_model, serial_no, problem_desc, diagnosis, status, estimated_cost, final_cost, created_at`,
+      [
+        req.session.shopId,
+        req.session.userId,
+        jobNo,
+        customerName.trim().slice(0, 150),
+        (customerPhone || "").trim().slice(0, 40),
+        deviceModel.trim().slice(0, 150),
+        (serialNo || "").trim().slice(0, 100),
+        (problemDesc || "").trim(),
+        (diagnosis || "").trim(),
+        validStatus,
+        Number(estimatedCost || 0).toFixed(2),
+        Number(finalCost || 0).toFixed(2)
+      ]
+    );
+    const job = r.rows[0];
+    await writeAuditLog(pool, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "CREATE_JOBSHEET",
+      entityType: "jobsheets",
+      entityId: job.id,
+      details: { job_no: job.job_no, customer_name: job.customer_name }
+    });
+    res.status(201).json({ jobsheet: job });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mencipta jobsheet." });
+  }
+});
+
+app.put("/api/plus/jobsheets/:id", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const jobId = Number(req.params.id);
+  const { customerName, customerPhone, deviceModel, serialNo, problemDesc, diagnosis, status, estimatedCost, finalCost } = req.body || {};
+  if (!jobId || !customerName || !deviceModel) {
+    return res.status(400).json({ error: "Maklumat jobsheet tidak lengkap." });
+  }
+  const validStatus = ["diterima", "dalam_proses", "siap", "diambil"].includes(status) ? status : "diterima";
+  try {
+    const r = await pool.query(
+      `UPDATE jobsheets
+       SET customer_name = $1, customer_phone = $2, device_model = $3, serial_no = $4,
+           problem_desc = $5, diagnosis = $6, status = $7, estimated_cost = $8, final_cost = $9, updated_at = NOW()
+       WHERE id = $10 AND shop_id = $11 AND deleted_at IS NULL
+       RETURNING id, job_no, customer_name, customer_phone, device_model, serial_no, problem_desc, diagnosis, status, estimated_cost, final_cost, updated_at`,
+      [
+        customerName.trim().slice(0, 150),
+        (customerPhone || "").trim().slice(0, 40),
+        deviceModel.trim().slice(0, 150),
+        (serialNo || "").trim().slice(0, 100),
+        (problemDesc || "").trim(),
+        (diagnosis || "").trim(),
+        validStatus,
+        Number(estimatedCost || 0).toFixed(2),
+        Number(finalCost || 0).toFixed(2),
+        jobId,
+        req.session.shopId
+      ]
+    );
+    const job = r.rows[0];
+    if (!job) return res.status(404).json({ error: "Jobsheet tidak ditemui." });
+    await writeAuditLog(pool, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "UPDATE_JOBSHEET",
+      entityType: "jobsheets",
+      entityId: job.id,
+      details: { job_no: job.job_no, status: job.status }
+    });
+    res.json({ jobsheet: job });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mengemas kini jobsheet." });
+  }
+});
+
+app.delete("/api/plus/jobsheets/:id", ensureDb, requireAuth, requireOwner, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const jobId = Number(req.params.id);
+  if (!jobId) return res.status(400).json({ error: "ID tidak sah." });
+  try {
+    const r = await pool.query(
+      `UPDATE jobsheets SET deleted_at = NOW(), deleted_by = $1
+       WHERE id = $2 AND shop_id = $3 AND deleted_at IS NULL RETURNING id, job_no`,
+      [req.session.userId, jobId, req.session.shopId]
+    );
+    const deleted = r.rows[0];
+    if (!deleted) return res.status(404).json({ error: "Jobsheet tidak ditemui." });
+    await writeAuditLog(pool, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "SOFT_DELETE_JOBSHEET",
+      entityType: "jobsheets",
+      entityId: deleted.id,
+      details: { job_no: deleted.job_no }
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal memadam jobsheet." });
+  }
+});
+
+// DOCUMENTS (QUOTATION / INVOICE / RECEIPT)
+app.get("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  try {
+    const r = await pool.query(
+      `SELECT id, doc_type, doc_no, customer_name, customer_phone, items, total_amount,
+              notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at, updated_at
+       FROM documents
+       WHERE shop_id = $1 AND deleted_at IS NULL
+       ORDER BY created_at DESC`,
+      [req.session.shopId]
+    );
+    res.json({ documents: r.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mendapatkan senarai dokumen." });
+  }
+});
+
+app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const { docType, customerName, customerPhone, items, notes, status, docDate } = req.body || {};
+  const validType = ["quotation", "invoice", "receipt"].includes(docType) ? docType : "invoice";
+  if (!customerName || !customerName.trim()) {
+    return res.status(400).json({ error: "Nama pelanggan diperlukan." });
+  }
+  const cleanItems = Array.isArray(items)
+    ? items
+        .map((it) => ({
+          name: String(it?.name || "").trim().slice(0, 150),
+          qty: Math.max(1, parseInt(it?.qty, 10) || 1),
+          price: Math.max(0, Number(it?.price || 0))
+        }))
+        .filter((it) => it.name)
+    : [];
+  const totalAmount = cleanItems.reduce((s, it) => s + it.qty * it.price, 0);
+  const prefix = validType === "quotation" ? "QT" : validType === "receipt" ? "RC" : "INV";
+  const docNo = `${prefix}-${Date.now().toString().slice(-6)}`;
+  const validStatus = ["draft", "sent", "paid"].includes(status) ? status : validType === "receipt" ? "paid" : "sent";
+
+  try {
+    const r = await pool.query(
+      `INSERT INTO documents (shop_id, user_id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, notes, status, doc_date)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, COALESCE($11::date, CURRENT_DATE))
+       RETURNING id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at`,
+      [
+        req.session.shopId,
+        req.session.userId,
+        validType,
+        docNo,
+        customerName.trim().slice(0, 150),
+        (customerPhone || "").trim().slice(0, 40),
+        JSON.stringify(cleanItems),
+        totalAmount.toFixed(2),
+        (notes || "").trim(),
+        validStatus,
+        docDate || null
+      ]
+    );
+    const doc = r.rows[0];
+    await writeAuditLog(pool, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "CREATE_DOCUMENT",
+      entityType: "documents",
+      entityId: doc.id,
+      details: { doc_type: doc.doc_type, doc_no: doc.doc_no, total_amount: doc.total_amount }
+    });
+    res.status(201).json({ document: doc });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mencipta dokumen." });
+  }
+});
+
+app.put("/api/plus/documents/:id", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const docId = Number(req.params.id);
+  const { status, customerName, customerPhone, items, notes } = req.body || {};
+  if (!docId) return res.status(400).json({ error: "ID dokumen tidak sah." });
+  const validStatus = ["draft", "sent", "paid"].includes(status) ? status : null;
+  let cleanItemsJson = null;
+  let totalAmount = null;
+  if (Array.isArray(items)) {
+    const cleanItems = items
+      .map((it) => ({
+        name: String(it?.name || "").trim().slice(0, 150),
+        qty: Math.max(1, parseInt(it?.qty, 10) || 1),
+        price: Math.max(0, Number(it?.price || 0))
+      }))
+      .filter((it) => it.name);
+    cleanItemsJson = JSON.stringify(cleanItems);
+    totalAmount = cleanItems.reduce((s, it) => s + it.qty * it.price, 0).toFixed(2);
+  }
+  try {
+    const r = await pool.query(
+      `UPDATE documents
+       SET status = COALESCE($1, status),
+           customer_name = COALESCE($2, customer_name),
+           customer_phone = COALESCE($3, customer_phone),
+           items = COALESCE($4::jsonb, items),
+           total_amount = COALESCE($5, total_amount),
+           notes = COALESCE($6, notes),
+           updated_at = NOW()
+       WHERE id = $7 AND shop_id = $8 AND deleted_at IS NULL
+       RETURNING id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, updated_at`,
+      [
+        validStatus,
+        customerName ? customerName.trim().slice(0, 150) : null,
+        customerPhone !== undefined ? String(customerPhone).trim().slice(0, 40) : null,
+        cleanItemsJson,
+        totalAmount,
+        notes !== undefined ? String(notes).trim() : null,
+        docId,
+        req.session.shopId
+      ]
+    );
+    const doc = r.rows[0];
+    if (!doc) return res.status(404).json({ error: "Dokumen tidak ditemui." });
+    await writeAuditLog(pool, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "UPDATE_DOCUMENT",
+      entityType: "documents",
+      entityId: doc.id,
+      details: { doc_no: doc.doc_no, status: doc.status }
+    });
+    res.json({ document: doc });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mengemas kini dokumen." });
+  }
+});
+
+app.delete("/api/plus/documents/:id", ensureDb, requireAuth, requireOwner, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const docId = Number(req.params.id);
+  if (!docId) return res.status(400).json({ error: "ID tidak sah." });
+  try {
+    const r = await pool.query(
+      `UPDATE documents SET deleted_at = NOW(), deleted_by = $1
+       WHERE id = $2 AND shop_id = $3 AND deleted_at IS NULL RETURNING id, doc_no`,
+      [req.session.userId, docId, req.session.shopId]
+    );
+    const deleted = r.rows[0];
+    if (!deleted) return res.status(404).json({ error: "Dokumen tidak ditemui." });
+    await writeAuditLog(pool, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "SOFT_DELETE_DOCUMENT",
+      entityType: "documents",
+      entityId: deleted.id,
+      details: { doc_no: deleted.doc_no }
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal memadam dokumen." });
+  }
+});
+
 // --- SUPER ADMIN AUTH & FULL-CONTROL ROUTES (TERASING DARI AKAUN USER BIASA) ---
 app.post("/api/admin/login", (req, res) => {
   const { username, password } = req.body || {};
@@ -1009,7 +1491,7 @@ app.get("/api/admin/shops", ensureDb, requireSuperAdmin, async (req, res) => {
   try {
     const ym = getCurrentYearMonth();
     const result = await pool.query(
-      `SELECT s.id, s.name, s.business_type, s.plan, s.trial_ends_at,
+      `SELECT s.id, s.name, s.business_type, s.plan, s.requested_plan, s.upgrade_requested_at, s.trial_ends_at,
               s.ai_scan_count, s.ai_scan_limit, s.ai_scan_month, s.created_at,
               (SELECT u.name FROM users u WHERE u.shop_id = s.id AND u.role = 'owner' ORDER BY u.id ASC LIMIT 1) AS owner_name,
               (SELECT u.email FROM users u WHERE u.shop_id = s.id AND u.role = 'owner' ORDER BY u.id ASC LIMIT 1) AS owner_email,
@@ -1038,7 +1520,10 @@ app.get("/api/admin/shops", ensureDb, requireSuperAdmin, async (req, res) => {
 
     const summary = {
       totalShops: shops.length,
+      freeShops: shops.filter((s) => s.plan === "free").length,
       proShops: shops.filter((s) => s.plan === "pro").length,
+      plusShops: shops.filter((s) => s.plan === "plus").length,
+      upgradeRequests: shops.filter((s) => Boolean(s.requestedPlan)).length,
       trialShops: shops.filter((s) => s.plan === "trial" && !s.isExpired).length,
       expiredShops: shops.filter((s) => s.isExpired).length,
       totalAiScansThisMonth: shops.reduce((sum, s) => sum + s.aiScanUsed, 0),
@@ -1065,9 +1550,10 @@ app.patch("/api/admin/shops/:id", ensureDb, requireSuperAdmin, async (req, res) 
     const params = [];
     let idx = 1;
 
-    if (["trial", "pro", "suspended"].includes(plan)) {
+    if (["free", "trial", "pro", "plus", "suspended"].includes(plan)) {
       sets.push(`plan = $${idx++}`);
       params.push(plan);
+      sets.push(`requested_plan = NULL, upgrade_requested_at = NULL`);
     }
     if (Number.isInteger(Number(extendDays)) && Number(extendDays) > 0 && Number(extendDays) <= 3650) {
       sets.push(`trial_ends_at = GREATEST(NOW(), COALESCE(trial_ends_at, NOW())) + ($${idx++} || ' days')::interval`);

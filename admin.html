@@ -65,9 +65,11 @@
           <input type="search" id="searchShops" class="admin-search" placeholder="Cari nama kedai, pemilik atau emel..." />
           <select id="filterPlan" class="select-sm">
             <option value="all">Semua Status</option>
-            <option value="pro">Pelan Pro</option>
-            <option value="trial">Trial Aktif</option>
-            <option value="expired">Tamat / Digantung</option>
+            <option value="upgrade">🔔 Minta Naik Taraf</option>
+            <option value="free">Level 1 (Percuma)</option>
+            <option value="pro">Level 2 (SME / Pro)</option>
+            <option value="plus">Level 3 (Plus+)</option>
+            <option value="expired">Digantung / Tamat</option>
           </select>
           <button type="button" id="btnRefresh" class="btn btn-secondary btn-sm">🔄 Muat Semula</button>
         </div>
@@ -112,8 +114,10 @@
       const filter = $("filterPlan").value;
 
       const filtered = allShops.filter((s) => {
+        if (filter === "upgrade" && !s.requestedPlan) return false;
+        if (filter === "free" && s.plan !== "free") return false;
         if (filter === "pro" && s.plan !== "pro") return false;
-        if (filter === "trial" && !(s.plan === "trial" && !s.isExpired)) return false;
+        if (filter === "plus" && s.plan !== "plus") return false;
         if (filter === "expired" && !s.isExpired) return false;
         if (q) {
           const hay = `${s.name} ${s.ownerName} ${s.ownerEmail} #${s.id}`.toLowerCase();
@@ -125,16 +129,20 @@
       $("shopsList").innerHTML = filtered.length
         ? filtered
             .map((s) => {
-              const pillClass = s.plan === "pro" ? "pro" : s.isExpired ? "expired" : "trial";
+              const pillClass = s.plan === "plus" ? "pro" : s.plan === "pro" ? "pro" : s.isExpired ? "expired" : "trial";
               const pillText =
-                s.plan === "pro"
-                  ? "PRO AKTIF"
-                  : s.plan === "suspended"
-                    ? "DIGANTUNG"
-                    : s.isExpired
-                      ? "TRIAL TAMAT"
-                      : `TRIAL (${s.daysLeft} HARI)`;
-              const endStr = s.trialEndsAt ? new Date(s.trialEndsAt).toLocaleDateString("ms-MY") : "-";
+                s.plan === "plus"
+                  ? "LEVEL 3 • PLUS+"
+                  : s.plan === "pro"
+                    ? "LEVEL 2 • SME"
+                    : s.plan === "free"
+                      ? "LEVEL 1 • PERCUMA"
+                      : s.plan === "suspended"
+                        ? "DIGANTUNG"
+                        : `TRIAL (${s.daysLeft} HARI)`;
+              const reqBadge = s.requestedPlan
+                ? `<span class="plan-pill trial" style="margin-left:6px;">🔔 Minta Naik Taraf → ${s.requestedPlan === "plus" ? "LEVEL 3 PLUS+" : "LEVEL 2 SME"}</span>`
+                : "";
               const pct = Math.min(100, Math.round((s.aiScanUsed / Math.max(1, s.aiScanLimit)) * 100));
               const warnBar = pct >= 85 ? "warn" : "";
 
@@ -142,7 +150,7 @@
                 <div class="admin-shop-card">
                   <div class="admin-shop-top">
                     <div>
-                      <strong>#${s.id} ${escapeHtml(s.name)}</strong>
+                      <strong>#${s.id} ${escapeHtml(s.name)}</strong>${reqBadge}
                       <div class="admin-shop-meta">
                         <span>👤 ${escapeHtml(s.ownerName)} (${escapeHtml(s.ownerEmail)})</span>
                         <span>👥 ${s.userCount} pengguna</span>
@@ -151,31 +159,25 @@
                     <span class="plan-pill ${pillClass}">${pillText}</span>
                   </div>
                   <div class="admin-shop-meta">
-                    <span>📅 Tamat Trial: <strong>${s.plan === "pro" ? "Tiada Had" : endStr}</strong></span>
-                    <span>📊 ${s.salesCount} jualan • ${s.expensesCount} resit</span>
+                    <span>📊 ${s.salesCount} rekod masuk • ${s.expensesCount} resit</span>
                   </div>
                   <div style="font-size:0.75rem;">
                     <div style="display:flex;justify-content:space-between;color:var(--muted);">
-                      <span>✨ Penggunaan AI Bulan Ini (Tersembunyi dari user)</span>
+                      <span>✨ Penggunaan AI Bulan Ini</span>
                       <strong style="color:var(--text);">${s.aiScanUsed} / ${s.aiScanLimit} (${pct}%)</strong>
                     </div>
                     <div class="ai-bar-track"><div class="ai-bar-fill ${warnBar}" style="width:${pct}%"></div></div>
                   </div>
                   <div class="admin-shop-actions">
-                    ${
-                      s.plan !== "pro"
-                        ? `<button class="btn btn-primary btn-sm" onclick="updateShop(${s.id}, { plan: 'pro' })">⭐ Aktifkan Pro</button>`
-                        : `<button class="btn btn-secondary btn-sm" onclick="updateShop(${s.id}, { plan: 'trial', extendDays: 14 })">Tukar ke Trial</button>`
-                    }
-                    <button class="btn btn-secondary btn-sm" onclick="updateShop(${s.id}, { extendDays: 14 })">+14 Hari</button>
-                    <button class="btn btn-secondary btn-sm" onclick="updateShop(${s.id}, { extendDays: 30 })">+30 Hari</button>
-                    <button class="btn btn-secondary btn-sm" onclick="updateShop(${s.id}, { extendDays: 365 })">+1 Tahun</button>
+                    ${s.plan !== "free" ? `<button class="btn btn-secondary btn-sm" onclick="updateShop(${s.id}, { plan: 'free' })">Set Level 1 (Percuma)</button>` : ""}
+                    ${s.plan !== "pro" ? `<button class="btn btn-primary btn-sm" onclick="updateShop(${s.id}, { plan: 'pro' })">⭐ Aktifkan Level 2 (SME)</button>` : ""}
+                    ${s.plan !== "plus" ? `<button class="btn btn-accent btn-sm" onclick="updateShop(${s.id}, { plan: 'plus' })">🚀 Aktifkan Level 3 (Plus+)</button>` : ""}
                     <button class="btn btn-secondary btn-sm" onclick="changeAiLimit(${s.id}, ${s.aiScanLimit})">⚙️ Had AI</button>
                     <button class="btn btn-secondary btn-sm" onclick="updateShop(${s.id}, { resetAiQuota: true })">Reset AI</button>
                     ${
                       s.plan !== "suspended"
                         ? `<button class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="updateShop(${s.id}, { plan: 'suspended' })">Gantung</button>`
-                        : `<button class="btn btn-secondary btn-sm" onclick="updateShop(${s.id}, { plan: 'trial', extendDays: 14 })">Nyahgantung</button>`
+                        : `<button class="btn btn-secondary btn-sm" onclick="updateShop(${s.id}, { plan: 'free' })">Nyahgantung</button>`
                     }
                     <button class="btn btn-secondary btn-sm" style="color:var(--danger);" onclick="deleteShop(${s.id}, '${escapeHtml(s.name).replace(/'/g, "\\'")}')">🗑️ Padam</button>
                   </div>
@@ -191,13 +193,13 @@
         const { shops, summary } = await api("/api/admin/shops");
         allShops = shops;
         $("serverStatus").innerHTML = summary.geminiConfigured
-          ? `✅ <strong>Gemini AI Server Aktif</strong> • Bulan Semasa: <strong>${summary.currentMonth}</strong> • Semua pengguna automatik mendapat imbasan AI mengikut had masing-masing &amp; beralih ke OCR percuma secara senyap apabila mencapai had.`
+          ? `✅ <strong>Gemini AI Server Aktif</strong> • Bulan Semasa: <strong>${summary.currentMonth}</strong> • Permintaan Naik Taraf Menunggu: <strong>${summary.upgradeRequests || 0}</strong>`
           : `⚠️ <strong>GEMINI_API_KEY belum ditetapkan di Railway.</strong>`;
         $("statsGrid").innerHTML = `
           <div class="admin-stat-box"><span>Jumlah Kedai</span><strong>${summary.totalShops}</strong></div>
-          <div class="admin-stat-box"><span>Pelan Pro</span><strong style="color:#34d399;">${summary.proShops}</strong></div>
-          <div class="admin-stat-box"><span>Trial Aktif</span><strong style="color:#f59e0b;">${summary.trialShops}</strong></div>
-          <div class="admin-stat-box"><span>Imbasan AI (${summary.currentMonth})</span><strong>${summary.totalAiScansThisMonth}</strong></div>
+          <div class="admin-stat-box"><span>Level 1 (Percuma)</span><strong>${summary.freeShops || 0}</strong></div>
+          <div class="admin-stat-box"><span>Level 2 (SME)</span><strong style="color:#3b82f6;">${summary.proShops || 0}</strong></div>
+          <div class="admin-stat-box"><span>Level 3 (Plus+)</span><strong style="color:#10b981;">${summary.plusShops || 0}</strong></div>
         `;
         renderShops();
       } catch (err) {
