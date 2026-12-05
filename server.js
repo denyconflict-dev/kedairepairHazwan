@@ -553,7 +553,7 @@ app.get("/api/sales", ensureDb, requireAuth, async (req, res) => {
 });
 
 app.post("/api/sales", ensureDb, requireAuth, requireActiveSubscription, async (req, res) => {
-  const { customerName, paymentMethod, amount, notes, saleDate } = req.body || {};
+  const { customerName, paymentMethod, amount, notes, saleDate, inventoryDeductions } = req.body || {};
   const numAmount = Number(amount);
   if (isNaN(numAmount) || numAmount <= 0) {
     return res.status(400).json({ error: "Jumlah jualan mesti lebih daripada RM 0." });
@@ -579,6 +579,26 @@ app.post("/api/sales", ensureDb, requireAuth, requireActiveSubscription, async (
     );
     const sale = result.rows[0];
 
+    const deductedItems = [];
+    if (Array.isArray(inventoryDeductions) && inventoryDeductions.length > 0) {
+      for (const d of inventoryDeductions) {
+        const invId = Number(d?.inventoryId);
+        const qty = parseInt(d?.qty, 10) || 0;
+        if (invId > 0 && qty > 0) {
+          const upd = await client.query(
+            `UPDATE inventory_items
+             SET stock_qty = GREATEST(0, stock_qty - $1), updated_at = NOW()
+             WHERE id = $2 AND shop_id = $3 AND deleted_at IS NULL
+             RETURNING id, sku, name, stock_qty`,
+            [qty, invId, req.session.shopId]
+          );
+          if (upd.rows[0]) {
+            deductedItems.push({ ...upd.rows[0], deducted: qty });
+          }
+        }
+      }
+    }
+
     await writeAuditLog(client, {
       shopId: req.session.shopId,
       userId: req.session.userId,
@@ -587,11 +607,16 @@ app.post("/api/sales", ensureDb, requireAuth, requireActiveSubscription, async (
       action: "CREATE_SALE",
       entityType: "sales",
       entityId: sale.id,
-      details: { amount: sale.amount, customer_name: sale.customer_name, payment_method: sale.payment_method }
+      details: {
+        amount: sale.amount,
+        customer_name: sale.customer_name,
+        payment_method: sale.payment_method,
+        deducted_stock: deductedItems.length ? deductedItems : undefined
+      }
     });
 
     await client.query("COMMIT");
-    res.status(201).json({ sale });
+    res.status(201).json({ sale, deductedItems });
   } catch (err) {
     await client.query("ROLLBACK");
     console.error(err);
@@ -1161,17 +1186,286 @@ app.get("/api/plus/inventory", ensureDb, requireAuth, requireActiveSubscription,
   }
 });
 
+async function generateAutoSku(clientOrPool, shopId) {
+  const cntRes = await clientOrPool.query(
+    `SELECT COUNT(*)::int AS cnt FROM inventory_items WHERE shop_id = $1`,
+    [shopId]
+  );
+  let seq = (cntRes.rows[0]?.cnt || 0) + 1;
+  for (let tries = 0; tries < 25; tries++) {
+    const candidate = `SKU-${String(seq + tries).padStart(4, "0")}`;
+    const exists = await clientOrPool.query(
+      `SELECT 1 FROM inventory_items WHERE shop_id = $1 AND LOWER(sku) = LOWER($2) AND deleted_at IS NULL LIMIT 1`,
+      [shopId, candidate]
+    );
+    if (exists.rows.length === 0) return candidate;
+  }
+  return `SKU-${Date.now().toString().slice(-6)}`;
+}
+
+app.get("/api/plus/inventory/lookup", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const sku = String(req.query.sku || "").trim();
+  if (!sku) return res.status(400).json({ error: "Kod SKU diperlukan." });
+  try {
+    const r = await pool.query(
+      `SELECT id, sku, name, category, stock_qty, min_stock, cost_price, sell_price
+       FROM inventory_items
+       WHERE shop_id = $1 AND deleted_at IS NULL AND LOWER(sku) = LOWER($2)
+       LIMIT 1`,
+      [req.session.shopId, sku]
+    );
+    const item = r.rows[0];
+    if (!item) return res.status(404).json({ error: `Kod barcode/SKU "${sku}" tidak ditemui dalam inventori.` });
+    res.json({ item });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mencari SKU inventori." });
+  }
+});
+
+// AI Imbas Invois Supplier → Ekstrak senarai item stok & SKU
+app.post("/api/plus/inventory/scan-invoice", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const { imageDataUrl, userApiKey } = req.body || {};
+  if (!imageDataUrl || typeof imageDataUrl !== "string" || !imageDataUrl.includes(",")) {
+    return res.status(400).json({ error: "Gambar invois supplier tidak sah." });
+  }
+  try {
+    const shopRes = await pool.query(
+      `SELECT id, ai_scan_count, ai_scan_limit, ai_scan_month FROM shops WHERE id = $1`,
+      [req.session.shopId]
+    );
+    const shop = shopRes.rows[0];
+    if (!shop) return res.status(404).json({ error: "Kedai tidak ditemui." });
+
+    const ym = getCurrentYearMonth();
+    const used = shop.ai_scan_month === ym ? Number(shop.ai_scan_count || 0) : 0;
+    const limit = Number(shop.ai_scan_limit ?? DEFAULT_AI_SCAN_LIMIT);
+
+    const serverKey = (process.env.GEMINI_API_KEY || "").trim();
+    const customKey = typeof userApiKey === "string" ? userApiKey.trim() : "";
+    const apiKey = serverKey && used < limit ? serverKey : customKey;
+    if (!apiKey) {
+      return res.status(400).json({
+        error: serverKey
+          ? "Kuota imbasan AI bulanan telah habis. Masukkan Gemini API Key sendiri di Tetapan."
+          : "Gemini API Key belum dikonfigurasi di server atau Tetapan."
+      });
+    }
+
+    const base64 = imageDataUrl.split(",")[1];
+    const mimeType = imageDataUrl.split(";")[0].split(":")[1] || "image/jpeg";
+    const prompt = `Anda ialah pembantu inventori untuk sistem POS & kedai di Malaysia.
+Analisis gambar invois / bil pembekal (supplier invoice) ini dan ekstrak SEMUA baris barang/stok yang dibeli.
+Pulangkan JSON SAHAJA (tanpa markdown) dengan format berikut:
+{
+  "supplier": "Nama pembekal / syarikat (ringkas, tanpa SSM/alamat)",
+  "invoiceNo": "Nombor invois / bil (kosong jika tiada)",
+  "invoiceDate": "YYYY-MM-DD (tarikh invois, atau kosong jika tiada)",
+  "totalAmount": 0.00,
+  "items": [
+    {
+      "sku": "Kod produk / part number / item code pada invois jika ada (huruf besar, kosong jika tiada)",
+      "name": "Nama barang / model / spesifikasi ringkas & jelas",
+      "qty": 1,
+      "costPrice": 0.00
+    }
+  ]
+}
+Penting:
+- "costPrice" ialah HARGA SEUNIT (unit price), bukan jumlah keseluruhan baris. Jika hanya ada jumlah baris & qty > 1, bahagikan jumlah baris dengan qty.
+- Jangan masukkan baris cukai/SST/delivery/rounding sebagai item stok kecuali ia barang sebenar.
+- Pastikan "qty" ialah nombor bulat >= 1.`;
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const gemRes = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType, data: base64 } }
+            ]
+          }
+        ],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: "application/json"
+        }
+      })
+    });
+
+    if (!gemRes.ok) {
+      console.warn("Gemini invoice scan error:", gemRes.status);
+      return res.status(502).json({ error: `Gagal membaca invois melalui AI (${gemRes.status}). Sila cuba gambar lebih jelas.` });
+    }
+
+    const gemData = await gemRes.json();
+    const raw = gemData?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+    const parsed = JSON.parse(raw);
+
+    if (apiKey === serverKey) {
+      await pool.query(
+        `UPDATE shops
+         SET ai_scan_count = CASE WHEN ai_scan_month = $1 THEN ai_scan_count + 1 ELSE 1 END,
+             ai_scan_month = $1
+         WHERE id = $2`,
+        [ym, req.session.shopId]
+      );
+    }
+
+    const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
+    const items = rawItems
+      .map((it) => {
+        const cost = parseFloat(String(it?.costPrice ?? 0).replace(/[^0-9.]/g, "")) || 0;
+        const qty = Math.max(1, parseInt(it?.qty, 10) || 1);
+        const suggestedSell = cost > 0 ? Math.ceil(cost * 1.3) : 0;
+        return {
+          sku: String(it?.sku || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 40),
+          name: String(it?.name || "").trim().slice(0, 160),
+          qty,
+          costPrice: Number(cost.toFixed(2)),
+          sellPrice: Number(suggestedSell.toFixed(2))
+        };
+      })
+      .filter((it) => it.name);
+
+    res.json({
+      supplier: String(parsed.supplier || "").trim().slice(0, 150),
+      invoiceNo: String(parsed.invoiceNo || "").trim().slice(0, 80),
+      invoiceDate: /^\d{4}-\d{2}-\d{2}$/.test(String(parsed.invoiceDate || "")) ? parsed.invoiceDate : "",
+      totalAmount: parseFloat(String(parsed.totalAmount ?? 0).replace(/[^0-9.]/g, "")) || 0,
+      items
+    });
+  } catch (err) {
+    console.error("Invoice scan error:", err);
+    res.status(500).json({ error: "Gagal menganalisis invois pembekal." });
+  }
+});
+
+// Simpan pukal stok dari imbasan invois (+ pilihan rekod terus ke Belian Kedai)
+app.post("/api/plus/inventory/bulk-in", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const { supplier, invoiceNo, invoiceDate, recordExpense, items } = req.body || {};
+  if (!Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ error: "Tiada item stok untuk disimpan." });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const saved = [];
+    let addedCount = 0;
+    let updatedCount = 0;
+    let totalCost = 0;
+
+    for (const raw of items) {
+      const name = String(raw?.name || "").trim().slice(0, 160);
+      const qty = Math.max(1, parseInt(raw?.qty, 10) || 1);
+      const costPrice = Math.max(0, Number(raw?.costPrice || 0));
+      const sellPrice = Math.max(0, Number(raw?.sellPrice || 0));
+      let sku = String(raw?.sku || "").trim().toUpperCase().slice(0, 60);
+      if (!name) continue;
+
+      totalCost += costPrice * qty;
+
+      let existing = null;
+      if (sku) {
+        const exRes = await client.query(
+          `SELECT id, sku, name, stock_qty, cost_price, sell_price FROM inventory_items
+           WHERE shop_id = $1 AND deleted_at IS NULL AND LOWER(sku) = LOWER($2) LIMIT 1`,
+          [req.session.shopId, sku]
+        );
+        existing = exRes.rows[0] || null;
+      }
+      if (!existing) {
+        const exName = await client.query(
+          `SELECT id, sku, name, stock_qty, cost_price, sell_price FROM inventory_items
+           WHERE shop_id = $1 AND deleted_at IS NULL AND LOWER(name) = LOWER($2) LIMIT 1`,
+          [req.session.shopId, name]
+        );
+        existing = exName.rows[0] || null;
+      }
+
+      if (existing) {
+        const finalSku = existing.sku || sku || (await generateAutoSku(client, req.session.shopId));
+        const upd = await client.query(
+          `UPDATE inventory_items
+           SET sku = $1,
+               stock_qty = stock_qty + $2,
+               cost_price = CASE WHEN $3 > 0 THEN $3 ELSE cost_price END,
+               sell_price = CASE WHEN $4 > 0 THEN $4 ELSE sell_price END,
+               updated_at = NOW()
+           WHERE id = $5 AND shop_id = $6
+           RETURNING id, sku, name, category, stock_qty, min_stock, cost_price, sell_price`,
+          [finalSku, qty, costPrice.toFixed(2), sellPrice.toFixed(2), existing.id, req.session.shopId]
+        );
+        saved.push(upd.rows[0]);
+        updatedCount++;
+      } else {
+        if (!sku) sku = await generateAutoSku(client, req.session.shopId);
+        const ins = await client.query(
+          `INSERT INTO inventory_items (shop_id, sku, name, category, stock_qty, min_stock, cost_price, sell_price)
+           VALUES ($1, $2, $3, 'Stok Invois', $4, 2, $5, $6)
+           RETURNING id, sku, name, category, stock_qty, min_stock, cost_price, sell_price`,
+          [req.session.shopId, sku, name, qty, costPrice.toFixed(2), sellPrice.toFixed(2)]
+        );
+        saved.push(ins.rows[0]);
+        addedCount++;
+      }
+    }
+
+    let recordedExpense = false;
+    if (recordExpense && totalCost > 0) {
+      await client.query(
+        `INSERT INTO expenses (shop_id, user_id, category, sub_category, merchant, invoice_no, amount, expense_date, payment_method, notes)
+         VALUES ($1, $2, 'belian_kedai', 'stok_parts', $3, $4, $5, COALESCE($6::date, CURRENT_DATE), 'Akaun Bank Syarikat', $7)`,
+        [
+          req.session.shopId,
+          req.session.userId,
+          (supplier || "Pembekal Stok").trim().slice(0, 150),
+          (invoiceNo || "").trim().slice(0, 80),
+          totalCost.toFixed(2),
+          invoiceDate || null,
+          `Stok masuk (${saved.length} jenis barang)`
+        ]
+      );
+      recordedExpense = true;
+    }
+
+    await writeAuditLog(client, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "BULK_STOCK_IN",
+      entityType: "inventory_items",
+      entityId: saved[0]?.id || null,
+      details: { supplier: supplier || "", invoiceNo: invoiceNo || "", addedCount, updatedCount, totalCost: totalCost.toFixed(2) }
+    });
+
+    await client.query("COMMIT");
+    res.status(201).json({ items: saved, addedCount, updatedCount, recordedExpense });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Gagal menyimpan stok invois ke inventori." });
+  } finally {
+    client.release();
+  }
+});
+
 app.post("/api/plus/inventory", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   const { sku, name, category, stockQty, minStock, costPrice, sellPrice } = req.body || {};
   if (!name || !name.trim()) return res.status(400).json({ error: "Nama barang inventori diperlukan." });
   try {
+    const cleanSku = (sku || "").trim().toUpperCase().slice(0, 60) || (await generateAutoSku(pool, req.session.shopId));
     const r = await pool.query(
       `INSERT INTO inventory_items (shop_id, sku, name, category, stock_qty, min_stock, cost_price, sell_price)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING id, sku, name, category, stock_qty, min_stock, cost_price, sell_price, created_at`,
       [
         req.session.shopId,
-        (sku || "").trim().slice(0, 60),
+        cleanSku,
         name.trim().slice(0, 160),
         (category || "Umum").trim().slice(0, 80),
         parseInt(stockQty, 10) || 0,

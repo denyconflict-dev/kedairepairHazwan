@@ -164,6 +164,7 @@ function updateSubscriptionUI() {
   // Kawalan UI mengikut Level 1 (free), Level 2 (pro), Level 3 (plus)
   if ($("simpleIncomeCard")) $("simpleIncomeCard").classList.toggle("hidden", isProOrPlus);
   if ($("posFullWrap")) $("posFullWrap").classList.toggle("hidden", !isProOrPlus);
+  if ($("posBarcodeCard")) $("posBarcodeCard").classList.toggle("hidden", !isPlus);
   if ($("channelBreakdownCard")) $("channelBreakdownCard").classList.toggle("hidden", !isProOrPlus);
   if ($("navPosLabel")) $("navPosLabel").textContent = isProOrPlus ? "POS Jualan" : "Duit Masuk";
   if ($("btnQuickPos")) $("btnQuickPos").textContent = isProOrPlus ? "➕ Rekod Jualan POS" : "➕ Catat Duit Masuk";
@@ -659,12 +660,14 @@ window.addToCartPreset = function (idx) {
   if (item) addToCart(item.name, item.price);
 };
 
-function addToCart(name, price) {
-  const existing = cart.find((c) => c.name === name && c.price === price);
+function addToCart(name, price, extra = {}) {
+  const invId = extra.inventoryId || null;
+  const sku = extra.sku || "";
+  const existing = cart.find((c) => (invId ? c.inventoryId === invId : !c.inventoryId && c.name === name && c.price === Number(price)));
   if (existing) {
     existing.qty += 1;
   } else {
-    cart.push({ name, price: Number(price), qty: 1 });
+    cart.push({ name, price: Number(price), qty: 1, inventoryId: invId, sku });
   }
   renderCart();
 }
@@ -1014,23 +1017,31 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
     const total = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
-    const notes = cart.map((c) => `${c.name} x${c.qty}`).join(", ");
+    const notes = cart.map((c) => `${c.name}${c.sku ? ` [${c.sku}]` : ""} x${c.qty}`).join(", ");
+    const inventoryDeductions = cart
+      .filter((c) => c.inventoryId)
+      .map((c) => ({ inventoryId: c.inventoryId, qty: c.qty }));
     try {
-      await apiFetch("/api/sales", {
+      const res = await apiFetch("/api/sales", {
         method: "POST",
         body: JSON.stringify({
           customerName: $("customerName").value.trim() || "Pelanggan Walk-in",
           paymentMethod: $("paymentMethod").value,
           amount: total,
           notes,
-          saleDate: todayStr()
+          saleDate: todayStr(),
+          inventoryDeductions
         })
       });
       await refreshTransactions();
+      if (inventoryDeductions.length > 0) {
+        await loadPlusData();
+      }
       cart = [];
       $("customerName").value = "";
       renderCart();
-      showToast(`Jualan ${formatRM(total)} berjaya direkod ke pangkalan data!`);
+      const deductedMsg = res.deductedItems?.length ? ` • Stok inventori ditolak automatik (${res.deductedItems.length} item)` : "";
+      showToast(`Jualan ${formatRM(total)} berjaya direkod!${deductedMsg}`);
       switchView("dashboard");
     } catch (err) {
       showToast(err.message);
@@ -1483,6 +1494,194 @@ document.addEventListener("DOMContentLoaded", async () => {
   if ($("docDate")) $("docDate").value = todayStr();
   $("searchJobsheets")?.addEventListener("input", () => renderJobsheetsList(true));
   $("filterJobsheetStatus")?.addEventListener("change", () => renderJobsheetsList(true));
+  $("searchInventory")?.addEventListener("input", renderInventoryList);
+
+  // --- POS BARCODE SCANNER (IMBAS SKU -> AUTO HARGA & TOLAK STOK) ---
+  async function handlePosBarcodeScan() {
+    const inp = $("posBarcodeInput");
+    const statusEl = $("posBarcodeStatus");
+    const sku = (inp?.value || "").trim().toUpperCase();
+    if (!sku) return;
+    inp.value = "";
+    try {
+      let item = plusInventoryCache.find((x) => String(x.sku || "").trim().toUpperCase() === sku);
+      if (!item) {
+        const res = await apiFetch(`/api/plus/inventory/lookup?sku=${encodeURIComponent(sku)}`);
+        item = res.item;
+      }
+      if (!item) return showToast(`SKU "${sku}" tidak ditemui.`);
+      const sellPrice = Number(item.sell_price || 0);
+      addToCart(item.name, sellPrice, { inventoryId: item.id, sku: item.sku });
+      playScanBeep();
+      if (statusEl) {
+        statusEl.textContent = `✅ ${item.name} (${formatRM(sellPrice)}) • Baki stok: ${item.stock_qty}`;
+        statusEl.style.color = "#10b981";
+      }
+      showToast(`+${item.name} (${formatRM(sellPrice)}) ditambah ke bil!`);
+      inp.focus();
+    } catch (err) {
+      if (statusEl) {
+        statusEl.textContent = `❌ ${err.message}`;
+        statusEl.style.color = "var(--danger)";
+      }
+      showToast(err.message);
+      inp?.focus();
+    }
+  }
+
+  $("posBarcodeInput")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handlePosBarcodeScan();
+    }
+  });
+  $("btnPosBarcodeAdd")?.addEventListener("click", handlePosBarcodeScan);
+
+  // --- AI IMBAS INVOIS SUPPLIER -> AUTO MASUK STOK & SKU ---
+  let invScanDraftItems = [];
+
+  function renderInvScanDraftRows() {
+    const wrap = $("invScanItemsList");
+    if (!wrap) return;
+    if (!invScanDraftItems.length) {
+      wrap.innerHTML = '<p class="empty-msg" style="padding:8px;">Tiada item. Tekan "+ Tambah Baris" untuk tambah secara manual.</p>';
+      return;
+    }
+    wrap.innerHTML = invScanDraftItems
+      .map(
+        (it, idx) => `
+        <div style="background:var(--glass-subtle);border:1px solid var(--border);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;gap:6px;">
+            <input type="text" value="${escapeHtml(it.sku)}" placeholder="SKU (Auto)" onchange="updateInvDraft(${idx}, 'sku', this.value)" style="max-width:115px;padding:6px 8px;font-size:0.78rem;font-family:monospace;" />
+            <input type="text" value="${escapeHtml(it.name)}" placeholder="Nama Barang" onchange="updateInvDraft(${idx}, 'name', this.value)" style="flex:1;padding:6px 8px;font-size:0.8rem;" />
+            <button type="button" class="link-btn danger" onclick="removeInvDraft(${idx})" title="Buang baris">✕</button>
+          </div>
+          <div style="display:grid;grid-template-columns:70px 1fr 1fr;gap:6px;">
+            <input type="number" value="${it.qty}" min="1" placeholder="Qty" onchange="updateInvDraft(${idx}, 'qty', this.value)" style="padding:6px 8px;font-size:0.78rem;" title="Kuantiti" />
+            <input type="number" value="${it.costPrice}" step="0.01" min="0" placeholder="Kos RM" onchange="updateInvDraft(${idx}, 'costPrice', this.value)" style="padding:6px 8px;font-size:0.78rem;" title="Harga Kos Seunit (RM)" />
+            <input type="number" value="${it.sellPrice}" step="0.01" min="0" placeholder="Jual RM" onchange="updateInvDraft(${idx}, 'sellPrice', this.value)" style="padding:6px 8px;font-size:0.78rem;" title="Harga Jual (RM)" />
+          </div>
+        </div>`
+      )
+      .join("");
+  }
+
+  window.updateInvDraft = function (idx, field, val) {
+    if (!invScanDraftItems[idx]) return;
+    if (field === "qty") invScanDraftItems[idx].qty = Math.max(1, parseInt(val, 10) || 1);
+    else if (field === "costPrice" || field === "sellPrice") invScanDraftItems[idx][field] = Math.max(0, parseFloat(val) || 0);
+    else if (field === "sku") invScanDraftItems[idx].sku = String(val || "").trim().toUpperCase();
+    else invScanDraftItems[idx][field] = String(val || "").trim();
+  };
+
+  window.removeInvDraft = function (idx) {
+    invScanDraftItems.splice(idx, 1);
+    renderInvScanDraftRows();
+  };
+
+  async function processSupplierInvoiceDataUrl(rawDataUrl) {
+    const badge = $("invScanBadge");
+    if (badge) badge.textContent = "🤖 AI sedang baca invois...";
+    try {
+      const compressed = await compressImage(rawDataUrl, 1600, 0.88);
+      const userApiKey = localStorage.getItem("kr_gemini_key") || "";
+      const res = await apiFetch("/api/plus/inventory/scan-invoice", {
+        method: "POST",
+        body: JSON.stringify({ imageDataUrl: compressed, userApiKey })
+      });
+      if ($("invScanSupplier")) $("invScanSupplier").value = res.supplier || "";
+      if ($("invScanNo")) $("invScanNo").value = res.invoiceNo || "";
+      if ($("invScanDate")) $("invScanDate").value = res.invoiceDate || todayStr();
+      invScanDraftItems = Array.isArray(res.items) ? res.items : [];
+      renderInvScanDraftRows();
+      $("invScanReviewBox")?.classList.remove("hidden");
+      if (badge) badge.textContent = `Siap (${invScanDraftItems.length} item)`;
+      showToast(`AI berjaya kesan ${invScanDraftItems.length} item daripada invois!`);
+    } catch (err) {
+      if (badge) badge.textContent = "Gagal Imbas";
+      showToast(err.message);
+    }
+  }
+
+  async function processSupplierInvoiceFile(file) {
+    if (!file) return;
+    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+      const badge = $("invScanBadge");
+      if (badge) badge.textContent = "📄 Membaca PDF...";
+      try {
+        const buffer = await file.arrayBuffer();
+        if (window.pdfjsLib) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+          const page = await pdf.getPage(1);
+          const viewport = page.getViewport({ scale: 2.0 });
+          const canvas = document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+          await processSupplierInvoiceDataUrl(canvas.toDataURL("image/jpeg", 0.9));
+        } else {
+          showToast("PDF reader belum sedia. Sila muat naik gambar invois.");
+        }
+      } catch (err) {
+        if (badge) badge.textContent = "Gagal PDF";
+        showToast("Gagal menukar PDF invois. Sila cuba gambar JPG/PNG.");
+      }
+    } else {
+      const reader = new FileReader();
+      reader.onload = () => processSupplierInvoiceDataUrl(reader.result);
+      reader.readAsDataURL(file);
+    }
+  }
+
+  $("btnInvCamera")?.addEventListener("click", () => $("invCameraInput")?.click());
+  $("btnInvFile")?.addEventListener("click", () => $("invFileInput")?.click());
+  $("invCameraInput")?.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (f) processSupplierInvoiceFile(f);
+    e.target.value = "";
+  });
+  $("invFileInput")?.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (f) processSupplierInvoiceFile(f);
+    e.target.value = "";
+  });
+
+  $("btnInvScanAddRow")?.addEventListener("click", () => {
+    invScanDraftItems.push({ sku: "", name: "", qty: 1, costPrice: 0, sellPrice: 0 });
+    renderInvScanDraftRows();
+  });
+
+  $("btnCancelInvScan")?.addEventListener("click", () => {
+    invScanDraftItems = [];
+    $("invScanReviewBox")?.classList.add("hidden");
+    if ($("invScanBadge")) $("invScanBadge").textContent = "AI Gemini";
+  });
+
+  $("btnConfirmInvScan")?.addEventListener("click", async () => {
+    const valid = invScanDraftItems.filter((it) => it.name && it.qty > 0);
+    if (!valid.length) return showToast("Sila pastikan sekurang-kurangnya 1 item mempunyai nama.");
+    try {
+      const res = await apiFetch("/api/plus/inventory/bulk-in", {
+        method: "POST",
+        body: JSON.stringify({
+          supplier: $("invScanSupplier")?.value.trim() || "",
+          invoiceNo: $("invScanNo")?.value.trim() || "",
+          invoiceDate: $("invScanDate")?.value || todayStr(),
+          recordExpense: Boolean($("invScanRecordExpense")?.checked),
+          items: valid
+        })
+      });
+      invScanDraftItems = [];
+      $("invScanReviewBox")?.classList.add("hidden");
+      if ($("invScanBadge")) $("invScanBadge").textContent = "AI Gemini";
+      await loadPlusData();
+      if (res.recordedExpense) await refreshTransactions();
+      showToast(`Berjaya! ${res.addedCount} item baru, ${res.updatedCount} stok ditambah${res.recordedExpense ? " & direkod ke Belian Kedai" : ""}!`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
   document.querySelectorAll(".plus-tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".plus-tab-btn").forEach((b) => b.classList.remove("active"));
@@ -1970,18 +2169,38 @@ async function loadPlusData() {
           .join("")
       : '<p class="empty-msg">Belum ada dokumen.</p>';
 
-    $("inventoryList").innerHTML = items.length
-      ? items
-          .map((it) => {
-            const low = it.stock_qty <= it.min_stock;
-            return `
-              <div class="tx-item">
-                <div class="tx-left">
-                  <div class="tx-title">${escapeHtml(it.name)} ${it.sku ? `<small style="color:var(--muted);">(${escapeHtml(it.sku)})</small>` : ""}</div>
-                  <div class="tx-meta">Kos: ${formatRM(it.cost_price)} • Jual: ${formatRM(it.sell_price)}</div>
-                  <div><span class="tag ${low ? "tag-ambilan_peribadi" : "tag-jualan"}">Stok: ${it.stock_qty} ${low ? "⚠️ Rendah" : ""}</span></div>
-                </div>
-                <div class="tx-right">
+    plusInventoryCache = items;
+    renderInventoryList();
+  } catch (err) {
+    console.warn("Gagal muat data Plus+:", err);
+  }
+}
+
+let plusInventoryCache = [];
+
+function renderInventoryList() {
+  const el = $("inventoryList");
+  if (!el) return;
+  const q = ($("searchInventory")?.value || "").trim().toLowerCase();
+  const filtered = plusInventoryCache.filter((it) => {
+    if (!q) return true;
+    return `${it.sku || ""} ${it.name || ""} ${it.category || ""}`.toLowerCase().includes(q);
+  });
+
+  el.innerHTML = filtered.length
+    ? filtered
+        .map((it) => {
+          const low = it.stock_qty <= it.min_stock;
+          return `
+            <div class="tx-item">
+              <div class="tx-left">
+                <div class="tx-title">${escapeHtml(it.name)} ${it.sku ? `<small style="color:var(--muted);font-family:monospace;">(${escapeHtml(it.sku)})</small>` : ""}</div>
+                <div class="tx-meta">Kos: ${formatRM(it.cost_price)} • Jual: <strong>${formatRM(it.sell_price)}</strong></div>
+                <div><span class="tag ${low ? "tag-ambilan_peribadi" : "tag-jualan"}">Stok: ${it.stock_qty} ${low ? "⚠️ Rendah" : ""}</span></div>
+              </div>
+              <div class="tx-right">
+                <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="printInventoryLabel(${it.id})" title="Cetak Label Barcode Thermal">🏷️ Label</button>
                   <div class="qty-ctrl">
                     <button type="button" onclick="adjustInventory(${it.id}, -1)">-</button>
                     <span>${it.stock_qty}</span>
@@ -1989,14 +2208,126 @@ async function loadPlusData() {
                   </div>
                   ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('inventory', ${it.id})">🗑️</button>` : ""}
                 </div>
-              </div>`;
-          })
-          .join("")
-      : '<p class="empty-msg">Belum ada barang inventori.</p>';
-  } catch (err) {
-    console.warn("Gagal muat data Plus+:", err);
-  }
+              </div>
+            </div>`;
+        })
+        .join("")
+    : `<p class="empty-msg">${plusInventoryCache.length ? "Tiada barang sepadan dengan carian." : "Belum ada barang inventori."}</p>`;
 }
+
+window.printInventoryLabel = function (id) {
+  const it = plusInventoryCache.find((x) => x.id === id);
+  if (!it) return showToast("Item inventori tidak ditemui.");
+  const sku = (it.sku || `SKU-${String(it.id).padStart(4, "0")}`).toUpperCase();
+  const shopName = (currentUser?.shopName || "KiraKedai").toUpperCase();
+  const defaultQty = Math.max(1, Math.min(50, parseInt(it.stock_qty, 10) || 1));
+
+  const win = window.open("", "_blank", "width=520,height=600");
+  if (!win) return showToast("Sila benarkan pop-up pelayar untuk mencetak label barcode.");
+  win.document.write(`<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <title>Label Barcode ${escapeHtml(sku)}</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <style>
+    @page { size: 40mm 30mm; margin: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 14px; background: #f1f5f9; color: #111; }
+    .controls { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .controls label { font-size: 12px; font-weight: 700; color: #475569; }
+    .controls select, .controls input { padding: 6px 8px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; }
+    .controls button { padding: 8px 14px; border-radius: 8px; border: none; background: #2563eb; color: #fff; font-weight: 700; cursor: pointer; }
+    .controls button.sec { background: #e2e8f0; color: #0f172a; }
+    #labelsWrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .label-box {
+      width: 40mm; height: 30mm; box-sizing: border-box;
+      background: #fff; border: 1px dashed #94a3b8; padding: 2mm 2mm 1.5mm;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      text-align: center; page-break-after: always; overflow: hidden;
+    }
+    .lbl-shop { font-size: 7pt; font-weight: 700; letter-spacing: 0.3px; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .lbl-name { font-size: 7.5pt; font-weight: 700; line-height: 1.15; max-height: 2.3em; overflow: hidden; }
+    .lbl-price { font-size: 9.5pt; font-weight: 800; }
+    svg.barcode { max-width: 100%; height: auto; }
+    @media print {
+      body { padding: 0; background: #fff; }
+      .controls { display: none !important; }
+      #labelsWrap { gap: 0; }
+      .label-box { border: none; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <div>
+      <label>Saiz:</label>
+      <select id="lblSize">
+        <option value="40x30" selected>40×30mm</option>
+        <option value="50x30">50×30mm</option>
+        <option value="60x40">60×40mm</option>
+      </select>
+    </div>
+    <div>
+      <label>Salinan:</label>
+      <input type="number" id="lblCopies" value="1" min="1" max="100" style="width:58px;" />
+      <button type="button" class="sec" onclick="document.getElementById('lblCopies').value=${defaultQty};renderLabels();">Ikut Stok (${defaultQty})</button>
+    </div>
+    <button type="button" onclick="window.print()">🖨️ Cetak Label</button>
+  </div>
+  <div id="labelsWrap"></div>
+  <script>
+    const SKU = ${JSON.stringify(sku)};
+    const NAME = ${JSON.stringify(it.name || "")};
+    const SHOP = ${JSON.stringify(shopName)};
+    const PRICE = ${JSON.stringify(formatRM(it.sell_price))};
+
+    function renderLabels() {
+      const sizeVal = document.getElementById("lblSize").value;
+      const [w, h] = sizeVal.split("x").map(Number);
+      const copies = Math.max(1, Math.min(100, parseInt(document.getElementById("lblCopies").value, 10) || 1));
+
+      let styleEl = document.getElementById("dynPageStyle");
+      if (!styleEl) {
+        styleEl = document.createElement("style");
+        styleEl.id = "dynPageStyle";
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = "@page { size: " + w + "mm " + h + "mm; margin: 0; } .label-box { width: " + w + "mm; height: " + h + "mm; }";
+
+      const wrap = document.getElementById("labelsWrap");
+      wrap.innerHTML = "";
+      for (let i = 0; i < copies; i++) {
+        const box = document.createElement("div");
+        box.className = "label-box";
+        box.innerHTML =
+          '<div class="lbl-shop"></div>' +
+          '<div class="lbl-name"></div>' +
+          '<svg class="barcode"></svg>' +
+          '<div class="lbl-price"></div>';
+        box.querySelector(".lbl-shop").textContent = SHOP;
+        box.querySelector(".lbl-name").textContent = NAME;
+        box.querySelector(".lbl-price").textContent = PRICE;
+        wrap.appendChild(box);
+        if (typeof JsBarcode !== "undefined") {
+          JsBarcode(box.querySelector("svg.barcode"), SKU, {
+            format: "CODE128",
+            width: w >= 60 ? 1.5 : 1.2,
+            height: h >= 40 ? 34 : 24,
+            displayValue: true,
+            fontSize: 9,
+            margin: 0
+          });
+        }
+      }
+    }
+    document.getElementById("lblSize").addEventListener("change", renderLabels);
+    document.getElementById("lblCopies").addEventListener("input", renderLabels);
+    renderLabels();
+  </script>
+</body>
+</html>`);
+  win.document.close();
+};
 
 window.sendJobsheetWhatsApp = function (id) {
   const j = plusJobsheetsCache.find((x) => x.id === id);

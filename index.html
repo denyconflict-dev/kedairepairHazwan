@@ -195,6 +195,17 @@
         </div>
 
         <div id="posFullWrap">
+        <div id="posBarcodeCard" class="card hidden">
+          <div class="card-header" style="margin-bottom:8px;">
+            <h2>🔫 Imbas Barcode SKU (Inventori)</h2>
+            <span id="posBarcodeStatus" style="font-size:0.75rem;color:var(--muted);">Imbas label barang → auto harga &amp; tolak stok</span>
+          </div>
+          <div class="form-row">
+            <input type="text" id="posBarcodeInput" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Klik di sini &amp; tembak barcode SKU barang..." style="font-family:monospace;font-weight:700;" />
+            <button type="button" id="btnPosBarcodeAdd" class="btn btn-primary btn-sm" style="white-space:nowrap;">+ Cari SKU</button>
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-header">
             <h2>Menu / Servis Pantas</h2>
@@ -651,17 +662,62 @@
 
           <!-- Sub-tab: Inventori -->
           <div id="plus-tab-inventory" class="plus-subtab hidden">
+            <!-- Imbas Invois Supplier dengan AI (Auto-Detect Stok & SKU) -->
             <div class="card">
-              <h2>📦 Tambah Stok Inventori</h2>
+              <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+                <h2>🤖 Imbas Invois Supplier (AI Auto-Stok)</h2>
+                <span id="invScanBadge" class="badge">AI Gemini</span>
+              </div>
+              <p class="hint" style="margin-bottom:10px;">Tangkap gambar atau muat naik PDF invois pembekal — AI akan kesan semua barang, kuantiti, harga kos &amp; jana kod SKU secara automatik.</p>
+              <div class="upload-actions">
+                <button type="button" id="btnInvCamera" class="btn btn-primary">📸 Tangkap Invois</button>
+                <button type="button" id="btnInvFile" class="btn btn-secondary">🖼️ Pilih Gambar / PDF</button>
+                <input type="file" id="invCameraInput" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;" />
+                <input type="file" id="invFileInput" accept="image/*,application/pdf,.pdf" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;" />
+              </div>
+
+              <!-- Jadual Semakan Item Invois Sebelum Masuk Stok -->
+              <div id="invScanReviewBox" class="hidden" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+                <div class="form-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:8px;">
+                  <div>
+                    <label for="invScanSupplier">Pembekal</label>
+                    <input type="text" id="invScanSupplier" placeholder="Nama Supplier" />
+                  </div>
+                  <div>
+                    <label for="invScanNo">No. Invois</label>
+                    <input type="text" id="invScanNo" placeholder="INV-..." />
+                  </div>
+                  <div>
+                    <label for="invScanDate">Tarikh</label>
+                    <input type="date" id="invScanDate" />
+                  </div>
+                </div>
+                <label>Semak / Ubah Item Dikesan (SKU, Nama, Qty, Kos &amp; Harga Jual):</label>
+                <div id="invScanItemsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                  <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:0.82rem;">
+                    <input type="checkbox" id="invScanRecordExpense" checked style="width:auto;" /> Rekod sekali jumlah kos ke <strong>Belian Kedai</strong>
+                  </label>
+                  <button type="button" id="btnInvScanAddRow" class="link-btn" style="font-size:0.8rem;">+ Tambah Baris</button>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" id="btnCancelInvScan" class="btn btn-secondary" style="flex:1;">Batal</button>
+                  <button type="button" id="btnConfirmInvScan" class="btn btn-accent" style="flex:2;">✅ Sahkan &amp; Masuk Stok</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>📦 Tambah Stok Manual</h2>
               <form id="inventoryForm">
                 <div class="form-grid">
                   <div>
-                    <label for="invName">Nama Barang / Spare Part</label>
-                    <input type="text" id="invName" required placeholder="cth: SSD Kingston 500GB" />
+                    <label for="invName">Nama Barang / Aksesori / Spare Part</label>
+                    <input type="text" id="invName" required placeholder="cth: SSD Kingston 500GB / Cable Type-C" />
                   </div>
                   <div>
-                    <label for="invSku">Kod / SKU (Pilihan)</label>
-                    <input type="text" id="invSku" placeholder="SKU-001" />
+                    <label for="invSku">Kod / SKU (Kosong = Auto Jana)</label>
+                    <input type="text" id="invSku" placeholder="Auto: SKU-0001" />
                   </div>
                 </div>
                 <div class="form-grid">
@@ -688,7 +744,10 @@
               </form>
             </div>
             <div class="card">
-              <h2>Senarai Inventori</h2>
+              <div class="card-header" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                <h2>Senarai Inventori</h2>
+                <input type="search" id="searchInventory" placeholder="🔍 Cari SKU atau nama barang..." style="max-width:250px;padding:8px 11px;font-size:0.84rem;" />
+              </div>
               <div id="inventoryList" class="tx-list"></div>
             </div>
           </div>
@@ -996,7 +1055,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261206g"></script>
+  <script src="app.js?v=20261206h"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";
