@@ -1968,27 +1968,30 @@ window.sendJobsheetWhatsApp = function (id) {
   const discount = Number(j.discount || 0);
   const balance = Math.max(0, totalCharges - deposit - discount);
 
+  const pdfLink = j.share_token ? `${window.location.origin}/jobsheet/${j.share_token}` : "";
+
   const lines = [
-    `📋 *SALINAN JOBSHEET — ${shopName}*`,
-    currentUser?.shopAddress ? `📍 ${currentUser.shopAddress.replace(/\r?\n/g, ", ")}` : null,
-    currentUser?.shopPhone ? `📞 ${currentUser.shopPhone}` : null,
+    `*SALINAN JOBSHEET — ${shopName}*`,
+    currentUser?.shopAddress ? `Alamat: ${currentUser.shopAddress.replace(/\r?\n/g, ", ")}` : null,
+    currentUser?.shopPhone ? `Tel: ${currentUser.shopPhone}` : null,
     `-------------------------`,
     `*No. Jobsheet:* ${j.job_no}`,
     `*Tarikh:* ${dateFmt}${j.received_by ? ` (${j.received_by})` : ""}`,
     `*Status:* ${jsStatusLabels[j.status] || j.status}`,
     `-------------------------`,
-    `👤 *Pelanggan:* ${j.customer_name}`,
-    j.customer_phone ? `📱 *Telefon:* ${j.customer_phone}` : null,
-    `💻 *Peranti:* ${[j.equipment_type, j.brand, j.device_model].filter(Boolean).join(" / ")}`,
-    j.serial_no ? `🏷️ *S/N:* ${j.serial_no}` : null,
-    attachedList.length ? `🎒 *Aksesori:* ${attachedList.join(", ")}` : null,
-    j.problem_desc ? `🛠️ *Masalah:* ${j.problem_desc}` : null,
-    j.diagnosis ? `📝 *Laporan Baiki:* ${j.diagnosis}` : null,
+    `• *Pelanggan:* ${j.customer_name}`,
+    j.customer_phone ? `• *Telefon:* ${j.customer_phone}` : null,
+    `• *Peranti:* ${[j.equipment_type, j.brand, j.device_model].filter(Boolean).join(" / ")}`,
+    j.serial_no ? `• *S/N:* ${j.serial_no}` : null,
+    attachedList.length ? `• *Aksesori:* ${attachedList.join(", ")}` : null,
+    j.problem_desc ? `• *Masalah:* ${j.problem_desc}` : null,
+    j.diagnosis ? `• *Laporan Baiki:* ${j.diagnosis}` : null,
     `-------------------------`,
-    `💵 *Jumlah Caj:* ${formatRM(totalCharges)}`,
-    deposit > 0 ? `💳 *Deposit:* ${formatRM(deposit)}` : null,
-    discount > 0 ? `🏷️ *Diskaun:* ${formatRM(discount)}` : null,
-    `✅ *Baki Bayaran:* ${formatRM(balance)}`,
+    `• *Jumlah Caj:* ${formatRM(totalCharges)}`,
+    deposit > 0 ? `• *Deposit:* ${formatRM(deposit)}` : null,
+    discount > 0 ? `• *Diskaun:* ${formatRM(discount)}` : null,
+    `• *Baki Bayaran:* ${formatRM(balance)}`,
+    pdfLink ? `-------------------------\n*Lihat & Muat Turun Salinan PDF Rasmi:*\n${pdfLink}` : null,
     `-------------------------`,
     `Terima kasih kerana memilih *${shopName}*. Sila simpan salinan Jobsheet ini untuk rujukan semasa pengambilan peranti.`
   ].filter(Boolean);

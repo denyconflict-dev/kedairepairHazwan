@@ -1272,7 +1272,7 @@ app.delete("/api/plus/inventory/:id", ensureDb, requireAuth, requireOwner, requi
 app.get("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   try {
     const r = await pool.query(
-      `SELECT id, job_no, customer_name, customer_phone, customer_email,
+      `SELECT id, job_no, share_token, customer_name, customer_phone, customer_email,
               equipment_type, brand, device_model, serial_no, accessories,
               problem_desc, diagnosis, received_by, status,
               estimated_cost, deposit_paid, discount, final_cost, created_at, updated_at
@@ -1281,6 +1281,14 @@ app.get("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription,
        ORDER BY created_at DESC`,
       [req.session.shopId]
     );
+    // Pastikan jobsheet lama turut mendapat share_token untuk pautan salinan PDF
+    for (const row of r.rows) {
+      if (!row.share_token) {
+        const tok = crypto.randomBytes(12).toString("hex");
+        await pool.query("UPDATE jobsheets SET share_token = $1 WHERE id = $2", [tok, row.id]);
+        row.share_token = tok;
+      }
+    }
     res.json({ jobsheets: r.rows });
   } catch (err) {
     console.error(err);
@@ -1311,18 +1319,19 @@ app.post("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription
     return res.status(400).json({ error: "Nama pelanggan dan model peranti/servis diperlukan." });
   }
   const jobNo = `JS-${Date.now().toString().slice(-6)}`;
+  const shareToken = crypto.randomBytes(12).toString("hex");
   const validStatus = ["diterima", "dalam_proses", "siap", "diambil"].includes(status) ? status : "diterima";
   const cleanAcc = accessories && typeof accessories === "object" ? accessories : {};
   try {
     const r = await pool.query(
       `INSERT INTO jobsheets (
-         shop_id, user_id, job_no, customer_name, customer_phone, customer_email,
+         shop_id, user_id, job_no, share_token, customer_name, customer_phone, customer_email,
          equipment_type, brand, device_model, serial_no, accessories,
          problem_desc, diagnosis, received_by, status,
          estimated_cost, deposit_paid, discount, final_cost
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, $14, $15, $16, $17, $18, $19)
-       RETURNING id, job_no, customer_name, customer_phone, customer_email,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13, $14, $15, $16, $17, $18, $19, $20)
+       RETURNING id, job_no, share_token, customer_name, customer_phone, customer_email,
                  equipment_type, brand, device_model, serial_no, accessories,
                  problem_desc, diagnosis, received_by, status,
                  estimated_cost, deposit_paid, discount, final_cost, created_at`,
@@ -1330,6 +1339,7 @@ app.post("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription
         req.session.shopId,
         req.session.userId,
         jobNo,
+        shareToken,
         customerName.trim().slice(0, 150),
         (customerPhone || "").trim().slice(0, 40),
         (customerEmail || "").trim().slice(0, 190),
@@ -1340,7 +1350,7 @@ app.post("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription
         JSON.stringify(cleanAcc),
         (problemDesc || "").trim(),
         (diagnosis || "").trim(),
-        (receivedBy || req.session.name || "").trim().slice(0, 100),
+        (receivedBy || "").trim().slice(0, 100),
         validStatus,
         Number(estimatedCost || 0).toFixed(2),
         Number(depositPaid || 0).toFixed(2),
@@ -1831,6 +1841,198 @@ app.get("/api/audit-log", ensureDb, requireAuth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Gagal membaca audit log." });
+  }
+});
+
+// --- PAUTAN AWAM SALINAN PDF / JOBSHEET PELANGGAN ---
+function escHtmlServer(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+app.get("/jobsheet/:token", ensureDb, async (req, res) => {
+  const token = String(req.params.token || "").trim();
+  if (!/^[a-f0-9]{16,64}$/i.test(token)) {
+    return res.status(404).send("Salinan Jobsheet tidak ditemui.");
+  }
+  try {
+    const r = await pool.query(
+      `SELECT j.job_no, j.customer_name, j.customer_phone, j.customer_email,
+              j.equipment_type, j.brand, j.device_model, j.serial_no, j.accessories,
+              j.problem_desc, j.diagnosis, j.received_by, j.status,
+              j.estimated_cost, j.deposit_paid, j.discount, j.final_cost, j.created_at,
+              s.name AS shop_name, s.logo_data, s.shop_address, s.shop_phone, s.shop_email, s.jobsheet_terms
+       FROM jobsheets j
+       JOIN shops s ON s.id = j.shop_id
+       WHERE j.share_token = $1 AND j.deleted_at IS NULL
+       LIMIT 1`,
+      [token]
+    );
+    const j = r.rows[0];
+    if (!j) return res.status(404).send("Salinan Jobsheet tidak ditemui atau telah dipadam.");
+
+    const acc = j.accessories && typeof j.accessories === "object" ? j.accessories : {};
+    const badge = (ok) =>
+      ok
+        ? '<span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#15803d;color:#fff;font-size:11px;font-weight:700;">&#10003;</span>'
+        : '<span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#dc2626;color:#fff;font-size:11px;font-weight:700;">&#10005;</span>';
+
+    const d = new Date(j.created_at || Date.now());
+    const dateFmt = `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
+    const fmtRM = (n) => `RM ${Number(n || 0).toFixed(2)}`;
+    const totalCharges = Number(j.final_cost > 0 ? j.final_cost : j.estimated_cost || 0);
+    const shopAddr = (j.shop_address || "").split(/\r?\n/).filter(Boolean).map(escHtmlServer).join("<br/>");
+    const logoHtml = j.logo_data
+      ? `<img src="${j.logo_data}" alt="Logo" style="width:74px;height:74px;object-fit:contain;margin-right:14px;" />`
+      : "";
+    const termsLines = (j.jobsheet_terms || "")
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const termsHtml = termsLines.length
+      ? `<div style="margin-top:30px;color:#555;font-size:11.5px;line-height:1.5;">
+           <div style="font-weight:700;letter-spacing:0.4px;margin-bottom:6px;">SERVICE TERM &amp; CONDITION</div>
+           ${termsLines.map((line) => `<p style="margin:3px 0;">${escHtmlServer(line)}</p>`).join("")}
+         </div>`
+      : "";
+
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(`<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JOBSHEET ${escHtmlServer(j.job_no)} — ${escHtmlServer(j.shop_name)}</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    body { font-family: "Times New Roman", Georgia, serif; color: #111; margin: 0; padding: 16px; background: #f1f5f9; }
+    .toolbar { max-width: 794px; margin: 0 auto 14px; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; font-family: system-ui, -apple-system, sans-serif; }
+    .toolbar button { padding: 10px 16px; border-radius: 10px; border: none; background: #2563eb; color: #fff; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+    .toolbar button.sec { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+    .sheet { max-width: 794px; margin: 0 auto; background: #fff; padding: 28px 30px; border-radius: 8px; box-shadow: 0 8px 28px rgba(15,23,42,0.08); box-sizing: border-box; }
+    .header { display: flex; align-items: center; border-bottom: 2px solid #111; padding-bottom: 12px; margin-bottom: 18px; }
+    .shop-meta { font-size: 13px; line-height: 1.4; }
+    .shop-meta strong { font-size: 15px; display: block; }
+    .title-bar { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
+    .title-bar .center { flex: 1; text-align: center; font-size: 17px; letter-spacing: 1px; }
+    .title-bar .jobno { font-size: 16px; white-space: nowrap; }
+    .title-bar .jobno span { color: #dc2626; font-size: 20px; font-weight: 700; }
+    .grid2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; margin-bottom: 22px; font-size: 13.5px; }
+    .sec-title { font-size: 13px; letter-spacing: 0.4px; margin-bottom: 8px; font-weight: 600; }
+    table.kv { width: 100%; border-collapse: collapse; }
+    table.kv td { padding: 3px 4px; vertical-align: top; }
+    table.kv td.lbl { width: 115px; }
+    table.kv td.sep { width: 12px; }
+    .eq-grid { display: grid; grid-template-columns: 1fr 0.85fr 1.15fr; gap: 6px 12px; font-size: 13.5px; margin-bottom: 22px; }
+    .acc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 12px; font-size: 13.5px; margin-bottom: 24px; }
+    .acc-item { display: flex; align-items: center; gap: 6px; }
+    @media (max-width: 640px) {
+      .sheet { padding: 18px; }
+      .grid2, .eq-grid { grid-template-columns: 1fr; }
+      .acc-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media print {
+      body { padding: 0; background: #fff; }
+      .toolbar { display: none !important; }
+      .sheet { box-shadow: none; padding: 0; border-radius: 0; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button type="button" id="btnDownloadPdf">📥 Muat Turun PDF</button>
+    <button type="button" class="sec" onclick="window.print()">🖨️ Cetak</button>
+  </div>
+  <div id="jobsheetDoc" class="sheet">
+    <div class="header">
+      ${logoHtml}
+      <div class="shop-meta">
+        <strong>${escHtmlServer((j.shop_name || "").toUpperCase())}</strong>
+        ${shopAddr ? `<div>${shopAddr}</div>` : ""}
+        ${j.shop_phone ? `<div>${escHtmlServer(j.shop_phone)}</div>` : ""}
+        ${j.shop_email ? `<div>${escHtmlServer(j.shop_email)}</div>` : ""}
+      </div>
+    </div>
+
+    <div class="title-bar">
+      <div style="width:90px;"></div>
+      <div class="center">JOBSHEET</div>
+      <div class="jobno">No : <span>${escHtmlServer(j.job_no)}</span></div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <div class="sec-title">CUSTOMER DETAIL</div>
+        <table class="kv">
+          <tr><td class="lbl">Name</td><td class="sep">:</td><td>${escHtmlServer(j.customer_name)}</td></tr>
+          <tr><td class="lbl">Phone No.</td><td class="sep">:</td><td>${escHtmlServer(j.customer_phone || "-")}</td></tr>
+          <tr><td class="lbl">Email</td><td class="sep">:</td><td>${escHtmlServer(j.customer_email || "")}</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="sec-title">SERVICE DETAIL</div>
+        <table class="kv">
+          <tr><td class="lbl">Received</td><td class="sep">:</td><td>${dateFmt}${j.received_by ? ` / ${escHtmlServer(j.received_by.toUpperCase())}` : ""}</td></tr>
+          <tr><td class="lbl">Total Charges</td><td class="sep">:</td><td>${fmtRM(totalCharges)}</td></tr>
+          <tr><td class="lbl">Deposit Paid</td><td class="sep">:</td><td>${fmtRM(j.deposit_paid || 0)}</td></tr>
+          <tr><td class="lbl">Discount</td><td class="sep">:</td><td>${fmtRM(j.discount || 0)}</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="sec-title">EQUIPMENT DETAIL</div>
+    <div class="eq-grid">
+      <div>Equipment : ${escHtmlServer(j.equipment_type || "-")}</div>
+      <div>Brand : ${escHtmlServer(j.brand || "-")}</div>
+      <div>Model No : ${escHtmlServer(j.device_model || "-")}</div>
+      <div>S/N : <strong>${escHtmlServer(j.serial_no || "-")}</strong></div>
+      <div class="acc-item">Post : ${badge(acc.post)}</div>
+      <div class="acc-item">Warranty : ${badge(acc.warranty)}</div>
+    </div>
+
+    <div class="sec-title">ACCESSORIES ATTACHED</div>
+    <div class="acc-grid">
+      <div class="acc-item">Adaptor : ${badge(acc.adaptor)}</div>
+      <div class="acc-item">Battery : ${badge(acc.battery)}</div>
+      <div class="acc-item">Bag : ${badge(acc.bag)}</div>
+      <div class="acc-item">Case : ${badge(acc.case)}</div>
+      <div class="acc-item">HDD : ${badge(acc.hdd)}</div>
+      <div class="acc-item">RAM : ${badge(acc.ram)}</div>
+    </div>
+
+    <table class="kv" style="font-size:13.5px;">
+      <tr><td class="lbl">Problem Reported</td><td class="sep">:</td><td>${escHtmlServer(j.problem_desc || "-")}</td></tr>
+      <tr><td class="lbl">Repair Report</td><td class="sep">:</td><td>${escHtmlServer(j.diagnosis || "")}</td></tr>
+      <tr><td class="lbl">Reported By</td><td class="sep">:</td><td>${escHtmlServer(j.received_by || "")}</td></tr>
+    </table>
+
+    ${termsHtml}
+  </div>
+  <script>
+    document.getElementById("btnDownloadPdf").addEventListener("click", function () {
+      var el = document.getElementById("jobsheetDoc");
+      if (typeof html2pdf !== "undefined") {
+        html2pdf().set({
+          margin: 10,
+          filename: "JOBSHEET-${escHtmlServer(j.job_no)}.pdf",
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+        }).from(el).save();
+      } else {
+        window.print();
+      }
+    });
+  </script>
+</body>
+</html>`);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Ralat pelayan semasa memuatkan Jobsheet.");
   }
 });
 
