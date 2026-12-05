@@ -466,11 +466,34 @@
                 <div class="form-grid">
                   <div>
                     <label for="jsCustomer">Nama Pelanggan *</label>
-                    <input type="text" id="jsCustomer" required placeholder="cth: SUSHANT PUSHKARNA" />
+                    <input type="text" id="jsCustomer" required placeholder="cth: HAZWAN ABD HAMID" />
                   </div>
                   <div>
-                    <label for="jsPhone">No. Telefon</label>
-                    <input type="text" id="jsPhone" placeholder="01x-xxxxxxx" />
+                    <label for="jsPhone">No. Telefon (WhatsApp)</label>
+                    <div class="form-row" style="gap:6px;">
+                      <select id="jsPhoneCode" style="width:105px;flex-shrink:0;padding:11px 6px;font-size:0.84rem;">
+                        <option value="+60" selected>🇲🇾 +60</option>
+                        <option value="+65">🇸🇬 +65</option>
+                        <option value="+673">🇧🇳 +673</option>
+                        <option value="+62">🇮🇩 +62</option>
+                        <option value="+66">🇹🇭 +66</option>
+                        <option value="+44">🇬🇧 +44</option>
+                        <option value="+49">🇩🇪 +49</option>
+                        <option value="+33">🇫🇷 +33</option>
+                        <option value="+31">🇳🇱 +31</option>
+                        <option value="+39">🇮🇹 +39</option>
+                        <option value="+34">🇪🇸 +34</option>
+                        <option value="+41">🇨🇭 +41</option>
+                        <option value="+46">🇸🇪 +46</option>
+                        <option value="+61">🇦🇺 +61</option>
+                        <option value="+1">🇺🇸 +1</option>
+                        <option value="+91">🇮🇳 +91</option>
+                        <option value="+86">🇨🇳 +86</option>
+                        <option value="+81">🇯🇵 +81</option>
+                        <option value="">Lain (+)</option>
+                      </select>
+                      <input type="text" id="jsPhone" placeholder="1x-xxxxxxx" style="flex:1;" />
+                    </div>
                   </div>
                 </div>
                 <div class="form-grid">
@@ -480,7 +503,7 @@
                   </div>
                   <div>
                     <label for="jsReceivedBy">Diterima Oleh (Staf)</label>
-                    <input type="text" id="jsReceivedBy" placeholder="cth: SYAHMI" />
+                    <input type="text" id="jsReceivedBy" placeholder="Staff" />
                   </div>
                 </div>
                 <div class="form-grid">
@@ -959,7 +982,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261206b"></script>
+  <script src="app.js?v=20261206c"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

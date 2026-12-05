@@ -1668,13 +1668,25 @@ document.addEventListener("DOMContentLoaded", async () => {
         post: Boolean($("accPost")?.checked),
         warranty: Boolean($("accWarranty")?.checked)
       };
+      const rawPhone = $("jsPhone").value.trim();
+      const phoneCode = $("jsPhoneCode")?.value || "";
+      let fullPhone = rawPhone;
+      if (rawPhone) {
+        if (rawPhone.startsWith("+")) {
+          fullPhone = "+" + rawPhone.replace(/[^\d]/g, "");
+        } else if (phoneCode) {
+          const digits = rawPhone.replace(/[^\d]/g, "").replace(/^0+/, "");
+          const codeDigits = phoneCode.replace(/[^\d]/g, "");
+          fullPhone = digits.startsWith(codeDigits) ? `+${digits}` : `${phoneCode}${digits}`;
+        }
+      }
       await apiFetch("/api/plus/jobsheets", {
         method: "POST",
         body: JSON.stringify({
           customerName: $("jsCustomer").value.trim(),
-          customerPhone: $("jsPhone").value.trim(),
+          customerPhone: fullPhone,
           customerEmail: $("jsCustomerEmail")?.value.trim() || "",
-          receivedBy: $("jsReceivedBy")?.value.trim() || currentUser?.name || "",
+          receivedBy: $("jsReceivedBy")?.value.trim() || "",
           equipmentType: $("jsEquipType")?.value.trim() || "",
           brand: $("jsBrand")?.value.trim() || "",
           deviceModel: $("jsDevice").value.trim(),
@@ -1689,7 +1701,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         })
       });
       $("jobsheetForm").reset();
-      if ($("jsReceivedBy") && currentUser?.name) $("jsReceivedBy").value = currentUser.name;
+      if ($("jsPhoneCode")) $("jsPhoneCode").value = "+60";
       if ($("snScanStatus")) {
         $("snScanStatus").textContent = "Klik kotak S/N & imbas barcode";
         $("snScanStatus").style.color = "var(--muted)";
@@ -1811,7 +1823,6 @@ function populateShopBrandingForm() {
   if ($("jsProfilePhone")) $("jsProfilePhone").value = currentUser.shopPhone || "";
   if ($("jsProfileEmail")) $("jsProfileEmail").value = currentUser.shopEmail || "";
   if ($("jsProfileTerms")) $("jsProfileTerms").value = currentUser.jobsheetTerms || "";
-  if ($("jsReceivedBy") && !$("jsReceivedBy").value) $("jsReceivedBy").value = currentUser.name || "";
 
   const preview = $("jsProfileLogoPreview");
   const removeBtn = $("btnRemoveShopLogo");
@@ -1869,6 +1880,7 @@ async function loadPlusData() {
               <div class="tx-right">
                 <span class="tx-amount">${formatRM(j.estimated_cost)}</span>
                 <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+                  <button class="btn btn-secondary btn-sm" onclick="sendJobsheetWhatsApp(${j.id})" title="Hantar salinan ke WhatsApp pelanggan">💬 WhatsApp</button>
                   <button class="btn btn-secondary btn-sm" onclick="printJobsheet(${j.id})" title="Cetak Jobsheet A4">🖨️ Cetak</button>
                   <select class="select-sm" onchange="updateJobsheetStatus(${j.id}, this.value)" style="padding:3px 6px;font-size:0.72rem;">
                     ${Object.entries(jsStatusLabels).map(([k, v]) => `<option value="${k}" ${j.status === k ? "selected" : ""}>${v}</option>`).join("")}
@@ -1930,6 +1942,74 @@ async function loadPlusData() {
     console.warn("Gagal muat data Plus+:", err);
   }
 }
+
+window.sendJobsheetWhatsApp = function (id) {
+  const j = plusJobsheetsCache.find((x) => x.id === id);
+  if (!j) return showToast("Jobsheet tidak ditemui.");
+
+  const jsStatusLabels = { diterima: "Diterima", dalam_proses: "Dalam Proses", siap: "Siap", diambil: "Sudah Diambil" };
+  const acc = j.accessories && typeof j.accessories === "object" ? j.accessories : {};
+  const attachedList = [
+    acc.adaptor ? "Adaptor" : null,
+    acc.battery ? "Battery" : null,
+    acc.bag ? "Bag" : null,
+    acc.case ? "Case" : null,
+    acc.hdd ? "HDD/SSD" : null,
+    acc.ram ? "RAM" : null,
+    acc.post ? "Post" : null,
+    acc.warranty ? "Warranty" : null
+  ].filter(Boolean);
+
+  const d = new Date(j.created_at || Date.now());
+  const dateFmt = `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
+  const shopName = (currentUser?.shopName || "KiraKedai").toUpperCase();
+  const totalCharges = Number(j.final_cost > 0 ? j.final_cost : j.estimated_cost || 0);
+  const deposit = Number(j.deposit_paid || 0);
+  const discount = Number(j.discount || 0);
+  const balance = Math.max(0, totalCharges - deposit - discount);
+
+  const lines = [
+    `📋 *SALINAN JOBSHEET — ${shopName}*`,
+    currentUser?.shopAddress ? `📍 ${currentUser.shopAddress.replace(/\r?\n/g, ", ")}` : null,
+    currentUser?.shopPhone ? `📞 ${currentUser.shopPhone}` : null,
+    `-------------------------`,
+    `*No. Jobsheet:* ${j.job_no}`,
+    `*Tarikh:* ${dateFmt}${j.received_by ? ` (${j.received_by})` : ""}`,
+    `*Status:* ${jsStatusLabels[j.status] || j.status}`,
+    `-------------------------`,
+    `👤 *Pelanggan:* ${j.customer_name}`,
+    j.customer_phone ? `📱 *Telefon:* ${j.customer_phone}` : null,
+    `💻 *Peranti:* ${[j.equipment_type, j.brand, j.device_model].filter(Boolean).join(" / ")}`,
+    j.serial_no ? `🏷️ *S/N:* ${j.serial_no}` : null,
+    attachedList.length ? `🎒 *Aksesori:* ${attachedList.join(", ")}` : null,
+    j.problem_desc ? `🛠️ *Masalah:* ${j.problem_desc}` : null,
+    j.diagnosis ? `📝 *Laporan Baiki:* ${j.diagnosis}` : null,
+    `-------------------------`,
+    `💵 *Jumlah Caj:* ${formatRM(totalCharges)}`,
+    deposit > 0 ? `💳 *Deposit:* ${formatRM(deposit)}` : null,
+    discount > 0 ? `🏷️ *Diskaun:* ${formatRM(discount)}` : null,
+    `✅ *Baki Bayaran:* ${formatRM(balance)}`,
+    `-------------------------`,
+    `Terima kasih kerana memilih *${shopName}*. Sila simpan salinan Jobsheet ini untuk rujukan semasa pengambilan peranti.`
+  ].filter(Boolean);
+
+  let waPhone = String(j.customer_phone || "").trim();
+  if (waPhone.startsWith("+")) {
+    waPhone = waPhone.replace(/[^\d]/g, "");
+  } else {
+    waPhone = waPhone.replace(/[^\d]/g, "");
+    if (waPhone.startsWith("0")) {
+      waPhone = "60" + waPhone.slice(1);
+    }
+  }
+
+  const encoded = encodeURIComponent(lines.join("\n"));
+  const waUrl = waPhone ? `https://wa.me/${waPhone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+  if (!waPhone) {
+    showToast("Tiada no. telefon pada jobsheet — pilih kenalan dalam WhatsApp.");
+  }
+  window.open(waUrl, "_blank");
+};
 
 window.printJobsheet = function (id) {
   const j = plusJobsheetsCache.find((x) => x.id === id);
