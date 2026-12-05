@@ -1875,7 +1875,7 @@ app.get("/jobsheet/:token", ensureDb, async (req, res) => {
       `SELECT j.job_no, j.customer_name, j.customer_phone, j.customer_email,
               j.equipment_type, j.brand, j.device_model, j.serial_no, j.accessories,
               j.problem_desc, j.diagnosis, j.received_by, j.status,
-              j.estimated_cost, j.deposit_paid, j.discount, j.final_cost, j.created_at,
+              j.estimated_cost, j.deposit_paid, j.discount, j.final_cost, j.created_at, j.updated_at,
               s.name AS shop_name, s.logo_data, s.shop_address, s.shop_phone, s.shop_email, s.jobsheet_terms
        FROM jobsheets j
        JOIN shops s ON s.id = j.shop_id
@@ -1885,6 +1885,41 @@ app.get("/jobsheet/:token", ensureDb, async (req, res) => {
     );
     const j = r.rows[0];
     if (!j) return res.status(404).send("Salinan Jobsheet tidak ditemui atau telah dipadam.");
+
+    const statusOrder = ["diterima", "dalam_proses", "siap", "diambil"];
+    const statusMeta = {
+      diterima: { label: "Diterima", desc: "Peranti anda telah diterima dan didaftarkan di kedai.", color: "#2563eb", bg: "#dbeafe" },
+      dalam_proses: { label: "Dalam Proses", desc: "Juruteknik kami sedang memeriksa / membaiki peranti anda.", color: "#d97706", bg: "#fef3c7" },
+      siap: { label: "Siap Dibaiki", desc: "Peranti anda sudah siap! Sila datang ambil bersama salinan Jobsheet ini.", color: "#15803d", bg: "#dcfce7" },
+      diambil: { label: "Sudah Diambil", desc: "Peranti telah diserahkan kepada pelanggan. Terima kasih!", color: "#475569", bg: "#e2e8f0" }
+    };
+    const curStatus = statusMeta[j.status] ? j.status : "diterima";
+    const curStepIdx = statusOrder.indexOf(curStatus);
+    const curMeta = statusMeta[curStatus];
+    const upd = new Date(j.updated_at || j.created_at || Date.now());
+    const updFmt = upd.toLocaleString("ms-MY", {
+      timeZone: "Asia/Kuala_Lumpur",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+    const shopWaDigits = String(j.shop_phone || "").split("/")[0].trim().replace(/[^\d]/g, "");
+    const shopWaNumber = shopWaDigits ? (shopWaDigits.startsWith("0") ? "60" + shopWaDigits.slice(1) : shopWaDigits) : "";
+    const shopWaBtn = shopWaNumber
+      ? `<a href="https://wa.me/${shopWaNumber}?text=${encodeURIComponent(`Hi ${j.shop_name}, saya ingin bertanya mengenai Jobsheet ${j.job_no}.`)}" target="_blank" style="text-decoration:none;padding:9px 14px;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;font-size:0.85rem;">💬 WhatsApp Kedai</a>`
+      : "";
+    const stepsHtml = statusOrder
+      .map((key, idx) => {
+        const done = idx <= curStepIdx;
+        const active = idx === curStepIdx;
+        return `<div style="flex:1;text-align:center;position:relative;">
+          <div style="width:28px;height:28px;margin:0 auto 6px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;background:${done ? curMeta.color : "#e2e8f0"};color:${done ? "#fff" : "#64748b"};${active ? "box-shadow:0 0 0 4px " + curMeta.bg + ";" : ""}">${done ? "&#10003;" : idx + 1}</div>
+          <div style="font-size:11.5px;font-weight:${active ? "700" : "600"};color:${done ? "#0f172a" : "#94a3b8"};">${statusMeta[key].label}</div>
+        </div>`;
+      })
+      .join("");
 
     const acc = j.accessories && typeof j.accessories === "object" ? j.accessories : {};
     const badge = (ok) =>
@@ -1925,6 +1960,7 @@ app.get("/jobsheet/:token", ensureDb, async (req, res) => {
     .toolbar { max-width: 794px; margin: 0 auto 14px; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; font-family: system-ui, -apple-system, sans-serif; }
     .toolbar button { padding: 10px 16px; border-radius: 10px; border: none; background: #2563eb; color: #fff; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
     .toolbar button.sec { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+    .tracker-card { max-width: 794px; margin: 0 auto 16px; background: #fff; border-radius: 14px; padding: 18px 20px; box-shadow: 0 8px 24px rgba(15,23,42,0.08); font-family: system-ui, -apple-system, sans-serif; box-sizing: border-box; }
     .sheet { max-width: 794px; margin: 0 auto; background: #fff; padding: 28px 30px; border-radius: 8px; box-shadow: 0 8px 28px rgba(15,23,42,0.08); box-sizing: border-box; }
     .header { display: flex; align-items: center; border-bottom: 2px solid #111; padding-bottom: 12px; margin-bottom: 18px; }
     .shop-meta { font-size: 13px; line-height: 1.4; }
@@ -1949,12 +1985,35 @@ app.get("/jobsheet/:token", ensureDb, async (req, res) => {
     }
     @media print {
       body { padding: 0; background: #fff; }
-      .toolbar { display: none !important; }
+      .toolbar, .tracker-card { display: none !important; }
       .sheet { box-shadow: none; padding: 0; border-radius: 0; max-width: none; }
     }
   </style>
 </head>
 <body>
+  <div class="tracker-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+      <div>
+        <div style="font-size:12px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Status Semasa Jobsheet ${escHtmlServer(j.job_no)}</div>
+        <div style="margin-top:4px;display:inline-block;padding:4px 12px;border-radius:999px;background:${curMeta.bg};color:${curMeta.color};font-weight:700;font-size:14px;">${curMeta.label}</div>
+      </div>
+      <div style="text-align:right;font-size:12px;color:#64748b;">
+        <div>Dikemas kini: <strong>${escHtmlServer(updFmt)}</strong></div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:flex-start;gap:6px;margin:12px 0 14px;">
+      ${stepsHtml}
+    </div>
+    <div style="font-size:13px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
+      <div>${curMeta.desc}</div>
+      ${j.diagnosis ? `<div style="margin-top:6px;"><strong>Laporan Baiki:</strong> ${escHtmlServer(j.diagnosis)}</div>` : ""}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:flex-end;">
+      <button type="button" onclick="window.location.reload()" style="padding:9px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;font-size:0.85rem;cursor:pointer;">🔄 Semak Status Terkini</button>
+      ${shopWaBtn}
+    </div>
+  </div>
+
   <div class="toolbar">
     <button type="button" id="btnDownloadPdf">📥 Muat Turun PDF</button>
     <button type="button" class="sec" onclick="window.print()">🖨️ Cetak</button>

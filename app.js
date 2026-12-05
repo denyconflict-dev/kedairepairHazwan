@@ -1991,7 +1991,7 @@ window.sendJobsheetWhatsApp = function (id) {
     deposit > 0 ? `• *Deposit:* ${formatRM(deposit)}` : null,
     discount > 0 ? `• *Diskaun:* ${formatRM(discount)}` : null,
     `• *Baki Bayaran:* ${formatRM(balance)}`,
-    pdfLink ? `-------------------------\n*Lihat & Muat Turun Salinan PDF Rasmi:*\n${pdfLink}` : null,
+    pdfLink ? `-------------------------\n*Semak Status Online (Live) & Muat Turun PDF Rasmi:*\n${pdfLink}` : null,
     `-------------------------`,
     `Terima kasih kerana memilih *${shopName}*. Sila simpan salinan Jobsheet ini untuk rujukan semasa pengambilan peranti.`
   ].filter(Boolean);
@@ -2154,24 +2154,35 @@ window.printJobsheet = function (id) {
 
 window.updateJobsheetStatus = async function (id, status) {
   try {
-    const { jobsheets } = await apiFetch("/api/plus/jobsheets");
-    const j = jobsheets.find((x) => x.id === id);
+    const j = plusJobsheetsCache.find((x) => x.id === id);
     if (!j) return;
     await apiFetch(`/api/plus/jobsheets/${id}`, {
       method: "PUT",
       body: JSON.stringify({
         customerName: j.customer_name,
         customerPhone: j.customer_phone,
+        customerEmail: j.customer_email,
+        equipmentType: j.equipment_type,
+        brand: j.brand,
         deviceModel: j.device_model,
         serialNo: j.serial_no,
+        accessories: j.accessories,
         problemDesc: j.problem_desc,
         diagnosis: j.diagnosis,
+        receivedBy: j.received_by,
         estimatedCost: j.estimated_cost,
+        depositPaid: j.deposit_paid,
+        discount: j.discount,
         finalCost: j.final_cost,
         status
       })
     });
-    showToast("Status jobsheet dikemas kini!");
+    await loadPlusData();
+    showToast(
+      status === "siap"
+        ? "Status dikemas kini ke SIAP! Pelanggan boleh terus semak online atau klik WhatsApp untuk maklumkan."
+        : "Status jobsheet dikemas kini! Pelanggan boleh terus semak online."
+    );
   } catch (err) {
     showToast(err.message);
   }
