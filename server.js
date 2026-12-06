@@ -175,9 +175,10 @@ app.use("/api", async (req, res, next) => {
 // --- AUTH ROUTES ---
 app.post("/api/auth/register-shop", ensureDb, async (req, res) => {
   const { shopName, name, email, password, businessType } = req.body || {};
-  if (!shopName || !name || !email || !password || password.length < 6) {
-    return res.status(400).json({ error: "Nama kedai, nama, emel dan kata laluan (min 6 aksara) diperlukan." });
+  if (!name || !email || !password || password.length < 6) {
+    return res.status(400).json({ error: "Nama, emel dan kata laluan (min 6 aksara) diperlukan." });
   }
+  const finalShopName = typeof shopName === "string" && shopName.trim() ? shopName.trim().slice(0, 120) : "Akaun Peribadi";
   const cleanBizType = ["computer", "takoyaki", "custom"].includes(businessType) ? businessType : "custom";
 
   const client = await pool.connect();
@@ -194,7 +195,7 @@ app.post("/api/auth/register-shop", ensureDb, async (req, res) => {
       `INSERT INTO shops (name, business_type, menu_items, plan, trial_ends_at, ai_scan_limit)
        VALUES ($1, $2, '[]'::jsonb, 'free', NOW() + INTERVAL '14 days', $3)
        RETURNING id, name, business_type, menu_items, plan, requested_plan, upgrade_requested_at, trial_ends_at, ai_scan_count, ai_scan_limit, ai_scan_month`,
-      [shopName.trim(), cleanBizType, DEFAULT_AI_SCAN_LIMIT]
+      [finalShopName, cleanBizType, DEFAULT_AI_SCAN_LIMIT]
     );
     const shop = shopRes.rows[0];
     const hash = await bcrypt.hash(password, 12);

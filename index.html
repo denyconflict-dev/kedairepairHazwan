@@ -55,22 +55,22 @@
 
         <div class="kpi-grid">
           <div class="kpi-card kpi-sales">
-            <span class="kpi-label">Jumlah Jualan (Masuk)</span>
+            <span id="kpiSalesLabel" class="kpi-label">Jumlah Jualan (Masuk)</span>
             <strong id="kpiSales" class="kpi-value">RM 0.00</strong>
             <span id="kpiSalesCount" class="kpi-sub">0 transaksi</span>
           </div>
-          <div class="kpi-card kpi-shop">
+          <div id="kpiShopCard" class="kpi-card kpi-shop">
             <span class="kpi-label">Belian Kedai (Kos)</span>
             <strong id="kpiShop" class="kpi-value">RM 0.00</strong>
             <span id="kpiShopCount" class="kpi-sub">0 resit</span>
           </div>
           <div class="kpi-card kpi-personal">
-            <span class="kpi-label">Ambilan Peribadi</span>
+            <span id="kpiPersonalLabel" class="kpi-label">Ambilan Peribadi</span>
             <strong id="kpiPersonal" class="kpi-value">RM 0.00</strong>
             <span id="kpiPersonalCount" class="kpi-sub">0 resit</span>
           </div>
           <div class="kpi-card kpi-profit">
-            <span class="kpi-label">Untung Kedai (Jualan - Belian)</span>
+            <span id="kpiProfitLabel" class="kpi-label">Untung Kedai (Jualan - Belian)</span>
             <strong id="kpiProfit" class="kpi-value">RM 0.00</strong>
             <span id="kpiNetAfterDraw" class="kpi-sub">Baki tunai: RM 0.00</span>
           </div>
@@ -300,26 +300,30 @@
           <div id="manualQuickFill" class="hidden" style="margin-bottom: 12px;">
             <label>Isian Pantas Tanpa Resit (Pilihan)</label>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="ambilan_peribadi" data-merchant="Gerai Tepi Jalan" data-notes="Makan / Minum">🍜 Makan Tepi Jalan</button>
-              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="ambilan_peribadi" data-merchant="Stesen Minyak" data-notes="Petrol / Tol Peribadi">⛽ Petrol Peribadi</button>
-              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="belian_kedai" data-sub="stok_parts" data-merchant="Belian Tunai" data-notes="Alat ganti / barang kedai">🔩 Barang Kedai</button>
-              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="belian_kedai" data-sub="pos_sub_repair" data-merchant="Kurier / Runner" data-notes="Kos pos sub-repair motherboard">🚚 Postage Tunai</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="ambilan_peribadi" data-merchant="Gerai / Restoran" data-notes="Makan / Minum">🍜 Makan / Minum</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="ambilan_peribadi" data-merchant="Stesen Minyak" data-notes="Petrol / Tol">⛽ Petrol / Tol</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-personal hidden" data-cat="ambilan_peribadi" data-merchant="Pasaraya" data-notes="Barang dapur / harian">🛒 Barang Dapur</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-personal hidden" data-cat="ambilan_peribadi" data-merchant="Bil Utiliti" data-notes="Bil api / air / internet">⚡ Bil / Utiliti</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-shop" data-cat="belian_kedai" data-sub="stok_parts" data-merchant="Belian Tunai" data-notes="Alat ganti / barang kedai">🔩 Barang Kedai</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-shop" data-cat="belian_kedai" data-sub="pos_sub_repair" data-merchant="Kurier / Runner" data-notes="Kos pos sub-repair motherboard">🚚 Postage Tunai</button>
             </div>
           </div>
 
           <div id="aiReasonBox" class="ai-reason hidden"></div>
 
           <form id="receiptForm" class="receipt-form">
-            <label>Jenis Duit Keluar (Pengkelasan Pintar)</label>
-            <div class="category-toggle">
-              <button type="button" class="cat-btn active" data-cat="belian_kedai">
-                🏪 Belian Kedai
-                <small>Stok, alat ganti, bil kedai</small>
-              </button>
-              <button type="button" class="cat-btn" data-cat="ambilan_peribadi">
-                👤 Ambilan Peribadi
-                <small>Kegunaan sendiri / keluarga</small>
-              </button>
+            <div id="recCatToggleWrap">
+              <label>Jenis Duit Keluar (Pengkelasan Pintar)</label>
+              <div class="category-toggle">
+                <button type="button" class="cat-btn active" data-cat="belian_kedai">
+                  🏪 Belian Kedai
+                  <small>Stok, alat ganti, bil kedai</small>
+                </button>
+                <button type="button" class="cat-btn" data-cat="ambilan_peribadi">
+                  👤 Ambilan Peribadi
+                  <small>Kegunaan sendiri / keluarga</small>
+                </button>
+              </div>
             </div>
             <input type="hidden" id="recCategory" value="belian_kedai" />
 
@@ -335,7 +339,7 @@
 
             <div class="form-grid">
               <div>
-                <label for="recMerchant">Nama Supplier / Kedai</label>
+                <label id="recMerchantLabel" for="recMerchant">Nama Supplier / Kedai</label>
                 <input type="text" id="recMerchant" required placeholder="cth: S Laptop Specialist / GDEX" />
               </div>
               <div>
@@ -345,7 +349,7 @@
             </div>
 
             <div class="form-grid">
-              <div>
+              <div id="recInvoiceWrap">
                 <label for="recInvoiceNo">Nombor Invois / Resit (Pilihan)</label>
                 <input type="text" id="recInvoiceNo" placeholder="cth: INV-1024 / CN12345" />
               </div>
@@ -810,21 +814,23 @@
             <button type="submit" class="btn btn-primary full-width">Log Masuk</button>
           </form>
           <form id="registerForm" class="hidden">
-            <label for="regShopName">Nama Kedai</label>
-            <input type="text" id="regShopName" required placeholder="cth: Kafe Kopi / Hazwan PC" style="margin-bottom:8px;" />
-            <label for="regBizType">Jenis Perniagaan</label>
-            <select id="regBizType" style="margin-bottom:8px;">
-              <option value="custom" selected>🏪 Perniagaan Lain / Custom Sendiri</option>
-              <option value="takoyaki">🍽️ F&amp;B</option>
-              <option value="computer">💻 Kedai Repair Komputer</option>
-            </select>
-            <label for="regName">Nama Pemilik (Owner)</label>
+            <label for="regShopName">Nama Kedai (Pilihan — kosongkan jika Personal)</label>
+            <input type="text" id="regShopName" placeholder="Kosongkan jika untuk kegunaan peribadi" style="margin-bottom:8px;" />
+            <div id="regBizTypeWrap" class="hidden">
+              <label for="regBizType">Jenis Perniagaan</label>
+              <select id="regBizType" style="margin-bottom:8px;">
+                <option value="custom" selected>🏪 Perniagaan Lain / Custom Sendiri</option>
+                <option value="takoyaki">🍽️ F&amp;B</option>
+                <option value="computer">💻 Kedai Repair Komputer</option>
+              </select>
+            </div>
+            <label for="regName">Nama Anda</label>
             <input type="text" id="regName" required placeholder="cth: Hazwan" style="margin-bottom:8px;" />
             <label for="regEmail">Emel</label>
-            <input type="email" id="regEmail" required placeholder="owner@kedai.com" style="margin-bottom:8px;" />
+            <input type="email" id="regEmail" required placeholder="nama@emel.com" style="margin-bottom:8px;" />
             <label for="regPassword">Kata Laluan (min 6 aksara)</label>
             <input type="password" id="regPassword" required minlength="6" placeholder="••••••" style="margin-bottom:12px;" />
-            <button type="submit" class="btn btn-accent full-width">Daftar Kedai &amp; Log Masuk</button>
+            <button type="submit" class="btn btn-accent full-width">Daftar Akaun &amp; Log Masuk</button>
           </form>
         </div>
 
@@ -896,11 +902,13 @@
       <div class="modal-body">
         <form id="editExpenseForm">
           <input type="hidden" id="editExpId" />
-          <label for="editExpCat">Kategori</label>
-          <select id="editExpCat" style="margin-bottom:8px;">
-            <option value="belian_kedai">🏪 Belian Kedai</option>
-            <option value="ambilan_peribadi">👤 Ambilan Peribadi</option>
-          </select>
+          <div id="editExpCatWrap">
+            <label for="editExpCat">Kategori</label>
+            <select id="editExpCat" style="margin-bottom:8px;">
+              <option value="belian_kedai">🏪 Belian Kedai</option>
+              <option value="ambilan_peribadi">👤 Ambilan Peribadi</option>
+            </select>
+          </div>
           <div id="editExpSubWrap" style="margin-bottom:8px;">
             <label for="editExpSub">Sub-Kategori Kedai</label>
             <select id="editExpSub">
@@ -910,10 +918,12 @@
               <option value="operasi_kedai">⚡ Bil Utiliti, Sewa &amp; Operasi</option>
             </select>
           </div>
-          <label for="editExpMerchant">Nama Supplier / Kedai</label>
+          <label id="editExpMerchantLabel" for="editExpMerchant">Nama Supplier / Kedai</label>
           <input type="text" id="editExpMerchant" required style="margin-bottom:8px;" />
-          <label for="editExpInvoice">No. Invois / Resit</label>
-          <input type="text" id="editExpInvoice" style="margin-bottom:8px;" />
+          <div id="editExpInvoiceWrap">
+            <label for="editExpInvoice">No. Invois / Resit</label>
+            <input type="text" id="editExpInvoice" style="margin-bottom:8px;" />
+          </div>
           <label for="editExpAmount">Harga Total (RM)</label>
           <input type="number" id="editExpAmount" step="0.01" min="0.01" required style="margin-bottom:8px;" />
           <label for="editExpDate">Tarikh</label>
@@ -962,6 +972,14 @@
         <button id="btnCloseSettings" class="icon-btn">✕</button>
       </div>
       <div class="modal-body">
+        <div id="settingsPersonalWrap" class="hidden">
+          <label for="settingPersonalName">Tajuk Profil / Akaun (Pilihan)</label>
+          <input type="text" id="settingPersonalName" placeholder="Kewangan Peribadi (kosongkan jika tidak perlu)" />
+          <p class="hint" style="margin-top:8px;">Akaun <strong>Level 1 (Personal Use)</strong> tidak memerlukan nama kedai, templat perniagaan atau menu POS.</p>
+          <button type="button" class="btn btn-accent btn-sm" style="margin-top:8px;" onclick="$('settingsModal').classList.add('hidden');openUpgradeModal();">💎 Naik Taraf ke Level 2 (SME)</button>
+        </div>
+
+        <div id="settingsShopWrap">
         <label for="settingShopName">Nama Kedai</label>
         <input type="text" id="settingShopName" placeholder="KedaiRepair POS" />
 
@@ -984,6 +1002,7 @@
             <button type="button" id="btnAddPresetItem" class="btn btn-secondary btn-sm">+</button>
           </div>
           <div id="customPresetsList" style="max-height:130px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;"></div>
+        </div>
         </div>
 
         <button id="btnSaveSettings" class="btn btn-primary full-width" style="margin-top: 12px;">Simpan Tetapan</button>

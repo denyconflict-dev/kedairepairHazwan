@@ -154,14 +154,34 @@ function getCurrentPlan() {
   return currentUser?.subscription?.plan || "free";
 }
 
+function applyPaymentOptionsForPlan(isPersonal) {
+  const sel = $("recPayment");
+  if (!sel) return;
+  const current = sel.value;
+  const opts = isPersonal
+    ? [
+        ["Tunai", "Tunai"],
+        ["Bank / QR / Transfer", "Bank / QR / Transfer"],
+        ["Kad Kredit / Debit", "Kad Kredit / Debit"]
+      ]
+    : [
+        ["Tunai Kedai", "Tunai Kedai (Laci)"],
+        ["Akaun Bank Syarikat", "Akaun Bank Syarikat"],
+        ["Duit Sendiri (Claim)", "Duit Sendiri (Nak Claim)"]
+      ];
+  sel.innerHTML = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+  if (opts.some(([v]) => v === current)) sel.value = current;
+}
+
 function updateSubscriptionUI() {
   const banner = $("trialBanner");
   const sub = currentUser?.subscription;
   const plan = getCurrentPlan();
   const isPlus = plan === "plus";
   const isProOrPlus = plan === "pro" || plan === "plus";
+  const isPersonal = !isProOrPlus;
 
-  // Kawalan UI mengikut Level 1 (free), Level 2 (pro), Level 3 (plus)
+  // Kawalan UI mengikut Level 1 (free/personal), Level 2 (pro), Level 3 (plus)
   if ($("simpleIncomeCard")) $("simpleIncomeCard").classList.toggle("hidden", isProOrPlus);
   if ($("posFullWrap")) $("posFullWrap").classList.toggle("hidden", !isProOrPlus);
   if ($("posBarcodeCard")) $("posBarcodeCard").classList.toggle("hidden", !isPlus);
@@ -170,6 +190,30 @@ function updateSubscriptionUI() {
   if ($("btnQuickPos")) $("btnQuickPos").textContent = isProOrPlus ? "➕ Rekod Jualan POS" : "➕ Catat Duit Masuk";
   if ($("plusLockedCard")) $("plusLockedCard").classList.toggle("hidden", isPlus);
   if ($("plusMainWrap")) $("plusMainWrap").classList.toggle("hidden", !isPlus);
+
+  // Pengoptimuman Level 1 (Personal Use): sembunyikan medan kedai / supplier / Niagawan
+  if ($("kpiShopCard")) $("kpiShopCard").classList.toggle("hidden", isPersonal);
+  if ($("kpiSalesLabel")) $("kpiSalesLabel").textContent = isPersonal ? "Jumlah Duit Masuk" : "Jumlah Jualan (Masuk)";
+  if ($("kpiPersonalLabel")) $("kpiPersonalLabel").textContent = isPersonal ? "Jumlah Duit Keluar" : "Ambilan Peribadi";
+  if ($("kpiProfitLabel")) $("kpiProfitLabel").textContent = isPersonal ? "Baki Bersih (Masuk - Keluar)" : "Untung Kedai (Jualan - Belian)";
+  if ($("recCatToggleWrap")) $("recCatToggleWrap").classList.toggle("hidden", isPersonal);
+  if ($("recInvoiceWrap")) $("recInvoiceWrap").classList.toggle("hidden", isPersonal);
+  if ($("recMerchantLabel")) $("recMerchantLabel").textContent = isPersonal ? "Kedai / Perbelanjaan (Pilihan)" : "Nama Supplier / Kedai";
+  if ($("recMerchant")) {
+    $("recMerchant").required = !isPersonal;
+    $("recMerchant").placeholder = isPersonal ? "cth: Pasaraya / Grab / Bil Api" : "cth: S Laptop Specialist / GDEX";
+  }
+  if ($("recNotes")) {
+    $("recNotes").placeholder = isPersonal ? "cth: Makan tengahari / Bil elektrik" : "cth: Bateri Asus / Postage";
+  }
+  document.querySelectorAll(".quick-manual-shop").forEach((b) => b.classList.toggle("hidden", isPersonal));
+  document.querySelectorAll(".quick-manual-personal").forEach((b) => b.classList.toggle("hidden", !isPersonal));
+  applyPaymentOptionsForPlan(isPersonal);
+  if (isPersonal && $("recCategory")) {
+    setReceiptCategory("ambilan_peribadi");
+  }
+  if ($("settingsPersonalWrap")) $("settingsPersonalWrap").classList.toggle("hidden", !isPersonal);
+  if ($("settingsShopWrap")) $("settingsShopWrap").classList.toggle("hidden", isPersonal);
 
   if (!banner) return;
   if (!currentUser || !sub) {
@@ -214,9 +258,17 @@ function updateSubscriptionUI() {
 function updateAuthUI() {
   const btn = $("btnAccount");
   if (currentUser) {
+    const plan = getCurrentPlan();
+    const isPersonal = plan === "free";
     btn.textContent = `${currentUser.role === "owner" ? "👑" : "👤"} ${currentUser.name}`;
-    $("shopTitle").textContent = currentUser.shopName || "Jualan • Belian Kedai • Ambilan";
+    const displayTitle = isPersonal
+      ? (currentUser.shopName && currentUser.shopName !== "Akaun Peribadi" ? currentUser.shopName : "Kewangan Peribadi")
+      : (currentUser.shopName || "Jualan • Belian Kedai • Ambilan");
+    $("shopTitle").textContent = displayTitle;
     $("settingShopName").value = currentUser.shopName || "";
+    if ($("settingPersonalName")) {
+      $("settingPersonalName").value = currentUser.shopName && currentUser.shopName !== "Akaun Peribadi" ? currentUser.shopName : "";
+    }
     $("settingBizType").value = currentUser.businessType || "custom";
     $("authGuestPane").classList.add("hidden");
     $("authUserPane").classList.remove("hidden");
@@ -227,13 +279,16 @@ function updateAuthUI() {
         : sub.plan === "pro"
           ? "LEVEL 2 • SME"
           : sub.plan === "free"
-            ? "LEVEL 1 • PERCUMA"
+            ? "LEVEL 1 • PERSONAL"
             : sub.isExpired
               ? "DIGANTUNG"
               : `TRIAL (${sub.daysLeft} HARI)`
       : "LEVEL 1";
+    const profileLine = isPersonal
+      ? `<strong>Profil:</strong> ${escapeHtml(displayTitle)} (Personal Use)<br/>`
+      : `<strong>Kedai:</strong> ${escapeHtml(currentUser.shopName)}<br/>`;
     $("authUserInfo").innerHTML = `
-      <strong>Kedai:</strong> ${escapeHtml(currentUser.shopName)}<br/>
+      ${profileLine}
       <strong>Pengguna:</strong> ${escapeHtml(currentUser.name)} (${escapeHtml(currentUser.email)})<br/>
       <strong>Peranan:</strong> <span class="tag tag-jualan">${currentUser.role.toUpperCase()}</span>
       <span class="tag tag-kedai" style="margin-left:4px;">${planLabel}</span>
@@ -377,17 +432,22 @@ function renderDashboard() {
     }
   });
 
-  const profit = sales - shop;
-  const netCash = profit - personal;
+  const isPersonal = getCurrentPlan() === "free";
+  const totalOut = shop + personal;
+  const totalOutCount = shopCount + personalCount;
+  const profit = isPersonal ? sales - totalOut : sales - shop;
+  const netCash = sales - shop - personal;
 
   $("kpiSales").textContent = formatRM(sales);
   $("kpiSalesCount").textContent = `${salesCount} transaksi`;
   $("kpiShop").textContent = formatRM(shop);
   $("kpiShopCount").textContent = `${shopCount} resit`;
-  $("kpiPersonal").textContent = formatRM(personal);
-  $("kpiPersonalCount").textContent = `${personalCount} resit`;
+  $("kpiPersonal").textContent = formatRM(isPersonal ? totalOut : personal);
+  $("kpiPersonalCount").textContent = `${isPersonal ? totalOutCount : personalCount} resit`;
   $("kpiProfit").textContent = formatRM(profit);
-  $("kpiNetAfterDraw").textContent = `Baki tunai lepas ambilan: ${formatRM(netCash)}`;
+  $("kpiNetAfterDraw").textContent = isPersonal
+    ? `Baki bersih tempoh ini: ${formatRM(profit)}`
+    : `Baki tunai lepas ambilan: ${formatRM(netCash)}`;
 
   const allSales = transactions.filter((t) => t.type === "jualan");
   const dailyTotal = allSales.filter((t) => t.date === today).reduce((s, t) => s + Number(t.amount || 0), 0);
@@ -819,9 +879,10 @@ function openManualNoReceipt() {
 }
 
 function setReceiptCategory(cat, subCat) {
-  const valid = cat === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
+  const isPersonal = getCurrentPlan() === "free";
+  const valid = isPersonal || cat === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
   $("recCategory").value = valid;
-  $("subCategoryWrap").classList.toggle("hidden", valid !== "belian_kedai");
+  $("subCategoryWrap").classList.toggle("hidden", isPersonal || valid !== "belian_kedai");
   if (subCat && $("recSubCategory").querySelector(`option[value="${subCat}"]`)) {
     $("recSubCategory").value = subCat;
   }
@@ -876,9 +937,14 @@ window.viewReceipt = async function (id) {
 window.openEditExpense = function (id) {
   const tx = transactions.find((t) => t.id === id);
   if (!tx || !tx.dbId) return;
+  const isPersonal = getCurrentPlan() === "free";
   $("editExpId").value = tx.dbId;
-  $("editExpCat").value = tx.type === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
-  $("editExpSubWrap").classList.toggle("hidden", $("editExpCat").value !== "belian_kedai");
+  $("editExpCat").value = isPersonal || tx.type === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
+  if ($("editExpCatWrap")) $("editExpCatWrap").classList.toggle("hidden", isPersonal);
+  $("editExpSubWrap").classList.toggle("hidden", isPersonal || $("editExpCat").value !== "belian_kedai");
+  if ($("editExpInvoiceWrap")) $("editExpInvoiceWrap").classList.toggle("hidden", isPersonal);
+  if ($("editExpMerchantLabel")) $("editExpMerchantLabel").textContent = isPersonal ? "Kedai / Perbelanjaan (Pilihan)" : "Nama Supplier / Kedai";
+  $("editExpMerchant").required = !isPersonal;
   if (tx.subCategory) $("editExpSub").value = tx.subCategory;
   $("editExpMerchant").value = tx.merchant || "";
   $("editExpInvoice").value = tx.invoiceNo || "";
@@ -1093,7 +1159,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("receiptForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!currentUser) {
-      showToast("Sila log masuk akaun kedai dahulu untuk simpan rekod.");
+      showToast("Sila log masuk akaun dahulu untuk simpan rekod.");
       $("authModal").classList.remove("hidden");
       return;
     }
@@ -1102,7 +1168,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       showToast("Sila masukkan jumlah RM yang sah.");
       return;
     }
-    const cat = $("recCategory").value;
+    const isPersonal = getCurrentPlan() === "free";
+    const cat = isPersonal ? "ambilan_peribadi" : $("recCategory").value;
+    const notesVal = $("recNotes").value.trim();
+    const merchantVal = $("recMerchant").value.trim() || (isPersonal ? (notesVal || "Perbelanjaan Peribadi") : "");
     try {
       await apiFetch("/api/expenses", {
         method: "POST",
@@ -1110,19 +1179,20 @@ document.addEventListener("DOMContentLoaded", async () => {
           category: cat,
           subCategory: cat === "belian_kedai" ? $("recSubCategory").value : null,
           expenseDate: $("recDate").value || todayStr(),
-          merchant: $("recMerchant").value.trim(),
-          invoiceNo: $("recInvoiceNo").value.trim(),
+          merchant: merchantVal,
+          invoiceNo: isPersonal ? "" : $("recInvoiceNo").value.trim(),
           amount,
           paymentMethod: $("recPayment").value,
-          notes: $("recNotes").value.trim(),
+          notes: notesVal,
           imageData: currentReceiptImage
         })
       });
       await refreshTransactions();
       currentReceiptImage = null;
       $("receiptForm").reset();
+      if (isPersonal) setReceiptCategory("ambilan_peribadi");
       $("receiptAnalyzerCard").classList.add("hidden");
-      showToast(`${getTypeLabel(cat)} (${formatRM(amount)}) berjaya disimpan ke pangkalan data!`);
+      showToast(`${isPersonal ? "Perbelanjaan" : getTypeLabel(cat)} (${formatRM(amount)}) berjaya disimpan!`);
       switchView("dashboard");
     } catch (err) {
       showToast(err.message);
@@ -1161,11 +1231,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnSaveSettings").addEventListener("click", async () => {
     if (!currentUser) {
       $("settingsModal").classList.add("hidden");
-      showToast("Sila log masuk untuk simpan tetapan kedai.");
+      showToast("Sila log masuk untuk simpan tetapan.");
       return;
     }
-    const newShopName = $("settingShopName").value.trim() || currentUser.shopName;
-    const newBiz = $("settingBizType").value;
+    const isPersonal = getCurrentPlan() === "free";
+    const newShopName = isPersonal
+      ? ($("settingPersonalName")?.value.trim() || "Akaun Peribadi")
+      : ($("settingShopName").value.trim() || currentUser.shopName);
+    const newBiz = isPersonal ? (currentUser.businessType || "custom") : $("settingBizType").value;
     try {
       const { shop } = await apiFetch("/api/shop/settings", {
         method: "PUT",
@@ -1181,7 +1254,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       updateAuthUI();
       loadSettings();
       $("settingsModal").classList.add("hidden");
-      showToast("Tetapan kedai & menu POS disimpan ke pangkalan data!");
+      showToast(isPersonal ? "Tetapan profil disimpan!" : "Tetapan kedai & menu POS disimpan ke pangkalan data!");
     } catch (err) {
       showToast(err.message);
     }
@@ -1305,19 +1378,22 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   $("editExpenseForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const isPersonal = getCurrentPlan() === "free";
     const expId = $("editExpId").value;
-    const cat = $("editExpCat").value;
+    const cat = isPersonal ? "ambilan_peribadi" : $("editExpCat").value;
+    const notesVal = $("editExpNotes").value.trim();
+    const merchantVal = $("editExpMerchant").value.trim() || (isPersonal ? (notesVal || "Perbelanjaan Peribadi") : "");
     try {
       await apiFetch(`/api/expenses/${expId}`, {
         method: "PUT",
         body: JSON.stringify({
           category: cat,
           subCategory: cat === "belian_kedai" ? $("editExpSub").value : null,
-          merchant: $("editExpMerchant").value.trim(),
-          invoiceNo: $("editExpInvoice").value.trim(),
+          merchant: merchantVal,
+          invoiceNo: isPersonal ? "" : $("editExpInvoice").value.trim(),
           amount: parseFloat($("editExpAmount").value),
           expenseDate: $("editExpDate").value,
-          notes: $("editExpNotes").value.trim()
+          notes: notesVal
         })
       });
       $("editExpenseModal").classList.add("hidden");
@@ -1364,21 +1440,27 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
+  $("regShopName")?.addEventListener("input", () => {
+    const hasShop = Boolean($("regShopName").value.trim());
+    $("regBizTypeWrap")?.classList.toggle("hidden", !hasShop);
+  });
+
   $("registerForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
+      const shopInput = $("regShopName").value.trim();
       const { user } = await apiFetch("/api/auth/register-shop", {
         method: "POST",
         body: JSON.stringify({
-          shopName: $("regShopName").value.trim(),
-          businessType: $("regBizType").value,
+          shopName: shopInput,
+          businessType: shopInput ? $("regBizType").value : "custom",
           name: $("regName").value.trim(),
           email: $("regEmail").value.trim(),
           password: $("regPassword").value
         })
       });
       currentUser = user;
-      const initialTemplate = BIZ_TEMPLATES[user.businessType] || [];
+      const initialTemplate = shopInput ? (BIZ_TEMPLATES[user.businessType] || []) : [];
       if (initialTemplate.length > 0) {
         await saveActivePresets(initialTemplate);
       }
@@ -1386,7 +1468,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       loadSettings();
       await refreshTransactions();
       $("authModal").classList.add("hidden");
-      showToast(`Kedai ${user.shopName} berjaya didaftarkan!`);
+      showToast(`Selamat datang, ${user.name}! Akaun berjaya didaftarkan.`);
     } catch (err) {
       showToast(err.message);
     }
