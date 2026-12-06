@@ -198,7 +198,7 @@ function updateSubscriptionUI() {
   if ($("kpiProfitLabel")) $("kpiProfitLabel").textContent = isPersonal ? "Baki Bersih (Masuk - Keluar)" : "Untung Kedai (Jualan - Belian)";
   if ($("recCatToggleWrap")) $("recCatToggleWrap").classList.toggle("hidden", isPersonal);
   if ($("recInvoiceWrap")) $("recInvoiceWrap").classList.toggle("hidden", isPersonal);
-  if ($("recMerchantLabel")) $("recMerchantLabel").textContent = isPersonal ? "Kedai / Perbelanjaan (Pilihan)" : "Nama Supplier / Kedai";
+  if ($("recMerchantLabel")) $("recMerchantLabel").textContent = isPersonal ? "Perbelanjaan (Pilihan)" : "Nama Supplier / Kedai";
   if ($("recMerchant")) {
     $("recMerchant").required = !isPersonal;
     $("recMerchant").placeholder = isPersonal ? "cth: Pasaraya / Grab / Bil Api" : "cth: S Laptop Specialist / GDEX";
@@ -860,7 +860,11 @@ function applyScanResult(res) {
   setReceiptCategory(res.category, res.subCategory);
 
   if (res.reason) {
-    $("aiReasonBox").textContent = `🤖 Pengesanan Pintar: ${res.reason}`;
+    const isPersonal = getCurrentPlan() === "free";
+    const reasonText = isPersonal && /belian kedai/i.test(res.reason)
+      ? `Resit diimbas (${res.source}) — sila semak jumlah & butiran di bawah.`
+      : res.reason;
+    $("aiReasonBox").textContent = `🤖 Pengesanan Pintar: ${reasonText}`;
     $("aiReasonBox").classList.remove("hidden");
   }
 }
@@ -943,7 +947,7 @@ window.openEditExpense = function (id) {
   if ($("editExpCatWrap")) $("editExpCatWrap").classList.toggle("hidden", isPersonal);
   $("editExpSubWrap").classList.toggle("hidden", isPersonal || $("editExpCat").value !== "belian_kedai");
   if ($("editExpInvoiceWrap")) $("editExpInvoiceWrap").classList.toggle("hidden", isPersonal);
-  if ($("editExpMerchantLabel")) $("editExpMerchantLabel").textContent = isPersonal ? "Kedai / Perbelanjaan (Pilihan)" : "Nama Supplier / Kedai";
+  if ($("editExpMerchantLabel")) $("editExpMerchantLabel").textContent = isPersonal ? "Perbelanjaan (Pilihan)" : "Nama Supplier / Kedai";
   $("editExpMerchant").required = !isPersonal;
   if (tx.subCategory) $("editExpSub").value = tx.subCategory;
   $("editExpMerchant").value = tx.merchant || "";

@@ -48,13 +48,20 @@ const UTILITY_KEYWORDS = [
   "syabas", "air selangor", "indah water", "bil elektrik", "bil air"
 ];
 
+function hasKeyword(lowerText, kw) {
+  if (kw.length <= 4 && /^[a-z0-9]+$/i.test(kw)) {
+    return new RegExp(`\\b${kw}\\b`, "i").test(lowerText);
+  }
+  return lowerText.includes(kw);
+}
+
 function classifyTextHeuristically(rawText) {
   const lower = (rawText || "").toLowerCase();
-  const shopHits = SHOP_KEYWORDS.filter((kw) => lower.includes(kw));
-  const personalHits = PERSONAL_KEYWORDS.filter((kw) => lower.includes(kw));
-  const postageHits = POSTAGE_KEYWORDS.filter((kw) => lower.includes(kw));
-  const subRepairHits = SUB_REPAIR_KEYWORDS.filter((kw) => lower.includes(kw));
-  const utilityHits = UTILITY_KEYWORDS.filter((kw) => lower.includes(kw));
+  const shopHits = SHOP_KEYWORDS.filter((kw) => hasKeyword(lower, kw));
+  const personalHits = PERSONAL_KEYWORDS.filter((kw) => hasKeyword(lower, kw));
+  const postageHits = POSTAGE_KEYWORDS.filter((kw) => hasKeyword(lower, kw));
+  const subRepairHits = SUB_REPAIR_KEYWORDS.filter((kw) => hasKeyword(lower, kw));
+  const utilityHits = UTILITY_KEYWORDS.filter((kw) => hasKeyword(lower, kw));
 
   let category = "belian_kedai";
   let subCategory = "stok_parts";
@@ -125,53 +132,81 @@ function extractFieldsFromOCRText(text) {
     }
   }
 
-  // Cari jumlah keseluruhan (tahan ralat OCR resit GDEX/kurier: RM/RN, 12.0o, koma ribuan, atau baris bawah)
-  const normalized = text
+  // Cari jumlah keseluruhan (buang tarikh/masa dahulu supaya tahun seperti 2026 tidak terbaca sebagai RM 2026.03)
+  const stripDates = (s) =>
+    s
+      .replace(/\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b/g, " ")
+      .replace(/\b\d{4}[/-]\d{1,2}[/-]\d{1,2}\b/g, " ")
+      .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm)?\b/gi, " ");
+
+  const normalized = stripDates(text)
     .replace(/\bR[MN]\b/gi, "RM")
     .replace(/(\d)\s*[.,]\s*([0-9oO]{2})\b/g, (_, a, b) => `${a}.${b.replace(/[oO]/g, "0")}`)
     .replace(/(\d),(\d{3}\b)/g, "$1$2");
 
   let amount = "";
   const keywordRegex = /\b(total charges|total amount|nett total|grand total|total|jumlah|nett|net|grand|amount|charges|bayar|paid|cash|rm|myr)\b/i;
-  const ignoreLineRegex = /\b(weight|berat|kg|gram|postcode|poskod|tracking|awb|waybill|cn\s*no|qty|pcs)\b/i;
-  const totalCandidates = [];
+  const ignoreLineRegex = /\b(weight|berat|kg|gram|postcode|poskod|tracking|awb|waybill|cn\s*no|qty|pcs|account\s*number|beneficiary\s*account|reference|ref\s*no|co\.\s*reg|ssm)\b/i;
+  const rmDecimalCandidates = [];
+  const decimalCandidates = [];
+  const intCandidates = [];
+
+  const pushCandidate = (rawNum, hasRmPrefix) => {
+    const val = parseFloat(rawNum);
+    if (!(val > 0 && val < 50000)) return;
+    if (/\.\d{1,2}$/.test(rawNum)) {
+      if (hasRmPrefix) rmDecimalCandidates.push(val);
+      decimalCandidates.push(val);
+    } else {
+      intCandidates.push(val);
+    }
+  };
 
   const normLines = normalized.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   for (let i = 0; i < normLines.length; i++) {
     const line = normLines[i];
     if (ignoreLineRegex.test(line) && !keywordRegex.test(line)) continue;
     if (keywordRegex.test(line)) {
-      const nums = line.match(/\d{1,5}(?:\.\d{1,2})?/g);
-      if (nums) {
-        nums.forEach((n) => {
-          const val = parseFloat(n);
-          if (val > 0 && val < 50000) totalCandidates.push(val);
-        });
-      } else if (normLines[i + 1] && !ignoreLineRegex.test(normLines[i + 1])) {
-        const nextNums = normLines[i + 1].match(/\d{1,5}\.\d{2}/g);
-        if (nextNums) {
-          nextNums.forEach((n) => {
-            const val = parseFloat(n);
-            if (val > 0 && val < 50000) totalCandidates.push(val);
-          });
+      const rmMatches = [...line.matchAll(/\b(?:RM|MYR)\s*(\d{1,5}(?:\.\d{1,2})?)/gi)];
+      if (rmMatches.length) {
+        rmMatches.forEach((m) => pushCandidate(m[1], true));
+      } else {
+        const nums = line.match(/\b\d{1,5}(?:\.\d{1,2})?\b/g);
+        if (nums) {
+          nums.forEach((n) => pushCandidate(n, false));
+        } else if (normLines[i + 1] && !ignoreLineRegex.test(normLines[i + 1])) {
+          const nextLine = normLines[i + 1];
+          const nextRm = [...nextLine.matchAll(/\b(?:RM|MYR)\s*(\d{1,5}(?:\.\d{1,2})?)/gi)];
+          if (nextRm.length) {
+            nextRm.forEach((m) => pushCandidate(m[1], true));
+          } else {
+            const nextNums = nextLine.match(/\b\d{1,5}\.\d{2}\b/g);
+            if (nextNums) nextNums.forEach((n) => pushCandidate(n, false));
+          }
         }
       }
     }
   }
 
-  // Utamakan nombor yang mempunyai titik perpuluhan (sen) jika ada
-  const decimalCandidates = totalCandidates.filter((n) => !Number.isInteger(n));
-  if (decimalCandidates.length > 0) {
+  // Utamakan angka bertanda RM + perpuluhan (termasuk .00), kemudian angka perpuluhan lain
+  if (rmDecimalCandidates.length > 0) {
+    amount = Math.max(...rmDecimalCandidates).toFixed(2);
+  } else if (decimalCandidates.length > 0) {
     amount = Math.max(...decimalCandidates).toFixed(2);
-  } else if (totalCandidates.length > 0) {
-    amount = Math.max(...totalCandidates).toFixed(2);
+  } else if (intCandidates.length > 0) {
+    amount = Math.max(...intCandidates).toFixed(2);
   } else {
     const fallbackLines = normLines.filter((l) => !ignoreLineRegex.test(l)).join(" ");
-    const allNums = fallbackLines.match(/\b\d{1,5}\.\d{2}\b/g);
-    if (allNums && allNums.length > 0) {
-      const parsed = allNums.map(Number).filter((n) => n > 0 && n < 50000);
-      if (parsed.length > 0) {
-        amount = Math.max(...parsed).toFixed(2);
+    const allRm = [...fallbackLines.matchAll(/\b(?:RM|MYR)\s*(\d{1,5}\.\d{2})\b/gi)].map((m) => Number(m[1])).filter((n) => n > 0 && n < 50000);
+    if (allRm.length > 0) {
+      amount = Math.max(...allRm).toFixed(2);
+    } else {
+      const allNums = fallbackLines.match(/\b\d{1,5}\.\d{2}\b/g);
+      if (allNums && allNums.length > 0) {
+        const parsed = allNums.map(Number).filter((n) => n > 0 && n < 50000);
+        if (parsed.length > 0) {
+          amount = Math.max(...parsed).toFixed(2);
+        }
       }
     }
   }
@@ -345,8 +380,19 @@ async function analyzeReceiptPDF(arrayBuffer, isLoggedIn = false) {
   for (let p = 1; p <= maxPages; p++) {
     const page = await pdf.getPage(p);
     const content = await page.getTextContent();
-    const pageText = content.items.map((it) => it.str).join(" ");
-    fullText += pageText + "\n";
+    // Kumpulkan item mengikut baris Y supaya teks PDF kekal tersusun baris demi baris
+    const rows = new Map();
+    for (const it of content.items) {
+      const str = (it.str || "").trim();
+      if (!str) continue;
+      const y = Math.round((it.transform?.[5] || 0) / 3) * 3;
+      if (!rows.has(y)) rows.set(y, []);
+      rows.get(y).push({ x: it.transform?.[4] || 0, str });
+    }
+    const pageLines = [...rows.entries()]
+      .sort((a, b) => b[0] - a[0])
+      .map(([, items]) => items.sort((a, b) => a.x - b.x).map((x) => x.str).join(" "));
+    fullText += pageLines.join("\n") + "\n";
   }
 
   // Render halaman pertama PDF sebagai gambar pratonton
@@ -373,7 +419,7 @@ async function analyzeReceiptPDF(arrayBuffer, isLoggedIn = false) {
     };
   }
 
-  // Jika PDF ialah gambar imbasan tanpa lapisan teks, jalankan OCR pada halaman 1
-  const ocrRes = await analyzeReceiptImage(previewDataUrl, false);
+  // Jika PDF ialah gambar imbasan tanpa lapisan teks, jalankan OCR / AI pada halaman 1
+  const ocrRes = await analyzeReceiptImage(previewDataUrl, isLoggedIn);
   return { ...ocrRes, source: "PDF (OCR)", previewDataUrl };
 }
