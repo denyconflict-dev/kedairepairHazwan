@@ -1546,7 +1546,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!sku) return;
     inp.value = "";
     try {
+      const normSku = (v) => String(v || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
       let item = plusInventoryCache.find((x) => String(x.sku || "").trim().toUpperCase() === sku);
+      // Label baharu mengenkod SKU tanpa "-" (cth: HEAENC001) supaya barcode lebih mudah diimbas
+      if (!item && normSku(sku)) item = plusInventoryCache.find((x) => normSku(x.sku) === normSku(sku));
       if (!item) {
         const res = await apiFetch(`/api/plus/inventory/lookup?sku=${encodeURIComponent(sku)}`);
         item = res.item;
@@ -2226,7 +2229,10 @@ function renderInventoryList() {
   const q = ($("searchInventory")?.value || "").trim().toLowerCase();
   const filtered = plusInventoryCache.filter((it) => {
     if (!q) return true;
-    return `${it.sku || ""} ${it.name || ""} ${it.category || ""}`.toLowerCase().includes(q);
+    if (`${it.sku || ""} ${it.name || ""} ${it.category || ""}`.toLowerCase().includes(q)) return true;
+    // Sokong imbasan label barcode (SKU tanpa "-", cth: heaenc001)
+    const qNorm = q.replace(/[^a-z0-9]/g, "");
+    return qNorm.length >= 3 && String(it.sku || "").toLowerCase().replace(/[^a-z0-9]/g, "").includes(qNorm);
   });
 
   el.innerHTML = filtered.length
@@ -2283,16 +2289,20 @@ window.printInventoryLabel = function (id) {
     #labelsWrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
     .label-box {
       width: 40mm; height: 30mm; box-sizing: border-box;
-      background: #fff; border: 1px dashed #94a3b8; padding: 2mm 2mm 1.5mm;
+      background: #fff; border: 1px dashed #94a3b8; padding: 1.5mm 1mm 1.2mm;
       display: flex; flex-direction: column; align-items: center; justify-content: space-between;
       text-align: center; page-break-after: always; overflow: hidden;
     }
     .lbl-shop { font-size: 7pt; font-weight: 700; letter-spacing: 0.3px; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .lbl-name { font-size: 7.5pt; font-weight: 700; line-height: 1.15; max-height: 2.3em; overflow: hidden; }
     .lbl-price { font-size: 9.5pt; font-weight: 800; }
-    svg.barcode { max-width: 100%; height: auto; }
+    .lbl-code { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+    .lbl-sku { font-size: 6pt; font-weight: 600; letter-spacing: 0.4px; margin-top: 0.4mm; font-family: ui-monospace, Consolas, monospace; }
+    svg.barcode { display: block; shape-rendering: crispEdges; image-rendering: pixelated; }
+    #lblInfo { font-size: 11px; color: #475569; width: 100%; }
+    #lblInfo.warn { color: #b45309; font-weight: 700; }
     @media print {
-      body { padding: 0; background: #fff; }
+      body { padding: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .controls { display: none !important; }
       #labelsWrap { gap: 0; }
       .label-box { border: none; margin: 0; }
@@ -2314,7 +2324,15 @@ window.printInventoryLabel = function (id) {
       <input type="number" id="lblCopies" value="1" min="1" max="100" style="width:58px;" />
       <button type="button" class="sec" onclick="document.getElementById('lblCopies').value=${defaultQty};renderLabels();">Ikut Stok (${defaultQty})</button>
     </div>
+    <div>
+      <label>Printer:</label>
+      <select id="lblDpi">
+        <option value="203" selected>203 dpi (biasa)</option>
+        <option value="300">300 dpi</option>
+      </select>
+    </div>
     <button type="button" onclick="window.print()">🖨️ Cetak Label</button>
+    <div id="lblInfo"></div>
   </div>
   <div id="labelsWrap"></div>
   <script>
@@ -2322,11 +2340,56 @@ window.printInventoryLabel = function (id) {
     const NAME = ${JSON.stringify(it.name || "")};
     const SHOP = ${JSON.stringify(shopName)};
     const PRICE = ${JSON.stringify(formatRM(it.sell_price))};
+    // Kod yang dienkod dalam barcode: huruf & nombor sahaja (buang "-" dsb) supaya barcode lebih pendek
+    // & garisan lebih tebal. POS akan padankan semula kepada SKU asal (cth: HEAENC001 -> HEA-ENC-001).
+    const CODE = SKU.replace(/[^A-Z0-9]/g, "") || SKU;
+    let QUIET = 10; // zon senyap (modul) kiri & kanan — wajib untuk scanner (min 6)
+
+    // Kira lebar 1 modul (garisan paling nipis) supaya tepat ikut titik printer thermal (tiada kabur/herot).
+    function computeBarcodeLayout(labelW, dpi) {
+      const dotMM = 25.4 / dpi;
+      const availMM = labelW - 2; // tolak padding kiri+kanan label (1mm + 1mm)
+      const tmp = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      JsBarcode(tmp, CODE, { format: "CODE128", width: 1, height: 10, margin: 0, displayValue: false });
+      const dataModules = parseFloat(tmp.getAttribute("width")) || 100;
+      const maxDots = Math.max(1, Math.round(0.38 / dotMM));
+      const targetDots = Math.max(2, Math.round(0.25 / dotMM));
+      let best = null;
+      // Utamakan garisan tebal (>=0.25mm); kecilkan zon senyap 10 -> 6 modul jika perlu.
+      for (let q = 10; q >= 6; q--) {
+        let dots = Math.floor(availMM / dotMM / (dataModules + q * 2));
+        dots = Math.max(1, Math.min(maxDots, dots));
+        if (!best || dots > best.dots) best = { dots: dots, q: q };
+        if (dots >= targetDots) break;
+      }
+      QUIET = best.q;
+      const totalModules = dataModules + QUIET * 2;
+      const moduleMM = best.dots * dotMM;
+      return { totalModules: totalModules, moduleMM: moduleMM, widthMM: totalModules * moduleMM, availMM: availMM };
+    }
 
     function renderLabels() {
       const sizeVal = document.getElementById("lblSize").value;
       const [w, h] = sizeVal.split("x").map(Number);
       const copies = Math.max(1, Math.min(100, parseInt(document.getElementById("lblCopies").value, 10) || 1));
+      const dpi = parseInt(document.getElementById("lblDpi").value, 10) || 203;
+      const hasLib = typeof JsBarcode !== "undefined";
+      const layout = hasLib ? computeBarcodeLayout(w, dpi) : null;
+      const barMM = h >= 40 ? 14 : 8.5;
+
+      const info = document.getElementById("lblInfo");
+      if (layout) {
+        const thin = layout.moduleMM < 0.19 || layout.widthMM > layout.availMM + 0.01;
+        info.className = thin ? "warn" : "";
+        info.textContent = (thin
+          ? "⚠️ SKU panjang — garisan terlalu halus untuk scanner. Pilih saiz label lebih besar atau pendekkan SKU. "
+          : "✅ Barcode dioptimumkan untuk scanner. ") +
+          "Kod: " + CODE + " • Garisan: " + layout.moduleMM.toFixed(3) + "mm • Lebar: " + layout.widthMM.toFixed(1) + "mm. " +
+          "Semasa cetak: Scale 100% / Default, Margins: None.";
+      } else {
+        info.className = "warn";
+        info.textContent = "⚠️ Pustaka barcode gagal dimuat. Semak sambungan internet & buka semula.";
+      }
 
       let styleEl = document.getElementById("dynPageStyle");
       if (!styleEl) {
@@ -2344,25 +2407,35 @@ window.printInventoryLabel = function (id) {
         box.innerHTML =
           '<div class="lbl-shop"></div>' +
           '<div class="lbl-name"></div>' +
-          '<svg class="barcode"></svg>' +
+          '<div class="lbl-code"><svg class="barcode"></svg><div class="lbl-sku"></div></div>' +
           '<div class="lbl-price"></div>';
         box.querySelector(".lbl-shop").textContent = SHOP;
         box.querySelector(".lbl-name").textContent = NAME;
+        box.querySelector(".lbl-sku").textContent = SKU;
         box.querySelector(".lbl-price").textContent = PRICE;
         wrap.appendChild(box);
-        if (typeof JsBarcode !== "undefined") {
-          JsBarcode(box.querySelector("svg.barcode"), SKU, {
+        if (layout) {
+          const svg = box.querySelector("svg.barcode");
+          JsBarcode(svg, CODE, {
             format: "CODE128",
-            width: w >= 60 ? 1.5 : 1.2,
-            height: h >= 40 ? 34 : 24,
-            displayValue: true,
-            fontSize: 9,
-            margin: 0
+            width: 1,
+            height: 100,
+            displayValue: false,
+            marginTop: 0,
+            marginBottom: 0,
+            marginLeft: QUIET,
+            marginRight: QUIET,
+            background: "#ffffff",
+            lineColor: "#000000"
           });
+          svg.setAttribute("preserveAspectRatio", "none");
+          svg.style.width = layout.widthMM + "mm";
+          svg.style.height = barMM + "mm";
         }
       }
     }
     document.getElementById("lblSize").addEventListener("change", renderLabels);
+    document.getElementById("lblDpi").addEventListener("change", renderLabels);
     document.getElementById("lblCopies").addEventListener("input", renderLabels);
     renderLabels();
   </script>

@@ -1222,13 +1222,26 @@ app.get("/api/plus/inventory/lookup", ensureDb, requireAuth, requireActiveSubscr
   const sku = String(req.query.sku || "").trim();
   if (!sku) return res.status(400).json({ error: "Kod SKU diperlukan." });
   try {
-    const r = await pool.query(
+    let r = await pool.query(
       `SELECT id, sku, name, category, stock_qty, min_stock, cost_price, sell_price
        FROM inventory_items
        WHERE shop_id = $1 AND deleted_at IS NULL AND LOWER(sku) = LOWER($2)
        LIMIT 1`,
       [req.session.shopId, sku]
     );
+    // Fallback: label barcode baharu mengenkod SKU tanpa simbol (cth: HEAENC001 -> HEA-ENC-001)
+    const normSku = sku.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!r.rows[0] && normSku) {
+      r = await pool.query(
+        `SELECT id, sku, name, category, stock_qty, min_stock, cost_price, sell_price
+         FROM inventory_items
+         WHERE shop_id = $1 AND deleted_at IS NULL
+           AND regexp_replace(UPPER(sku), '[^A-Z0-9]', '', 'g') = $2
+         ORDER BY id ASC
+         LIMIT 1`,
+        [req.session.shopId, normSku]
+      );
+    }
     const item = r.rows[0];
     if (!item) return res.status(404).json({ error: `Kod barcode/SKU "${sku}" tidak ditemui dalam inventori.` });
     res.json({ item });
