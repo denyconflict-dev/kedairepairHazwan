@@ -1229,7 +1229,7 @@ app.get("/api/plus/inventory/lookup", ensureDb, requireAuth, requireActiveSubscr
        LIMIT 1`,
       [req.session.shopId, sku]
     );
-    // Fallback: label barcode baharu mengenkod SKU tanpa simbol (cth: HEAENC001 -> HEA-ENC-001)
+    // Fallback 1: label barcode tanpa simbol (cth: HEAENC001 -> HEA-ENC-001)
     const normSku = sku.toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (!r.rows[0] && normSku) {
       r = await pool.query(
@@ -1240,6 +1240,17 @@ app.get("/api/plus/inventory/lookup", ensureDb, requireAuth, requireActiveSubscr
          ORDER BY id ASC
          LIMIT 1`,
         [req.session.shopId, normSku]
+      );
+    }
+    // Fallback 2: kod pantas CODE128C 8-digit (99 + ID 6-digit, cth: 99000001)
+    const idMatch = normSku.match(/^99(\d{6})$/);
+    if (!r.rows[0] && idMatch) {
+      r = await pool.query(
+        `SELECT id, sku, name, category, stock_qty, min_stock, cost_price, sell_price
+         FROM inventory_items
+         WHERE shop_id = $1 AND deleted_at IS NULL AND id = $2
+         LIMIT 1`,
+        [req.session.shopId, Number(idMatch[1])]
       );
     }
     const item = r.rows[0];

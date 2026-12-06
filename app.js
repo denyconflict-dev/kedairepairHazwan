@@ -1548,8 +1548,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
       const normSku = (v) => String(v || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
       let item = plusInventoryCache.find((x) => String(x.sku || "").trim().toUpperCase() === sku);
-      // Label baharu mengenkod SKU tanpa "-" (cth: HEAENC001) supaya barcode lebih mudah diimbas
+      // Label baharu mengenkod SKU tanpa "-" (cth: HEAENC001) atau kod pantas 99 + ID (cth: 99000001)
       if (!item && normSku(sku)) item = plusInventoryCache.find((x) => normSku(x.sku) === normSku(sku));
+      const idMatch = sku.match(/^99(\d{6})$/);
+      if (!item && idMatch) item = plusInventoryCache.find((x) => Number(x.id) === Number(idMatch[1]));
       if (!item) {
         const res = await apiFetch(`/api/plus/inventory/lookup?sku=${encodeURIComponent(sku)}`);
         item = res.item;
@@ -1575,9 +1577,45 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   $("posBarcodeInput")?.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
+    if (e.key === "Enter" || e.key === "Tab") {
       e.preventDefault();
       handlePosBarcodeScan();
+    }
+  });
+  // Jika scanner tidak hantar Enter, auto-cari selepas 250ms bagi kod label 8-digit (99xxxxxx)
+  let posBarcodeIdleTimer = null;
+  $("posBarcodeInput")?.addEventListener("input", () => {
+    clearTimeout(posBarcodeIdleTimer);
+    const val = ($("posBarcodeInput")?.value || "").trim();
+    if (/^99\d{6}$/.test(val)) {
+      posBarcodeIdleTimer = setTimeout(handlePosBarcodeScan, 220);
+    }
+  });
+  // Tangkap imbasan scanner walaupun kotak SKU belum diklik (bila tab POS aktif & tiada input lain fokus)
+  let scanBuf = "";
+  let scanLastAt = 0;
+  document.addEventListener("keydown", (e) => {
+    const posCard = $("posBarcodeCard");
+    if (!posCard || posCard.classList.contains("hidden")) return;
+    const posTab = $("tab-pos");
+    if (posTab && posTab.classList.contains("hidden")) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) return;
+    const now = Date.now();
+    if (now - scanLastAt > 120) scanBuf = "";
+    scanLastAt = now;
+    if ((e.key === "Enter" || e.key === "Tab") && scanBuf.length >= 4) {
+      e.preventDefault();
+      const inp = $("posBarcodeInput");
+      if (inp) {
+        inp.value = scanBuf;
+        scanBuf = "";
+        handlePosBarcodeScan();
+      }
+      return;
+    }
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      scanBuf += e.key;
     }
   });
   $("btnPosBarcodeAdd")?.addEventListener("click", handlePosBarcodeScan);
@@ -2230,8 +2268,10 @@ function renderInventoryList() {
   const filtered = plusInventoryCache.filter((it) => {
     if (!q) return true;
     if (`${it.sku || ""} ${it.name || ""} ${it.category || ""}`.toLowerCase().includes(q)) return true;
-    // Sokong imbasan label barcode (SKU tanpa "-", cth: heaenc001)
+    // Sokong imbasan label barcode (SKU tanpa "-", cth: heaenc001 atau kod pantas 99000001)
     const qNorm = q.replace(/[^a-z0-9]/g, "");
+    const idMatch = qNorm.match(/^99(\d{6})$/);
+    if (idMatch && Number(it.id) === Number(idMatch[1])) return true;
     return qNorm.length >= 3 && String(it.sku || "").toLowerCase().replace(/[^a-z0-9]/g, "").includes(qNorm);
   });
 
@@ -2293,11 +2333,11 @@ window.printInventoryLabel = function (id) {
       display: flex; flex-direction: column; align-items: center; justify-content: space-between;
       text-align: center; page-break-after: always; overflow: hidden;
     }
-    .lbl-shop { font-size: 7pt; font-weight: 700; letter-spacing: 0.3px; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    .lbl-name { font-size: 7.5pt; font-weight: 700; line-height: 1.15; max-height: 2.3em; overflow: hidden; }
-    .lbl-price { font-size: 9.5pt; font-weight: 800; }
+    .lbl-shop { font-size: 6.5pt; font-weight: 700; letter-spacing: 0.3px; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; line-height: 1.1; }
+    .lbl-name { font-size: 7pt; font-weight: 700; line-height: 1.1; max-height: 2.2em; overflow: hidden; }
+    .lbl-price { font-size: 9pt; font-weight: 800; line-height: 1.1; }
     .lbl-code { display: flex; flex-direction: column; align-items: center; line-height: 1; }
-    .lbl-sku { font-size: 6pt; font-weight: 600; letter-spacing: 0.4px; margin-top: 0.4mm; font-family: ui-monospace, Consolas, monospace; }
+    .lbl-sku { font-size: 6pt; font-weight: 600; letter-spacing: 0.4px; margin-top: 0.3mm; font-family: ui-monospace, Consolas, monospace; }
     svg.barcode { display: block; shape-rendering: crispEdges; image-rendering: pixelated; }
     #lblInfo { font-size: 11px; color: #475569; width: 100%; }
     #lblInfo.warn { color: #b45309; font-weight: 700; }
@@ -2340,10 +2380,10 @@ window.printInventoryLabel = function (id) {
     const NAME = ${JSON.stringify(it.name || "")};
     const SHOP = ${JSON.stringify(shopName)};
     const PRICE = ${JSON.stringify(formatRM(it.sell_price))};
-    // Kod yang dienkod dalam barcode: huruf & nombor sahaja (buang "-" dsb) supaya barcode lebih pendek
-    // & garisan lebih tebal. POS akan padankan semula kepada SKU asal (cth: HEAENC001 -> HEA-ENC-001).
-    const CODE = SKU.replace(/[^A-Z0-9]/g, "") || SKU;
-    let QUIET = 10; // zon senyap (modul) kiri & kanan — wajib untuk scanner (min 6)
+    // Kod angka 8-digit (99 + ID 6-digit) supaya JsBarcode guna CODE128C (ketumpatan berganda):
+    // garisan jadi jauh lebih tebal (~0.375mm / 15 mil) & zon senyap penuh untuk bacaan pantas.
+    const CODE = "99" + String(${Number(it.id) || 0}).padStart(6, "0");
+    let QUIET = 10; // zon senyap (modul) kiri & kanan — wajib untuk scanner
 
     // Kira lebar 1 modul (garisan paling nipis) supaya tepat ikut titik printer thermal (tiada kabur/herot).
     function computeBarcodeLayout(labelW, dpi) {
@@ -2351,12 +2391,12 @@ window.printInventoryLabel = function (id) {
       const availMM = labelW - 2; // tolak padding kiri+kanan label (1mm + 1mm)
       const tmp = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       JsBarcode(tmp, CODE, { format: "CODE128", width: 1, height: 10, margin: 0, displayValue: false });
-      const dataModules = parseFloat(tmp.getAttribute("width")) || 100;
-      const maxDots = Math.max(1, Math.round(0.38 / dotMM));
-      const targetDots = Math.max(2, Math.round(0.25 / dotMM));
+      const dataModules = parseFloat(tmp.getAttribute("width")) || 79;
+      const maxDots = Math.max(1, Math.round(0.45 / dotMM));
+      const targetDots = Math.max(2, Math.round(0.32 / dotMM));
       let best = null;
-      // Utamakan garisan tebal (>=0.25mm); kecilkan zon senyap 10 -> 6 modul jika perlu.
-      for (let q = 10; q >= 6; q--) {
+      // Utamakan garisan tebal (>=0.32mm); kecilkan zon senyap 10 -> 7 modul hanya jika perlu.
+      for (let q = 10; q >= 7; q--) {
         let dots = Math.floor(availMM / dotMM / (dataModules + q * 2));
         dots = Math.max(1, Math.min(maxDots, dots));
         if (!best || dots > best.dots) best = { dots: dots, q: q };
@@ -2375,7 +2415,7 @@ window.printInventoryLabel = function (id) {
       const dpi = parseInt(document.getElementById("lblDpi").value, 10) || 203;
       const hasLib = typeof JsBarcode !== "undefined";
       const layout = hasLib ? computeBarcodeLayout(w, dpi) : null;
-      const barMM = h >= 40 ? 14 : 8.5;
+      const barMM = h >= 40 ? 15 : 10.5;
 
       const info = document.getElementById("lblInfo");
       if (layout) {
