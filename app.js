@@ -2549,6 +2549,12 @@ window.changeJobsheetPage = function (delta) {
   renderJobsheetsList();
 };
 
+window.showJobsheetArchive = function () {
+  const sel = $("filterJobsheetStatus");
+  if (sel) sel.value = "diambil";
+  renderJobsheetsList(true);
+};
+
 function renderJobsheetsList(resetPage = false) {
   const el = $("jobsheetsList");
   const pagerEl = $("jobsheetsPager");
@@ -2603,7 +2609,15 @@ function renderJobsheetsList(resetPage = false) {
             </div>`
         )
         .join("")
-    : `<p class="empty-msg">${plusJobsheetsCache.length ? (statusFilter === "active" && !q ? "Tiada jobsheet aktif di kedai. Pilih 'Sudah Diambil (Arkib)' atau 'Semua Status' untuk lihat rekod lama." : "Tiada jobsheet sepadan dengan carian anda.") : "Belum ada jobsheet."}</p>`;
+    : `<p class="empty-msg">${plusJobsheetsCache.length ? (statusFilter === "active" && !q ? "Tiada jobsheet aktif di kedai." : "Tiada jobsheet sepadan dengan carian anda.") : "Belum ada jobsheet."}</p>`;
+
+  const archivedCount = plusJobsheetsCache.filter((j) => j.status === "diambil").length;
+  if (statusFilter === "active" && archivedCount > 0) {
+    el.innerHTML += `
+      <div style="text-align:center;margin-top:8px;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="showJobsheetArchive()">📦 Lihat Arkib Sudah Diambil (${archivedCount})</button>
+      </div>`;
+  }
 
   if (pagerEl) {
     if (filtered.length > JOBSHEETS_PER_PAGE) {
@@ -3109,6 +3123,13 @@ window.updateJobsheetStatus = async function (id, status) {
   try {
     const j = plusJobsheetsCache.find((x) => x.id === id);
     if (!j) return;
+    if (status === "diambil" && j.status !== "diambil") {
+      const ok = confirm(`Tanda ${j.job_no} (${j.customer_name}) sebagai SUDAH DIAMBIL?\n\nJobsheet ini akan dipindah ke 'Sudah Diambil (Arkib)' dan tidak dipaparkan dalam senarai Aktif.`);
+      if (!ok) {
+        renderJobsheetsList();
+        return;
+      }
+    }
     await apiFetch(`/api/plus/jobsheets/${id}`, {
       method: "PUT",
       body: JSON.stringify({
@@ -3134,7 +3155,9 @@ window.updateJobsheetStatus = async function (id, status) {
     showToast(
       status === "siap"
         ? "Status dikemas kini ke SIAP! Pelanggan boleh terus semak online atau klik WhatsApp untuk maklumkan."
-        : "Status jobsheet dikemas kini! Pelanggan boleh terus semak online."
+        : status === "diambil"
+          ? `${j.job_no} dipindah ke Arkib (Sudah Diambil). Pilih 'Sudah Diambil (Arkib)' untuk lihat semula.`
+          : "Status jobsheet dikemas kini! Pelanggan boleh terus semak online."
     );
   } catch (err) {
     showToast(err.message);
