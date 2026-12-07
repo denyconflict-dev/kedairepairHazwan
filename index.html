@@ -252,6 +252,11 @@
                   <option value="Kad">💳 Kad Debit/Kredit</option>
                 </select>
               </div>
+              <div>
+                <label for="posSaleDate">Tarikh Jualan</label>
+                <input type="date" id="posSaleDate" />
+                <small style="display:block;margin-top:4px;color:var(--muted,#64748b);font-size:0.75rem;">Boleh tukar ke tarikh lepas untuk key in jualan lama.</small>
+              </div>
             </div>
             <div class="total-bar">
               <span>JUMLAH BAYARAN</span>
@@ -1358,7 +1363,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261207p"></script>
+  <script src="app.js?v=20261207q"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

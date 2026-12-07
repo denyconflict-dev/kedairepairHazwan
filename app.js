@@ -370,7 +370,8 @@ function formatRM(num) {
 }
 
 function todayStr() {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function showToast(msg) {
@@ -1076,6 +1077,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderCart();
   });
 
+  if ($("posSaleDate")) {
+    $("posSaleDate").value = todayStr();
+    $("posSaleDate").max = todayStr();
+    $("posSaleDate").addEventListener("focus", () => { $("posSaleDate").max = todayStr(); });
+  }
+
   $("btnCompleteSale").addEventListener("click", async () => {
     if (!cart.length) {
       showToast("Sila tambah sekurang-kurangnya 1 servis atau barang.");
@@ -1084,6 +1091,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!currentUser) {
       showToast("Sila log masuk akaun kedai dahulu untuk rekod jualan.");
       $("authModal").classList.remove("hidden");
+      return;
+    }
+    const saleDateVal = ($("posSaleDate")?.value || "").trim() || todayStr();
+    if (saleDateVal > todayStr()) {
+      showToast("Tarikh jualan tidak boleh melebihi hari ini.");
       return;
     }
     const total = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
@@ -1099,7 +1111,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           paymentMethod: $("paymentMethod").value,
           amount: total,
           notes,
-          saleDate: todayStr(),
+          saleDate: saleDateVal,
           inventoryDeductions
         })
       });
@@ -1109,9 +1121,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
       cart = [];
       $("customerName").value = "";
+      if ($("posSaleDate")) $("posSaleDate").value = todayStr();
       renderCart();
       const deductedMsg = res.deductedItems?.length ? ` • Stok inventori ditolak automatik (${res.deductedItems.length} item)` : "";
-      showToast(`Jualan ${formatRM(total)} berjaya direkod!${deductedMsg}`);
+      const dateMsg = saleDateVal !== todayStr() ? ` (Tarikh: ${saleDateVal})` : "";
+      showToast(`Jualan ${formatRM(total)} berjaya direkod${dateMsg}!${deductedMsg}`);
       switchView("dashboard");
     } catch (err) {
       showToast(err.message);
