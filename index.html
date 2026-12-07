@@ -574,21 +574,6 @@
                   </div>
                 </div>
 
-                <div class="form-grid" style="grid-template-columns:repeat(3,1fr);">
-                  <div>
-                    <label for="jsEst">Jumlah Caj (RM)</label>
-                    <input type="number" id="jsEst" step="0.01" min="0" placeholder="0.00" />
-                  </div>
-                  <div>
-                    <label for="jsDeposit">Deposit (RM)</label>
-                    <input type="number" id="jsDeposit" step="0.01" min="0" placeholder="0.00" />
-                  </div>
-                  <div>
-                    <label for="jsDiscount">Diskaun (RM)</label>
-                    <input type="number" id="jsDiscount" step="0.01" min="0" placeholder="0.00" />
-                  </div>
-                </div>
-
                 <label for="jsProblem">Masalah / Aduan (Problem Reported)</label>
                 <input type="text" id="jsProblem" placeholder="cth: CANNOT ON / Skrin pecah" style="margin-bottom:8px;" />
                 <label for="jsDiagnosis">Laporan Baiki (Repair Report — Pilihan)</label>
@@ -993,26 +978,6 @@
           <input type="text" id="editJsProblem" style="margin-bottom:8px;" />
           <label for="editJsDiagnosis">Diagnosis / Catatan Baiki</label>
           <input type="text" id="editJsDiagnosis" style="margin-bottom:8px;" />
-          <div class="form-grid">
-            <div>
-              <label for="editJsEst">Anggaran Kos (RM)</label>
-              <input type="number" id="editJsEst" step="0.01" min="0" />
-            </div>
-            <div>
-              <label for="editJsDeposit">Deposit Dibayar (RM)</label>
-              <input type="number" id="editJsDeposit" step="0.01" min="0" />
-            </div>
-          </div>
-          <div class="form-grid">
-            <div>
-              <label for="editJsDiscount">Diskaun (RM)</label>
-              <input type="number" id="editJsDiscount" step="0.01" min="0" />
-            </div>
-            <div>
-              <label for="editJsFinal">Kos Akhir (RM)</label>
-              <input type="number" id="editJsFinal" step="0.01" min="0" />
-            </div>
-          </div>
           <label for="editJsStatus">Status Jobsheet</label>
           <select id="editJsStatus" style="margin-bottom:12px;">
             <option value="diterima">Diterima</option>
@@ -1216,7 +1181,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261207b"></script>
+  <script src="app.js?v=20261207c"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

@@ -1423,10 +1423,10 @@ document.addEventListener("DOMContentLoaded", async () => {
           accessories: $("editJsAccessories").value.trim(),
           problemDesc: $("editJsProblem").value.trim(),
           diagnosis: $("editJsDiagnosis").value.trim(),
-          estimatedCost: parseFloat($("editJsEst").value) || 0,
-          depositPaid: parseFloat($("editJsDeposit").value) || 0,
-          discount: parseFloat($("editJsDiscount").value) || 0,
-          finalCost: parseFloat($("editJsFinal").value) || 0,
+          estimatedCost: 0,
+          depositPaid: 0,
+          discount: 0,
+          finalCost: 0,
           status: $("editJsStatus").value
         })
       });
@@ -2123,9 +2123,9 @@ document.addEventListener("DOMContentLoaded", async () => {
           deviceModel: $("jsDevice").value.trim(),
           serialNo: $("jsSerial").value.trim().toUpperCase(),
           accessories,
-          estimatedCost: parseFloat($("jsEst").value) || 0,
-          depositPaid: parseFloat($("jsDeposit")?.value) || 0,
-          discount: parseFloat($("jsDiscount")?.value) || 0,
+          estimatedCost: 0,
+          depositPaid: 0,
+          discount: 0,
           status: $("jsStatus").value,
           problemDesc: $("jsProblem").value.trim(),
           diagnosis: $("jsDiagnosis")?.value.trim() || ""
@@ -2333,7 +2333,6 @@ function renderJobsheetsList(resetPage = false) {
                 <div><span class="tag tag-jualan">${jsStatusLabels[j.status] || j.status}</span></div>
               </div>
               <div class="tx-right">
-                <span class="tx-amount">${formatRM(j.estimated_cost)}</span>
                 <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
                   <button class="btn btn-secondary btn-sm" onclick="sendJobsheetWhatsApp(${j.id})" title="Hantar salinan ke WhatsApp pelanggan">💬 WhatsApp</button>
                   <button class="btn btn-secondary btn-sm" onclick="printJobsheet(${j.id})" title="Cetak Jobsheet A4">🖨️ Cetak</button>
@@ -2676,11 +2675,6 @@ window.sendJobsheetWhatsApp = function (id) {
     attachedList.length ? `• *Aksesori:* ${attachedList.join(", ")}` : null,
     j.problem_desc ? `• *Masalah:* ${j.problem_desc}` : null,
     j.diagnosis ? `• *Laporan Baiki:* ${j.diagnosis}` : null,
-    `-------------------------`,
-    `• *Jumlah Caj:* ${formatRM(totalCharges)}`,
-    deposit > 0 ? `• *Deposit:* ${formatRM(deposit)}` : null,
-    discount > 0 ? `• *Diskaun:* ${formatRM(discount)}` : null,
-    `• *Baki Bayaran:* ${formatRM(balance)}`,
     pdfLink ? `-------------------------\n*Semak Status Online (Live) & Muat Turun PDF Rasmi:*\n${pdfLink}` : null,
     `-------------------------`,
     `Terima kasih kerana memilih *${shopName}*. Sila simpan salinan Jobsheet ini untuk rujukan semasa pengambilan peranti.`
@@ -2803,9 +2797,7 @@ window.printJobsheet = function (id) {
       <div class="sec-title">SERVICE DETAIL</div>
       <table class="kv">
         <tr><td class="lbl">Received</td><td class="sep">:</td><td>${dateFmt}${j.received_by ? ` / ${escapeHtml(j.received_by.toUpperCase())}` : ""}</td></tr>
-        <tr><td class="lbl">Total Charges</td><td class="sep">:</td><td>${formatRM(j.final_cost > 0 ? j.final_cost : j.estimated_cost)}</td></tr>
-        <tr><td class="lbl">Deposit Paid</td><td class="sep">:</td><td>${formatRM(j.deposit_paid || 0)}</td></tr>
-        <tr><td class="lbl">Discount</td><td class="sep">:</td><td>${formatRM(j.discount || 0)}</td></tr>
+        <tr><td class="lbl">Status</td><td class="sep">:</td><td><strong>${escapeHtml((jsStatusLabels[j.status] || j.status).toUpperCase())}</strong></td></tr>
       </table>
     </div>
   </div>
@@ -2872,10 +2864,6 @@ window.openEditJobsheet = function (id) {
   $("editJsAccessories").value = j.accessories || "";
   $("editJsProblem").value = j.problem_desc || "";
   $("editJsDiagnosis").value = j.diagnosis || "";
-  $("editJsEst").value = Number(j.estimated_cost || 0).toFixed(2);
-  $("editJsDeposit").value = Number(j.deposit_paid || 0).toFixed(2);
-  $("editJsDiscount").value = Number(j.discount || 0).toFixed(2);
-  $("editJsFinal").value = Number(j.final_cost || 0).toFixed(2);
   $("editJsStatus").value = j.status || "diterima";
   $("editJobsheetModal").classList.remove("hidden");
 };
