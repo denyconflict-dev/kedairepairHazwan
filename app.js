@@ -3457,6 +3457,8 @@ window.sendPlusDocWhatsApp = function (id) {
     .map((it, i) => `${i + 1}. ${it.name}${it.warranty ? ` [Jaminan: ${it.warranty}]` : ""} (x${it.qty}) — ${formatRM(Number(it.qty) * Number(it.price))}`)
     .join("\n");
 
+  const docLink = d.share_token ? `${window.location.origin}/doc/${d.share_token}` : "";
+
   const lines = [
     `*${typeLabel} — ${shopName}*`,
     currentUser?.shopPhone ? `Tel: ${currentUser.shopPhone}` : null,
@@ -3464,7 +3466,7 @@ window.sendPlusDocWhatsApp = function (id) {
     `*No. Dokumen:* ${d.doc_no}`,
     `*Tarikh:* ${d.doc_date}`,
     `*Kepada:* ${d.customer_name}`,
-    `*Status:* ${isPaid ? "LUNAS / PAID ✅" : "BELUM LUNAS"}`,
+    `*Status:* ${isPaid ? "LUNAS / PAID" : "BELUM LUNAS"}`,
     `-------------------------`,
     itemLines,
     `-------------------------`,
@@ -3473,6 +3475,7 @@ window.sendPlusDocWhatsApp = function (id) {
     `• *${isPaid ? "Baki Bayaran:" : "Baki Perlu Dibayar:"}* ${formatRM(isPaid ? 0 : bal)}`,
     d.notes ? `• *Nota:* ${d.notes}` : null,
     `-------------------------`,
+    docLink ? `*Lihat / Muat Turun PDF:* ${docLink}` : null,
     `Terima kasih kerana berurusan dengan *${shopName}*.`
   ].filter(Boolean);
 
@@ -3722,6 +3725,7 @@ window.sendPaymentReceiptWhatsApp = function (docId, paymentId) {
   const tot = Number(doc.total_amount || 0);
   const paid = Number(doc.deposit_amount || 0);
   const bal = Math.max(0, tot - paid);
+  const receiptLink = p.share_token ? `${window.location.origin}/receipt/${p.share_token}` : "";
   const lines = [
     `*RESIT BAYARAN — ${shopName}*`,
     `-------------------------`,
@@ -3737,6 +3741,7 @@ window.sendPaymentReceiptWhatsApp = function (docId, paymentId) {
     `• *Jumlah Telah Dibayar:* ${formatRM(paid)}`,
     `• *Baki Semasa:* ${formatRM(bal)}`,
     `-------------------------`,
+    receiptLink ? `*Lihat / Muat Turun Resit PDF:* ${receiptLink}` : null,
     `Terima kasih kerana berurusan dengan *${shopName}*.`
   ].filter(Boolean);
   let waPhone = String(doc.customer_phone || "").trim();

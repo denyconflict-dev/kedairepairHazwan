@@ -201,8 +201,11 @@ CREATE TABLE IF NOT EXISTS documents (
 
 ALTER TABLE shops ADD COLUMN IF NOT EXISTS bank_details TEXT NOT NULL DEFAULT '';
 ALTER TABLE documents ADD COLUMN IF NOT EXISTS deposit_amount NUMERIC(12, 2) NOT NULL DEFAULT 0;
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS share_token VARCHAR(48) NULL;
 ALTER TABLE documents DROP CONSTRAINT IF EXISTS documents_status_check;
 ALTER TABLE documents ADD CONSTRAINT documents_status_check CHECK (status IN ('draft', 'sent', 'unpaid', 'partial', 'paid'));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_documents_share_token ON documents(share_token) WHERE share_token IS NOT NULL;
+UPDATE documents SET share_token = substr(md5(id::text || '-' || random()::text || '-' || clock_timestamp()::text), 1, 24) WHERE share_token IS NULL;
 
 CREATE TABLE IF NOT EXISTS document_payments (
   id SERIAL PRIMARY KEY,
@@ -221,6 +224,9 @@ CREATE TABLE IF NOT EXISTS document_payments (
 );
 
 ALTER TABLE document_payments ADD COLUMN IF NOT EXISTS proof_image TEXT NULL;
+ALTER TABLE document_payments ADD COLUMN IF NOT EXISTS share_token VARCHAR(48) NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_doc_payments_share_token ON document_payments(share_token) WHERE share_token IS NOT NULL;
+UPDATE document_payments SET share_token = substr(md5(id::text || '-' || random()::text || '-' || clock_timestamp()::text), 1, 24) WHERE share_token IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_doc_payments_doc ON document_payments(shop_id, document_id, deleted_at);
 

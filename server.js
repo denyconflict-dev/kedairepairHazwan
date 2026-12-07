@@ -1875,7 +1875,7 @@ app.get("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription,
   try {
     const [docRes, payRes] = await Promise.all([
       pool.query(
-        `SELECT id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount,
+        `SELECT id, doc_type, doc_no, share_token, customer_name, customer_phone, items, total_amount, deposit_amount,
                 notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at, updated_at
          FROM documents
          WHERE shop_id = $1 AND deleted_at IS NULL
@@ -1883,7 +1883,7 @@ app.get("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription,
         [req.session.shopId]
       ),
       pool.query(
-        `SELECT id, document_id, receipt_no, amount, payment_method,
+        `SELECT id, document_id, receipt_no, share_token, amount, payment_method,
                 to_char(payment_date, 'YYYY-MM-DD') AS payment_date, notes,
                 (proof_image IS NOT NULL AND proof_image <> '') AS has_proof,
                 created_at
@@ -1893,11 +1893,23 @@ app.get("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription,
         [req.session.shopId]
       )
     ]);
+    for (const d of docRes.rows) {
+      if (!d.share_token) {
+        const tok = crypto.randomBytes(12).toString("hex");
+        await pool.query("UPDATE documents SET share_token = $1 WHERE id = $2", [tok, d.id]);
+        d.share_token = tok;
+      }
+    }
     const payByDoc = {};
-    payRes.rows.forEach((p) => {
+    for (const p of payRes.rows) {
+      if (!p.share_token) {
+        const tok = crypto.randomBytes(12).toString("hex");
+        await pool.query("UPDATE document_payments SET share_token = $1 WHERE id = $2", [tok, p.id]);
+        p.share_token = tok;
+      }
       if (!payByDoc[p.document_id]) payByDoc[p.document_id] = [];
       payByDoc[p.document_id].push(p);
-    });
+    }
     const documents = docRes.rows.map((d) => ({
       ...d,
       payments: payByDoc[d.id] || []
@@ -1940,15 +1952,17 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
   try {
     await client.query("BEGIN");
     const docNo = await nextDocumentNumber(client, req.session.shopId, prefix);
+    const docShareToken = crypto.randomBytes(12).toString("hex");
     const r = await client.query(
-      `INSERT INTO documents (shop_id, user_id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, doc_date)
-       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, COALESCE($12::date, CURRENT_DATE))
-       RETURNING id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at`,
+      `INSERT INTO documents (shop_id, user_id, doc_type, doc_no, share_token, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, doc_date)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12, COALESCE($13::date, CURRENT_DATE))
+       RETURNING id, doc_type, doc_no, share_token, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at`,
       [
         req.session.shopId,
         req.session.userId,
         validType,
         docNo,
+        docShareToken,
         customerName.trim().slice(0, 150),
         (customerPhone || "").trim().slice(0, 40),
         JSON.stringify(cleanItems),
@@ -1963,10 +1977,11 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
 
     if (cleanDeposit > 0 && validType === "invoice") {
       const rcNo = await nextDocumentNumber(client, req.session.shopId, "RC");
+      const payShareToken = crypto.randomBytes(12).toString("hex");
       await client.query(
-        `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, amount, payment_method, payment_date, notes)
-         VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE), $8)`,
-        [req.session.shopId, doc.id, req.session.userId, rcNo, cleanDeposit.toFixed(2), (paymentMethod || "Tunai").trim(), docDate || null, "Deposit awal"]
+        `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, share_token, amount, payment_method, payment_date, notes)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::date, CURRENT_DATE), $9)`,
+        [req.session.shopId, doc.id, req.session.userId, rcNo, payShareToken, cleanDeposit.toFixed(2), (paymentMethod || "Tunai").trim(), docDate || null, "Deposit awal"]
       );
     }
 
@@ -2009,14 +2024,16 @@ app.post("/api/plus/documents/:id/convert", ensureDb, requireAuth, requireActive
       return res.status(404).json({ error: "Quotation tidak ditemui." });
     }
     const invNo = await nextDocumentNumber(client, req.session.shopId, "INV");
+    const invShareToken = crypto.randomBytes(12).toString("hex");
     const invRes = await client.query(
-      `INSERT INTO documents (shop_id, user_id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, doc_date)
-       VALUES ($1, $2, 'invoice', $3, $4, $5, $6::jsonb, $7, 0, $8, 'unpaid', CURRENT_DATE)
-       RETURNING id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at`,
+      `INSERT INTO documents (shop_id, user_id, doc_type, doc_no, share_token, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, doc_date)
+       VALUES ($1, $2, 'invoice', $3, $4, $5, $6, $7::jsonb, $8, 0, $9, 'unpaid', CURRENT_DATE)
+       RETURNING id, doc_type, doc_no, share_token, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at`,
       [
         req.session.shopId,
         req.session.userId,
         invNo,
+        invShareToken,
         src.customer_name,
         src.customer_phone,
         JSON.stringify(src.items || []),
@@ -2071,15 +2088,17 @@ app.post("/api/plus/documents/:id/payments", ensureDb, requireAuth, requireActiv
     }
 
     const rcNo = await nextDocumentNumber(client, req.session.shopId, "RC");
+    const payShareToken = crypto.randomBytes(12).toString("hex");
     const payRes = await client.query(
-      `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, amount, payment_method, payment_date, notes, proof_image)
-       VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE), $8, $9)
-       RETURNING id, document_id, receipt_no, amount, payment_method, to_char(payment_date, 'YYYY-MM-DD') AS payment_date, notes, (proof_image IS NOT NULL) AS has_proof, created_at`,
+      `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, share_token, amount, payment_method, payment_date, notes, proof_image)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::date, CURRENT_DATE), $9, $10)
+       RETURNING id, document_id, receipt_no, share_token, amount, payment_method, to_char(payment_date, 'YYYY-MM-DD') AS payment_date, notes, (proof_image IS NOT NULL) AS has_proof, created_at`,
       [
         req.session.shopId,
         docId,
         req.session.userId,
         rcNo,
+        payShareToken,
         numAmount.toFixed(2),
         (paymentMethod || "Tunai").trim(),
         paymentDate || null,
@@ -2252,7 +2271,7 @@ app.put("/api/plus/documents/:id", ensureDb, requireAuth, requireActiveSubscript
            notes = COALESCE($9, notes),
            updated_at = NOW()
        WHERE id = $10 AND shop_id = $11 AND deleted_at IS NULL
-       RETURNING id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, updated_at`,
+       RETURNING id, doc_type, doc_no, share_token, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, updated_at`,
       [
         validType,
         docDate || null,
@@ -2747,6 +2766,331 @@ app.get("/jobsheet/:token", ensureDb, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).send("Ralat pelayan semasa memuatkan Jobsheet.");
+  }
+});
+
+function numberToRinggitWordsServer(amount) {
+  const ones = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+    "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+  const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  const belowThousand = (n) => {
+    if (n === 0) return "";
+    if (n < 20) return ones[n];
+    if (n < 100) return tens[Math.floor(n / 10)] + (n % 10 ? " " + ones[n % 10] : "");
+    return ones[Math.floor(n / 100)] + " Hundred" + (n % 100 ? " " + belowThousand(n % 100) : "");
+  };
+  const toWords = (n) => {
+    if (n === 0) return "Zero";
+    let res = "";
+    const millions = Math.floor(n / 1000000);
+    const thousands = Math.floor((n % 1000000) / 1000);
+    const rest = n % 1000;
+    if (millions) res += belowThousand(millions) + " Million ";
+    if (thousands) res += belowThousand(thousands) + " Thousand ";
+    if (rest) res += belowThousand(rest);
+    return res.trim();
+  };
+  const val = Math.max(0, Number(amount || 0));
+  const whole = Math.floor(val);
+  const cents = Math.round((val - whole) * 100);
+  const rmText = `${toWords(whole)} Ringgit Malaysia`;
+  return cents > 0 ? `${rmText} And ${toWords(cents)} Cents Only` : `${rmText} Only`;
+}
+
+function renderPublicA4DocumentHtml({ shop, docNo, typeLabel, termsLabel, dateFmt, customerName, customerPhone, rowsHtml, words, notes, summaryRowsHtml, bankDetails, termsText, filenamePrefix }) {
+  const shopName = String(shop.shop_name || "KiraKedai").toUpperCase();
+  const logoHtml = shop.logo_data
+    ? `<img src="${shop.logo_data}" alt="Logo" style="max-width:68px;max-height:68px;object-fit:contain;" />`
+    : `<div style="width:56px;height:56px;border:1.5px solid #111;display:grid;place-items:center;font-weight:800;font-size:18px;">${escHtmlServer(shopName.slice(0, 2))}</div>`;
+  const addrHtml = shop.shop_address ? escHtmlServer(shop.shop_address).replace(/\r?\n/g, "<br/>") : "";
+  const contactParts = [];
+  if (shop.shop_phone) contactParts.push(`Phone: ${escHtmlServer(shop.shop_phone)}`);
+  if (shop.shop_email) contactParts.push(`email: ${escHtmlServer(shop.shop_email)}`);
+  const defaultTerms = "1. Goods sold are neither returnable nor refundable.\n2. Please keep this document for warranty & future reference.";
+  const termsHtml = escHtmlServer(termsText || defaultTerms).replace(/\r?\n/g, "<br/>");
+  const bankHtml = bankDetails
+    ? `<div style="margin-bottom:6px;font-size:10.5px;">${escHtmlServer(bankDetails).replace(/\r?\n/g, "<br/>")}</div>`
+    : "";
+  const shopWaDigits = String(shop.shop_phone || "").split("/")[0].trim().replace(/[^\d]/g, "");
+  const shopWaNumber = shopWaDigits ? (shopWaDigits.startsWith("0") ? "60" + shopWaDigits.slice(1) : shopWaDigits) : "";
+  const shopWaBtn = shopWaNumber
+    ? `<a href="https://wa.me/${shopWaNumber}?text=${encodeURIComponent(`Hi ${shop.shop_name}, saya ingin bertanya mengenai ${typeLabel} ${docNo}.`)}" target="_blank" style="text-decoration:none;padding:9px 14px;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;font-size:0.88rem;">WhatsApp Kedai</a>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escHtmlServer(typeLabel)} ${escHtmlServer(docNo)} — ${escHtmlServer(shopName)}</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; padding: 16px; background: #f1f5f9; }
+    .toolbar { max-width: 794px; margin: 0 auto 14px; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+    .toolbar button { padding: 10px 16px; border-radius: 10px; border: none; background: #2563eb; color: #fff; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+    .toolbar button.sec { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+    .sheet { max-width: 794px; margin: 0 auto; background: #fff; padding: 26px 28px; border-radius: 8px; box-shadow: 0 8px 28px rgba(15,23,42,0.08); box-sizing: border-box; font-size: 12px; line-height: 1.45; }
+    @media (max-width: 640px) { .sheet { padding: 16px; } }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .sheet { box-shadow: none; padding: 0; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    ${shopWaBtn}
+    <button type="button" class="sec" onclick="window.print()">Cetak</button>
+    <button type="button" id="btnDownloadPdf">Muat Turun PDF</button>
+  </div>
+  <div class="sheet" id="a4Doc">
+    <div style="display:flex;gap:12px;align-items:flex-start;padding-bottom:10px;border-bottom:1.5px solid #111;">
+      <div>${logoHtml}</div>
+      <div>
+        <div style="font-size:16px;font-weight:800;">${escHtmlServer(shopName)}</div>
+        <div style="font-size:10.5px;margin-top:2px;">
+          ${addrHtml ? `${addrHtml}<br/>` : ""}
+          ${contactParts.join(" &nbsp; ")}
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;gap:14px;margin:12px 0;flex-wrap:wrap;">
+      <div style="flex:1.2;min-width:180px;border-left:1px solid #222;border-right:1px solid #222;padding:6px 10px;">
+        <strong>${escHtmlServer(customerName)}</strong><br/>
+        ${customerPhone ? `TEL : ${escHtmlServer(customerPhone)}<br/>` : ""}
+      </div>
+      <div style="flex:1;min-width:170px;">
+        <div style="font-size:14px;font-weight:800;margin-bottom:4px;">${escHtmlServer(typeLabel)} : ${escHtmlServer(docNo)}</div>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <tr><td style="width:65px;">Terms</td><td style="width:10px;">:</td><td>${escHtmlServer(termsLabel)}</td></tr>
+          <tr><td>Date</td><td>:</td><td>${escHtmlServer(dateFmt)}</td></tr>
+          <tr><td>Page</td><td>:</td><td>1 of 1</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <table style="width:100%;border-collapse:collapse;margin-top:6px;">
+      <thead>
+        <tr style="border-top:1.5px solid #111;border-bottom:1.5px solid #111;font-size:10.5px;">
+          <th style="text-align:center;padding:5px 4px;width:28px;">No</th>
+          <th style="text-align:left;padding:5px 4px;">Description</th>
+          <th style="text-align:right;padding:5px 4px;">Qty</th>
+          <th style="text-align:right;padding:5px 4px;">Price</th>
+          <th style="text-align:right;padding:5px 4px;">Total (RM)</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rowsHtml}
+      </tbody>
+    </table>
+
+    <div style="border-top:1.5px solid #111;margin-top:24px;padding-top:8px;">
+      <div style="font-size:10px;font-weight:600;margin-bottom:6px;">${escHtmlServer(words)}</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+        <div style="flex:1;font-size:10.5px;">
+          ${notes ? `<strong>Nota:</strong> ${escHtmlServer(notes)}` : ""}
+        </div>
+        <div style="min-width:220px;text-align:right;">
+          ${summaryRowsHtml}
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px;font-size:10px;line-height:1.4;">
+      ${bankHtml}
+      ${termsHtml}
+    </div>
+
+    <div style="display:flex;justify-content:space-between;margin-top:34px;padding:0 10px;">
+      <div style="width:140px;border-top:1px solid #111;text-align:center;padding-top:4px;font-weight:700;font-size:10.5px;">Authorised Signature</div>
+      <div style="width:140px;border-top:1px solid #111;text-align:center;padding-top:4px;font-weight:700;font-size:10.5px;">Customer Signature</div>
+    </div>
+  </div>
+  <script>
+    document.getElementById("btnDownloadPdf").addEventListener("click", function () {
+      var el = document.getElementById("a4Doc");
+      if (typeof html2pdf !== "undefined") {
+        html2pdf().set({
+          margin: 10,
+          filename: "${escHtmlServer((filenamePrefix || docNo).replace(/[^a-zA-Z0-9_-]/g, "_"))}.pdf",
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+        }).from(el).save();
+      } else {
+        window.print();
+      }
+    });
+  </script>
+</body>
+</html>`;
+}
+
+app.get("/doc/:token", ensureDb, async (req, res) => {
+  const token = String(req.params.token || "").trim();
+  if (!/^[a-f0-9]{16,64}$/i.test(token)) {
+    return res.status(404).send("Dokumen tidak ditemui.");
+  }
+  try {
+    const r = await pool.query(
+      `SELECT d.doc_type, d.doc_no, d.customer_name, d.customer_phone, d.items, d.total_amount, d.deposit_amount,
+              d.notes, d.status, to_char(d.doc_date, 'YYYY-MM-DD') AS doc_date,
+              s.name AS shop_name, s.logo_data, s.shop_address, s.shop_phone, s.shop_email, s.jobsheet_terms, s.bank_details
+       FROM documents d
+       JOIN shops s ON s.id = d.shop_id
+       WHERE d.share_token = $1 AND d.deleted_at IS NULL
+       LIMIT 1`,
+      [token]
+    );
+    const d = r.rows[0];
+    if (!d) return res.status(404).send("Dokumen tidak ditemui atau telah dipadam.");
+
+    const typeMap = { quotation: "Quotation", invoice: "Invoice", receipt: "Official Receipt" };
+    const typeLabel = typeMap[d.doc_type] || "Invoice";
+    const termsLabel = d.status === "paid" ? "PAID" : d.status === "partial" ? "PARTIAL PAID" : d.status === "draft" ? "DRAFT" : "C.O.D.";
+    const dObj = d.doc_date ? new Date(d.doc_date) : new Date();
+    const dateFmt = isNaN(dObj.getTime()) ? String(d.doc_date || "") : `${dObj.getDate()}/${dObj.getMonth() + 1}/${dObj.getFullYear()}`;
+    const items = Array.isArray(d.items) ? d.items : [];
+    const rowsHtml = items
+      .map((it, idx) => {
+        const qty = Number(it.qty || 1);
+        const price = Number(it.price || 0);
+        const sub = qty * price;
+        return `
+          <tr>
+            <td style="text-align:center;padding:6px 4px;">${idx + 1}</td>
+            <td style="padding:6px 4px;">${escHtmlServer(it.name || "")}${it.warranty ? `<br/><small style="color:#475569;">Jaminan: ${escHtmlServer(it.warranty)}</small>` : ""}</td>
+            <td style="text-align:right;padding:6px 4px;">${qty.toFixed(2)}</td>
+            <td style="text-align:right;padding:6px 4px;">${price.toFixed(2)}</td>
+            <td style="text-align:right;padding:6px 4px;">${sub.toFixed(2)}</td>
+          </tr>`;
+      })
+      .join("");
+
+    const totalAmt = Number(d.total_amount || 0);
+    const depositAmt = Math.max(0, Math.min(totalAmt, Number(d.deposit_amount || 0)));
+    const balanceAmt = Math.max(0, totalAmt - depositAmt);
+    const summaryRowsHtml = `
+      <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px;">
+        <span>Total Amount Due</span>
+        <span>${totalAmt.toFixed(2)}</span>
+      </div>
+      ${depositAmt > 0 ? `
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <span>Deposit Paid</span>
+        <span>- ${depositAmt.toFixed(2)}</span>
+      </div>` : ""}
+      <div style="border:1.2px solid #111;padding:5px 10px;display:flex;justify-content:space-between;font-weight:800;font-size:12px;">
+        <span>${depositAmt > 0 ? "Balance Due (RM)" : "Total Payable (RM)"}</span>
+        <span>${balanceAmt.toFixed(2)}</span>
+      </div>`;
+
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(renderPublicA4DocumentHtml({
+      shop: d,
+      docNo: d.doc_no,
+      typeLabel,
+      termsLabel,
+      dateFmt,
+      customerName: d.customer_name,
+      customerPhone: d.customer_phone,
+      rowsHtml,
+      words: numberToRinggitWordsServer(balanceAmt),
+      notes: d.notes,
+      summaryRowsHtml,
+      bankDetails: d.bank_details,
+      termsText: d.jobsheet_terms,
+      filenamePrefix: d.doc_no
+    }));
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Ralat pelayan semasa memuatkan dokumen.");
+  }
+});
+
+app.get("/receipt/:token", ensureDb, async (req, res) => {
+  const token = String(req.params.token || "").trim();
+  if (!/^[a-f0-9]{16,64}$/i.test(token)) {
+    return res.status(404).send("Resit tidak ditemui.");
+  }
+  try {
+    const r = await pool.query(
+      `SELECT dp.receipt_no, dp.amount, dp.payment_method, to_char(dp.payment_date, 'YYYY-MM-DD') AS payment_date, dp.notes AS pay_notes,
+              d.doc_no, d.customer_name, d.customer_phone, d.total_amount, d.deposit_amount,
+              s.name AS shop_name, s.logo_data, s.shop_address, s.shop_phone, s.shop_email, s.jobsheet_terms, s.bank_details
+       FROM document_payments dp
+       JOIN documents d ON d.id = dp.document_id
+       JOIN shops s ON s.id = dp.shop_id
+       WHERE dp.share_token = $1 AND dp.deleted_at IS NULL AND d.deleted_at IS NULL
+       LIMIT 1`,
+      [token]
+    );
+    const p = r.rows[0];
+    if (!p) return res.status(404).send("Resit tidak ditemui atau telah dipadam.");
+
+    const pObj = p.payment_date ? new Date(p.payment_date) : new Date();
+    const dateFmt = isNaN(pObj.getTime()) ? String(p.payment_date || "") : `${pObj.getDate()}/${pObj.getMonth() + 1}/${pObj.getFullYear()}`;
+    const payAmt = Number(p.amount || 0);
+    const totalBill = Number(p.total_amount || 0);
+    const totalPaid = Number(p.deposit_amount || 0);
+    const bal = Math.max(0, totalBill - totalPaid);
+
+    const rowsHtml = `
+      <tr>
+        <td style="text-align:center;padding:6px 4px;">1</td>
+        <td style="padding:6px 4px;">Bayaran untuk ${escHtmlServer(p.doc_no)} (Kaedah: ${escHtmlServer(p.payment_method || "Tunai")})</td>
+        <td style="text-align:right;padding:6px 4px;">1.00</td>
+        <td style="text-align:right;padding:6px 4px;">${payAmt.toFixed(2)}</td>
+        <td style="text-align:right;padding:6px 4px;">${payAmt.toFixed(2)}</td>
+      </tr>`;
+
+    const summaryRowsHtml = `
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <span>Jumlah Invois (${escHtmlServer(p.doc_no)})</span>
+        <span>RM ${totalBill.toFixed(2)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <span>Jumlah Telah Dibayar</span>
+        <span>RM ${totalPaid.toFixed(2)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <span>Baki Semasa</span>
+        <span>RM ${bal.toFixed(2)}</span>
+      </div>
+      <div style="border:1.2px solid #111;padding:5px 10px;display:flex;justify-content:space-between;font-weight:800;font-size:12px;">
+        <span>Bayaran Diterima (RM)</span>
+        <span>${payAmt.toFixed(2)}</span>
+      </div>`;
+
+    const noteText = [
+      `Rujukan Invois: ${p.doc_no}`,
+      `Kaedah: ${p.payment_method || "Tunai"}`,
+      p.pay_notes || ""
+    ].filter(Boolean).join(" | ");
+
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(renderPublicA4DocumentHtml({
+      shop: p,
+      docNo: p.receipt_no,
+      typeLabel: "Official Receipt",
+      termsLabel: "PAID",
+      dateFmt,
+      customerName: p.customer_name,
+      customerPhone: p.customer_phone,
+      rowsHtml,
+      words: numberToRinggitWordsServer(payAmt),
+      notes: noteText,
+      summaryRowsHtml,
+      bankDetails: p.bank_details,
+      termsText: p.jobsheet_terms,
+      filenamePrefix: p.receipt_no
+    }));
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Ralat pelayan semasa memuatkan resit.");
   }
 });
 
