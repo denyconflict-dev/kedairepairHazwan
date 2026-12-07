@@ -1851,6 +1851,26 @@ app.delete("/api/plus/jobsheets/:id", ensureDb, requireAuth, requireOwner, requi
 });
 
 // DOCUMENTS (QUOTATION / INVOICE / RECEIPT + PAYMENTS)
+async function nextDocumentNumber(client, shopId, prefix) {
+  if (prefix === "RC") {
+    const r = await client.query(
+      `SELECT GREATEST(
+         COALESCE((SELECT MAX(SUBSTRING(receipt_no FROM '[0-9]+$')::int) FROM document_payments WHERE shop_id = $1 AND receipt_no ~ '^RC-0[0-9]{5}$'), 0),
+         COALESCE((SELECT MAX(SUBSTRING(doc_no FROM '[0-9]+$')::int) FROM documents WHERE shop_id = $1 AND doc_no ~ '^RC-0[0-9]{5}$'), 0)
+       ) + 1 AS next_num`,
+      [shopId]
+    );
+    return `RC-${String(r.rows[0].next_num).padStart(6, "0")}`;
+  }
+  const r = await client.query(
+    `SELECT COALESCE(MAX(SUBSTRING(doc_no FROM '[0-9]+$')::int) FILTER (WHERE doc_no ~ ($2 || '-0[0-9]{5}$')), 0) + 1 AS next_num
+     FROM documents
+     WHERE shop_id = $1`,
+    [shopId, prefix]
+  );
+  return `${prefix}-${String(r.rows[0].next_num).padStart(6, "0")}`;
+}
+
 app.get("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   try {
     const [docRes, payRes] = await Promise.all([
@@ -1908,7 +1928,6 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
   const totalAmount = Math.max(0, cleanItems.reduce((s, it) => s + it.qty * it.price, 0));
   const cleanDeposit = Math.max(0, Math.min(totalAmount, Number(depositAmount || 0)));
   const prefix = validType === "quotation" ? "QT" : validType === "receipt" ? "RC" : "INV";
-  const docNo = `${prefix}-${Date.now().toString().slice(-6)}`;
   let validStatus = ["draft", "sent", "unpaid", "partial", "paid"].includes(status) ? status : null;
   if (!validStatus) {
     if (validType === "receipt" || (validType === "invoice" && totalAmount > 0 && cleanDeposit >= totalAmount)) validStatus = "paid";
@@ -1920,6 +1939,7 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    const docNo = await nextDocumentNumber(client, req.session.shopId, prefix);
     const r = await client.query(
       `INSERT INTO documents (shop_id, user_id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, doc_date)
        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, COALESCE($12::date, CURRENT_DATE))
@@ -1942,7 +1962,7 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
     const doc = r.rows[0];
 
     if (cleanDeposit > 0 && validType === "invoice") {
-      const rcNo = `RC-${Date.now().toString().slice(-6)}`;
+      const rcNo = await nextDocumentNumber(client, req.session.shopId, "RC");
       await client.query(
         `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, amount, payment_method, payment_date, notes)
          VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE), $8)`,
@@ -1988,7 +2008,7 @@ app.post("/api/plus/documents/:id/convert", ensureDb, requireAuth, requireActive
       await client.query("ROLLBACK");
       return res.status(404).json({ error: "Quotation tidak ditemui." });
     }
-    const invNo = `INV-${Date.now().toString().slice(-6)}`;
+    const invNo = await nextDocumentNumber(client, req.session.shopId, "INV");
     const invRes = await client.query(
       `INSERT INTO documents (shop_id, user_id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, doc_date)
        VALUES ($1, $2, 'invoice', $3, $4, $5, $6::jsonb, $7, 0, $8, 'unpaid', CURRENT_DATE)
@@ -2050,7 +2070,7 @@ app.post("/api/plus/documents/:id/payments", ensureDb, requireAuth, requireActiv
       return res.status(404).json({ error: "Dokumen tidak ditemui." });
     }
 
-    const rcNo = `RC-${Date.now().toString().slice(-6)}`;
+    const rcNo = await nextDocumentNumber(client, req.session.shopId, "RC");
     const payRes = await client.query(
       `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, amount, payment_method, payment_date, notes, proof_image)
        VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE), $8, $9)
