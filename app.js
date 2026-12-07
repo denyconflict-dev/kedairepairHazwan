@@ -1428,11 +1428,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     const name = $("editDocNewName").value.trim();
     const qty = Math.max(1, parseInt($("editDocNewQty").value, 10) || 1);
     const price = Math.max(0, parseFloat($("editDocNewPrice").value) || 0);
+    const warranty = $("editDocNewWarranty")?.value || "";
     if (!name) return showToast("Masukkan nama item.");
-    editDocItemsCache.push({ name, qty, price });
+    editDocItemsCache.push({ name, qty, price, warranty });
     $("editDocNewName").value = "";
     $("editDocNewQty").value = "1";
     $("editDocNewPrice").value = "";
+    if ($("editDocNewWarranty")) $("editDocNewWarranty").value = "";
     renderEditDocItems();
   });
 
@@ -2234,11 +2236,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     const name = $("docItemName").value.trim();
     const qty = parseInt($("docItemQty").value, 10) || 1;
     const price = parseFloat($("docItemPrice").value) || 0;
+    const warranty = $("docItemWarranty")?.value || "";
     if (!name) return showToast("Masukkan nama item dokumen.");
-    docDraftItems.push({ name, qty, price });
+    docDraftItems.push({ name, qty, price, warranty });
     $("docItemName").value = "";
     $("docItemQty").value = "1";
     $("docItemPrice").value = "";
+    if ($("docItemWarranty")) $("docItemWarranty").value = "";
     renderDocDraftItems();
   });
 
@@ -2350,14 +2354,28 @@ function updateDocSummaryUI() {
   if ($("docSumBalance")) $("docSumBalance").textContent = formatRM(balance);
 }
 
+function renderWarrantySelectHtml(currentVal, onChangeExpr) {
+  const opts = [
+    ["", "Tiada Jaminan"],
+    ["1 Bulan", "Jaminan 1 Bln"],
+    ["3 Bulan", "Jaminan 3 Bln"],
+    ["6 Bulan", "Jaminan 6 Bln"],
+    ["12 Bulan / 1 Tahun", "Jaminan 1 Thn"]
+  ];
+  return `<select class="select-sm" style="padding:3px 6px;font-size:0.74rem;" onchange="${onChangeExpr}">${opts
+    .map(([v, l]) => `<option value="${v}" ${currentVal === v ? "selected" : ""}>${l}</option>`)
+    .join("")}</select>`;
+}
+
 function renderDocDraftItems() {
   const el = $("docDraftItems");
   if (!el) return;
   el.innerHTML = docDraftItems
     .map(
       (it, idx) => `
-      <div class="tx-item" style="padding:7px 10px;">
-        <span>${escapeHtml(it.name)} (x${it.qty}) — <strong>${formatRM(it.qty * it.price)}</strong></span>
+      <div class="tx-item" style="padding:7px 10px;flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="flex:1;min-width:140px;">${escapeHtml(it.name)} (x${it.qty}) — <strong>${formatRM(it.qty * it.price)}</strong></span>
+        ${renderWarrantySelectHtml(it.warranty || "", `docDraftItems[${idx}].warranty=this.value`)}
         <button type="button" class="link-btn danger" onclick="docDraftItems.splice(${idx},1);renderDocDraftItems();">Buang</button>
       </div>`
     )
@@ -3134,7 +3152,7 @@ function buildPlusDocA4Html(doc) {
       return `
         <tr>
           <td class="c">${idx + 1}</td>
-          <td>${escapeHtml(it.name)}</td>
+          <td>${escapeHtml(it.name)}${it.warranty ? `<br/><small style="color:#444;">Jaminan: ${escapeHtml(it.warranty)}</small>` : ""}</td>
           <td class="r">${qty.toFixed(2)}</td>
           <td class="r">${price.toFixed(2)}</td>
           <td class="r">${sub.toFixed(2)}</td>
@@ -3372,8 +3390,9 @@ function renderEditDocItems() {
   el.innerHTML = editDocItemsCache
     .map(
       (it, idx) => `
-      <div class="tx-item" style="padding:7px 10px;flex-direction:row;align-items:center;">
-        <span style="font-size:0.82rem;">${escapeHtml(it.name)} (x${it.qty}) — <strong>${formatRM(Number(it.qty) * Number(it.price))}</strong></span>
+      <div class="tx-item" style="padding:7px 10px;flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:0.82rem;flex:1;min-width:130px;">${escapeHtml(it.name)} (x${it.qty}) — <strong>${formatRM(Number(it.qty) * Number(it.price))}</strong></span>
+        ${renderWarrantySelectHtml(it.warranty || "", `editDocItemsCache[${idx}].warranty=this.value`)}
         <button type="button" class="link-btn danger" onclick="editDocItemsCache.splice(${idx},1);renderEditDocItems();">Buang</button>
       </div>`
     )
@@ -3395,7 +3414,8 @@ window.openEditPlusDoc = function (id) {
   editDocItemsCache = (d.items || []).map((it) => ({
     name: it.name,
     qty: Number(it.qty || 1),
-    price: Number(it.price || 0)
+    price: Number(it.price || 0),
+    warranty: it.warranty || ""
   }));
   renderEditDocItems();
   $("editDocModal").classList.remove("hidden");
@@ -3434,7 +3454,7 @@ window.sendPlusDocWhatsApp = function (id) {
   const isPaid = d.status === "paid" || bal <= 0;
 
   const itemLines = (d.items || [])
-    .map((it, i) => `${i + 1}. ${it.name} (x${it.qty}) — ${formatRM(Number(it.qty) * Number(it.price))}`)
+    .map((it, i) => `${i + 1}. ${it.name}${it.warranty ? ` [Jaminan: ${it.warranty}]` : ""} (x${it.qty}) — ${formatRM(Number(it.qty) * Number(it.price))}`)
     .join("\n");
 
   const lines = [
@@ -3507,7 +3527,7 @@ function buildDocPaperMarkup(doc) {
       return `
         <tr>
           <td style="text-align:center;padding:6px 4px;">${idx + 1}</td>
-          <td style="padding:6px 4px;">${escapeHtml(it.name)}</td>
+          <td style="padding:6px 4px;">${escapeHtml(it.name)}${it.warranty ? `<br/><small style="color:#475569;">Jaminan: ${escapeHtml(it.warranty)}</small>` : ""}</td>
           <td style="text-align:right;padding:6px 4px;">${qty.toFixed(2)}</td>
           <td style="text-align:right;padding:6px 4px;">${price.toFixed(2)}</td>
           <td style="text-align:right;padding:6px 4px;">${sub.toFixed(2)}</td>

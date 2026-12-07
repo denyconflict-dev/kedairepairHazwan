@@ -1900,7 +1900,8 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
         .map((it) => ({
           name: String(it?.name || "").trim().slice(0, 150),
           qty: Math.max(1, parseInt(it?.qty, 10) || 1),
-          price: Math.max(0, Number(it?.price || 0))
+          price: Math.max(0, Number(it?.price || 0)),
+          warranty: String(it?.warranty || "").trim().slice(0, 40)
         }))
         .filter((it) => it.name)
     : [];
