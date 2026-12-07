@@ -2940,6 +2940,212 @@ window.deletePlusItem = async function (resource, id) {
   }
 };
 
+function numberToRinggitWords(amount) {
+  const ones = ["", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE",
+    "TEN", "ELEVEN", "TWELVE", "THIRTEEN", "FOURTEEN", "FIFTEEN", "SIXTEEN", "SEVENTEEN", "EIGHTEEN", "NINETEEN"];
+  const tens = ["", "", "TWENTY", "THIRTY", "FORTY", "FIFTY", "SIXTY", "SEVENTY", "EIGHTY", "NINETY"];
+
+  function convertChunk(n) {
+    if (n === 0) return "";
+    if (n < 20) return ones[n];
+    if (n < 100) return tens[Math.floor(n / 10)] + (n % 10 ? " " + ones[n % 10] : "");
+    return ones[Math.floor(n / 100)] + " HUNDRED" + (n % 100 ? " " + convertChunk(n % 100) : "");
+  }
+
+  function toWords(num) {
+    if (num === 0) return "ZERO";
+    const scales = ["", "THOUSAND", "MILLION", "BILLION"];
+    let res = "";
+    let i = 0;
+    while (num > 0) {
+      const chunk = num % 1000;
+      if (chunk > 0) {
+        const part = convertChunk(chunk) + (scales[i] ? " " + scales[i] : "");
+        res = res ? part + " " + res : part;
+      }
+      num = Math.floor(num / 1000);
+      i++;
+    }
+    return res.trim();
+  }
+
+  const fixed = Number(amount || 0).toFixed(2);
+  const [wholeStr, centsStr] = fixed.split(".");
+  const whole = parseInt(wholeStr, 10) || 0;
+  const cents = parseInt(centsStr, 10) || 0;
+  let out = `RINGGIT MALAYSIA : ${toWords(whole)}`;
+  if (cents > 0) out += ` AND CENTS ${toWords(cents)}`;
+  return `${out} ONLY`;
+}
+
+function buildPlusDocA4Html(doc) {
+  const shopName = (currentUser?.shopName || "KiraKedai").toUpperCase();
+  const logoHtml = currentUser?.logoData
+    ? `<img src="${currentUser.logoData}" alt="Logo" style="max-width:74px;max-height:74px;object-fit:contain;" />`
+    : `<div style="width:64px;height:64px;border:1.5px solid #111;display:grid;place-items:center;font-weight:800;font-size:20px;">${escapeHtml(shopName.slice(0, 2))}</div>`;
+  const addrHtml = currentUser?.shopAddress ? escapeHtml(currentUser.shopAddress).replace(/\r?\n/g, "<br/>") : "";
+  const contactParts = [];
+  if (currentUser?.shopPhone) contactParts.push(`Phone: ${escapeHtml(currentUser.shopPhone)}`);
+  if (currentUser?.shopEmail) contactParts.push(`email: ${escapeHtml(currentUser.shopEmail)}`);
+
+  const typeMap = { quotation: "Quotation", invoice: "Invoice", receipt: "Official Receipt" };
+  const typeLabel = typeMap[doc.doc_type] || "Invoice";
+  const dObj = doc.doc_date ? new Date(doc.doc_date) : new Date();
+  const dateFmt = isNaN(dObj.getTime())
+    ? escapeHtml(doc.doc_date || "")
+    : `${dObj.getDate()}/${dObj.getMonth() + 1}/${dObj.getFullYear()}`;
+  const termsLabel = doc.status === "paid" ? "PAID" : doc.status === "draft" ? "DRAFT" : "C.O.D.";
+
+  const rowsHtml = (doc.items || [])
+    .map((it, idx) => {
+      const qty = Number(it.qty || 1);
+      const price = Number(it.price || 0);
+      const sub = qty * price;
+      return `
+        <tr>
+          <td class="c">${idx + 1}</td>
+          <td>${escapeHtml(it.name)}</td>
+          <td class="r">${qty.toFixed(2)}</td>
+          <td class="r">${price.toFixed(2)}</td>
+          <td class="r">${sub.toFixed(2)}</td>
+          <td class="r">${sub.toFixed(2)}</td>
+        </tr>`;
+    })
+    .join("");
+
+  const totalAmt = Number(doc.total_amount || 0);
+  const words = numberToRinggitWords(totalAmt);
+  const defaultTerms = "1. Goods sold are neither returnable nor refundable.\n2. Please keep this document for warranty & future reference.";
+  const termsHtml = escapeHtml(currentUser?.jobsheetTerms || defaultTerms).replace(/\r?\n/g, "<br/>");
+
+  return `<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(typeLabel)} ${escapeHtml(doc.doc_no)}</title>
+  <style>
+    @page { size: A4; margin: 14mm 15mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 11.5px; line-height: 1.45; background: #fff; }
+    .hdr { display: flex; gap: 14px; align-items: flex-start; padding-bottom: 10px; border-bottom: 1.5px solid #111; }
+    .shop-name { font-size: 17px; font-weight: 800; letter-spacing: 0.2px; }
+    .shop-meta { font-size: 11px; margin-top: 2px; }
+    .meta-row { display: flex; justify-content: space-between; gap: 16px; margin: 14px 0 12px; }
+    .cust-box { flex: 1.25; border: 1px solid #222; border-top: none; border-bottom: none; padding: 6px 12px; position: relative; min-height: 82px; }
+    .cust-box::before, .cust-box::after { content: ""; position: absolute; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, #222 0 18px, transparent 18px calc(100% - 18px), #222 calc(100% - 18px)); }
+    .cust-box::before { top: 0; }
+    .cust-box::after { bottom: 0; }
+    .doc-meta { flex: 1; }
+    .doc-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+    .kv { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .kv td { padding: 1.5px 0; }
+    .kv .lbl { width: 88px; }
+    .kv .sep { width: 12px; text-align: center; }
+    table.items { width: 100%; border-collapse: collapse; margin-top: 8px; min-height: 180px; }
+    table.items thead th { border-top: 1.5px solid #111; border-bottom: 1.5px solid #111; padding: 6px 5px; font-size: 10.5px; text-align: left; }
+    table.items thead th.r, table.items td.r { text-align: right; }
+    table.items thead th.c, table.items td.c { text-align: center; width: 32px; }
+    table.items tbody td { padding: 6px 5px; vertical-align: top; font-size: 11px; }
+    .spacer-row td { height: 160px; }
+    .summary-top { border-top: 1.5px solid #111; padding-top: 6px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-top: 6px; }
+    .words { font-size: 10.5px; font-weight: 600; margin-bottom: 8px; }
+    .total-due-row { display: flex; justify-content: flex-end; gap: 22px; font-weight: 700; font-size: 11.5px; margin-bottom: 6px; }
+    .payable-box { border: 1.2px solid #111; padding: 6px 12px; display: inline-flex; gap: 24px; align-items: center; float: right; font-size: 12px; }
+    .terms-block { margin-top: 14px; font-size: 10px; line-height: 1.4; clear: both; }
+    .signs { display: flex; justify-content: space-between; margin-top: 52px; padding: 0 18px; }
+    .sign-line { width: 190px; border-top: 1px solid #111; text-align: center; padding-top: 4px; font-weight: 700; font-size: 11px; }
+    @media print { .no-print { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div>${logoHtml}</div>
+    <div>
+      <div class="shop-name">${escapeHtml(shopName)}</div>
+      <div class="shop-meta">
+        ${addrHtml ? `${addrHtml}<br/>` : ""}
+        ${contactParts.join(" &nbsp; ")}
+      </div>
+    </div>
+  </div>
+
+  <div class="meta-row">
+    <div class="cust-box">
+      <strong>${escapeHtml(doc.customer_name)}</strong><br/>
+      ${doc.customer_phone ? `TEL : ${escapeHtml(doc.customer_phone)}<br/>` : ""}
+    </div>
+    <div class="doc-meta">
+      <div class="doc-title">${escapeHtml(typeLabel)} : ${escapeHtml(doc.doc_no)}</div>
+      <table class="kv">
+        <tr><td class="lbl">Terms</td><td class="sep">:</td><td>${termsLabel}</td></tr>
+        <tr><td class="lbl">Date</td><td class="sep">:</td><td>${dateFmt}</td></tr>
+        <tr><td class="lbl">Page</td><td class="sep">:</td><td>1 of 1</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <table class="items">
+    <thead>
+      <tr>
+        <th class="c">No</th>
+        <th>Description</th>
+        <th class="r">Qty</th>
+        <th class="r">Price/Unit</th>
+        <th class="r">Sub Total</th>
+        <th class="r">Total (RM)</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml}
+      <tr class="spacer-row"><td colspan="6"></td></tr>
+    </tbody>
+  </table>
+
+  <div class="words">${escapeHtml(words)}</div>
+
+  <div class="summary-top">
+    <div style="flex:1;font-size:10.5px;">
+      ${doc.notes ? `<strong>Nota:</strong> ${escapeHtml(doc.notes)}` : ""}
+    </div>
+    <div style="min-width:240px;">
+      <div class="total-due-row">
+        <span>Total Amount Due</span>
+        <span>${totalAmt.toFixed(2)}</span>
+      </div>
+      <div class="payable-box">
+        <span>Total Payable (RM)</span>
+        <strong>${totalAmt.toFixed(2)}</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="terms-block">
+    ${termsHtml}
+  </div>
+
+  <div class="signs">
+    <div class="sign-line">Authorised Signature</div>
+    <div class="sign-line">Customer Signature</div>
+  </div>
+
+  <script>window.onload = function () { setTimeout(function () { window.print(); }, 250); };</script>
+</body>
+</html>`;
+}
+
+window.printPlusDoc = function (id) {
+  const doc = plusDocsCache.find((d) => d.id === id);
+  if (!doc) return;
+  const win = window.open("", "_blank");
+  if (!win) {
+    showToast("Sila benarkan pop-up pelayar untuk mencetak PDF.");
+    return;
+  }
+  win.document.open();
+  win.document.write(buildPlusDocA4Html(doc));
+  win.document.close();
+};
+
 window.previewPlusDoc = function (id) {
   const doc = plusDocsCache.find((d) => d.id === id);
   if (!doc) return;
@@ -2961,7 +3167,7 @@ window.previewPlusDoc = function (id) {
         <strong>${formatRM(doc.total_amount)}</strong>
       </div>
       ${doc.notes ? `<p class="hint" style="margin-top:8px;">Nota: ${escapeHtml(doc.notes)}</p>` : ""}
-      <button type="button" class="btn btn-primary full-width" style="margin-top:12px;" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+      <button type="button" class="btn btn-primary full-width" style="margin-top:12px;" onclick="printPlusDoc(${doc.id})">Cetak / Simpan PDF (A4)</button>
     </div>
   `;
   $("docPreviewModal").classList.remove("hidden");
