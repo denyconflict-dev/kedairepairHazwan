@@ -2677,6 +2677,8 @@ window.sendJobsheetWhatsApp = function (id) {
     j.diagnosis ? `• *Laporan Baiki:* ${j.diagnosis}` : null,
     pdfLink ? `-------------------------\n*Semak Status Online (Live) & Muat Turun PDF Rasmi:*\n${pdfLink}` : null,
     `-------------------------`,
+    `*PENTING — SILA BACA TERMA & SYARAT:*\nMohon kerjasama tuan/puan untuk *membaca dengan teliti Terma & Syarat servis kami* di dalam pautan Jobsheet di atas bagi mengelakkan sebarang salah faham atau masalah pada masa akan datang.`,
+    `-------------------------`,
     `Terima kasih kerana memilih *${shopName}*. Sila simpan salinan Jobsheet ini untuk rujukan semasa pengambilan peranti.`
   ].filter(Boolean);
 
