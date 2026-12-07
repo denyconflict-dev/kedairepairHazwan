@@ -641,7 +641,7 @@
                 <div class="form-row" style="margin-bottom:8px;flex-wrap:wrap;">
                   <input type="text" id="docItemName" placeholder="Nama servis / barang" style="flex:2;min-width:150px;" />
                   <input type="number" id="docItemQty" value="1" min="1" style="max-width:60px;" />
-                  <input type="number" id="docItemPrice" step="0.01" min="0" placeholder="RM" class="input-price" />
+                  <input type="number" id="docItemPrice" step="0.01" placeholder="RM (- jika tolak)" class="input-price" />
                   <select id="docItemWarranty" style="max-width:125px;">
                     <option value="">Tiada Jaminan</option>
                     <option value="1 Bulan">Jaminan 1 Bln</option>
@@ -1142,7 +1142,7 @@
           <div class="form-row" style="margin-bottom:8px;flex-wrap:wrap;">
             <input type="text" id="editDocNewName" placeholder="Tambah item baru" style="flex:2;min-width:140px;" />
             <input type="number" id="editDocNewQty" value="1" min="1" style="max-width:56px;" />
-            <input type="number" id="editDocNewPrice" step="0.01" min="0" placeholder="RM" class="input-price" />
+            <input type="number" id="editDocNewPrice" step="0.01" placeholder="RM (- jika tolak)" class="input-price" />
             <select id="editDocNewWarranty" style="max-width:120px;">
               <option value="">Tiada Jaminan</option>
               <option value="1 Bulan">Jaminan 1 Bln</option>
@@ -1358,7 +1358,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261207n"></script>
+  <script src="app.js?v=20261207o"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

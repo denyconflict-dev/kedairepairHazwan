@@ -1900,12 +1900,12 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
         .map((it) => ({
           name: String(it?.name || "").trim().slice(0, 150),
           qty: Math.max(1, parseInt(it?.qty, 10) || 1),
-          price: Math.max(0, Number(it?.price || 0)),
+          price: Number(it?.price || 0),
           warranty: String(it?.warranty || "").trim().slice(0, 40)
         }))
         .filter((it) => it.name)
     : [];
-  const totalAmount = cleanItems.reduce((s, it) => s + it.qty * it.price, 0);
+  const totalAmount = Math.max(0, cleanItems.reduce((s, it) => s + it.qty * it.price, 0));
   const cleanDeposit = Math.max(0, Math.min(totalAmount, Number(depositAmount || 0)));
   const prefix = validType === "quotation" ? "QT" : validType === "receipt" ? "RC" : "INV";
   const docNo = `${prefix}-${Date.now().toString().slice(-6)}`;
@@ -2210,11 +2210,12 @@ app.put("/api/plus/documents/:id", ensureDb, requireAuth, requireActiveSubscript
       .map((it) => ({
         name: String(it?.name || "").trim().slice(0, 150),
         qty: Math.max(1, parseInt(it?.qty, 10) || 1),
-        price: Math.max(0, Number(it?.price || 0))
+        price: Number(it?.price || 0),
+        warranty: String(it?.warranty || "").trim().slice(0, 40)
       }))
       .filter((it) => it.name);
     cleanItemsJson = JSON.stringify(cleanItems);
-    totalAmount = cleanItems.reduce((s, it) => s + it.qty * it.price, 0).toFixed(2);
+    totalAmount = Math.max(0, cleanItems.reduce((s, it) => s + it.qty * it.price, 0)).toFixed(2);
   }
   const cleanDeposit = depositAmount !== undefined ? Math.max(0, Number(depositAmount || 0)).toFixed(2) : null;
   try {

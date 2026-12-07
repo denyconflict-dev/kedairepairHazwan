@@ -1427,7 +1427,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnAddEditDocItem")?.addEventListener("click", () => {
     const name = $("editDocNewName").value.trim();
     const qty = Math.max(1, parseInt($("editDocNewQty").value, 10) || 1);
-    const price = Math.max(0, parseFloat($("editDocNewPrice").value) || 0);
+    const price = parseFloat($("editDocNewPrice").value) || 0;
     const warranty = $("editDocNewWarranty")?.value || "";
     if (!name) return showToast("Masukkan nama item.");
     editDocItemsCache.push({ name, qty, price, warranty });
