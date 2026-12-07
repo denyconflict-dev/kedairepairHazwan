@@ -1378,6 +1378,34 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnCloseEditExpense").addEventListener("click", () => $("editExpenseModal").classList.add("hidden"));
   $("btnCloseEditJobsheet")?.addEventListener("click", () => $("editJobsheetModal").classList.add("hidden"));
   $("btnCloseEditInventory")?.addEventListener("click", () => $("editInventoryModal").classList.add("hidden"));
+  $("btnCloseRecordPay")?.addEventListener("click", () => $("recordPaymentModal").classList.add("hidden"));
+  $("filterDocsType")?.addEventListener("change", renderDocumentsList);
+
+  $("recordPaymentForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const docId = Number($("payDocId").value);
+    const amount = parseFloat($("payAmount").value);
+    if (!docId || isNaN(amount) || amount <= 0) return showToast("Masukkan jumlah bayaran yang sah.");
+    try {
+      const res = await apiFetch(`/api/plus/documents/${docId}/payments`, {
+        method: "POST",
+        body: JSON.stringify({
+          amount,
+          paymentMethod: $("payMethod").value,
+          paymentDate: $("payDate").value || todayStr(),
+          notes: $("payNotes").value.trim(),
+          recordToSales: Boolean($("payRecordToSales")?.checked)
+        })
+      });
+      $("recordPaymentModal").classList.add("hidden");
+      await loadPlusData();
+      if ($("payRecordToSales")?.checked) await refreshTransactions();
+      showToast(`Bayaran ${formatRM(amount)} direkod! Resit ${res.payment.receipt_no} dijana.`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
   $("btnCloseEditDoc")?.addEventListener("click", () => $("editDocModal").classList.add("hidden"));
 
   $("btnAddEditDocItem")?.addEventListener("click", () => {
@@ -2050,7 +2078,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         shopAddress: $("jsProfileAddress").value.trim(),
         shopPhone: $("jsProfilePhone").value.trim(),
         shopEmail: $("jsProfileEmail").value.trim(),
-        jobsheetTerms: $("jsProfileTerms").value.trim()
+        jobsheetTerms: $("jsProfileTerms").value.trim(),
+        bankDetails: $("jsProfileBank")?.value.trim() || ""
       };
       if (draftShopLogoData !== null) {
         payload.logoData = draftShopLogoData;
@@ -2065,6 +2094,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         currentUser.shopPhone = shop.shopPhone || "";
         currentUser.shopEmail = shop.shopEmail || "";
         currentUser.jobsheetTerms = shop.jobsheetTerms || "";
+        currentUser.bankDetails = shop.bankDetails || "";
       }
       draftShopLogoData = null;
       populateShopBrandingForm();
@@ -2339,6 +2369,7 @@ function populateShopBrandingForm() {
   if ($("jsProfilePhone")) $("jsProfilePhone").value = currentUser.shopPhone || "";
   if ($("jsProfileEmail")) $("jsProfileEmail").value = currentUser.shopEmail || "";
   if ($("jsProfileTerms")) $("jsProfileTerms").value = currentUser.jobsheetTerms || "";
+  if ($("jsProfileBank")) $("jsProfileBank").value = currentUser.bankDetails || "";
 
   const preview = $("jsProfileLogoPreview");
   const removeBtn = $("btnRemoveShopLogo");
@@ -2462,38 +2493,7 @@ async function loadPlusData() {
     plusDocsCache = documents;
 
     renderJobsheetsList();
-
-    const docTypeLabels = { quotation: "QUOTATION", invoice: "INVOIS", receipt: "RESIT RASMI" };
-    $("documentsList").innerHTML = documents.length
-      ? documents
-          .map((d) => {
-            const tot = Number(d.total_amount || 0);
-            const dep = Number(d.deposit_amount || 0);
-            const bal = Math.max(0, tot - dep);
-            return `
-            <div class="tx-item">
-              <div class="tx-left">
-                <div class="tx-title">${escapeHtml(d.doc_no)} • ${escapeHtml(d.customer_name)}</div>
-                <div class="tx-meta">${d.doc_date} • ${docTypeLabels[d.doc_type] || d.doc_type} (${d.status.toUpperCase()})${dep > 0 ? ` • Deposit: ${formatRM(dep)}` : ""}</div>
-              </div>
-              <div class="tx-right">
-                <div style="text-align:right;">
-                  <span class="tx-amount amt-jualan">${formatRM(tot)}</span>
-                  ${dep > 0 ? `<div class="tx-meta">Baki: <strong>${formatRM(bal)}</strong></div>` : ""}
-                </div>
-                <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-                  <button class="btn btn-secondary btn-sm" onclick="sendPlusDocWhatsApp(${d.id})">WhatsApp</button>
-                  <button class="btn btn-secondary btn-sm" onclick="previewPlusDoc(${d.id})">Lihat</button>
-                  <button class="btn btn-secondary btn-sm" onclick="openEditPlusDoc(${d.id})">Edit</button>
-                  ${d.status !== "paid" ? `<button class="btn btn-accent btn-sm" onclick="markPlusDocPaid(${d.id})" title="Tanda Lunas / Bayar Penuh">Lunas</button>` : ""}
-                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('documents', ${d.id})">Padam</button>` : ""}
-                </div>
-              </div>
-            </div>`;
-          })
-          .join("")
-      : '<p class="empty-msg">Belum ada dokumen.</p>';
-
+    renderDocumentsList();
     plusInventoryCache = items;
     renderInventoryList();
   } catch (err) {
@@ -3115,6 +3115,10 @@ function buildPlusDocA4Html(doc) {
   const defaultTerms = "1. Goods sold are neither returnable nor refundable.\n2. Please keep this document for warranty & future reference.";
   const termsHtml = escapeHtml(currentUser?.jobsheetTerms || defaultTerms).replace(/\r?\n/g, "<br/>");
 
+  const bankHtml = currentUser?.bankDetails
+    ? `<div style="margin-bottom:8px;font-size:10.5px;">${escapeHtml(currentUser.bankDetails).replace(/\r?\n/g, "<br/>")}</div>`
+    : "";
+
   return `<!DOCTYPE html>
 <html lang="ms">
 <head>
@@ -3222,6 +3226,7 @@ function buildPlusDocA4Html(doc) {
   </div>
 
   <div class="terms-block">
+    ${bankHtml}
     ${termsHtml}
   </div>
 
@@ -3234,6 +3239,90 @@ function buildPlusDocA4Html(doc) {
 </body>
 </html>`;
 }
+
+function renderDocumentsList() {
+  const el = $("documentsList");
+  if (!el) return;
+  const filter = $("filterDocsType")?.value || "all";
+  const docTypeLabels = { quotation: "QUOTATION", invoice: "INVOIS", receipt: "RESIT RASMI" };
+  const statusMap = {
+    draft: { label: "DRAFT", cls: "tag-kedai" },
+    sent: { label: "DIHANTAR", cls: "tag-kedai" },
+    unpaid: { label: "BELUM BAYAR", cls: "tag-ambilan_peribadi" },
+    partial: { label: "BAYAR SEPARA", cls: "tag-belian_kedai" },
+    paid: { label: "LUNAS", cls: "tag-jualan" }
+  };
+
+  const filtered = plusDocsCache.filter((d) => {
+    if (filter === "quotation") return d.doc_type === "quotation";
+    if (filter === "unpaid_partial") return d.doc_type === "invoice" && d.status !== "paid";
+    if (filter === "paid") return d.doc_type === "invoice" && d.status === "paid";
+    if (filter === "receipt") return d.doc_type === "receipt";
+    return true;
+  });
+
+  el.innerHTML = filtered.length
+    ? filtered
+        .map((d) => {
+          const tot = Number(d.total_amount || 0);
+          const dep = Number(d.deposit_amount || 0);
+          const bal = Math.max(0, tot - dep);
+          const st = statusMap[d.status] || { label: (d.status || "").toUpperCase(), cls: "tag-kedai" };
+          const payCount = Array.isArray(d.payments) ? d.payments.length : 0;
+          return `
+            <div class="tx-item">
+              <div class="tx-left">
+                <div class="tx-title">${escapeHtml(d.doc_no)} • ${escapeHtml(d.customer_name)}</div>
+                <div class="tx-meta">${d.doc_date} • ${docTypeLabels[d.doc_type] || d.doc_type}${dep > 0 ? ` • Dibayar: ${formatRM(dep)}` : ""}${payCount > 0 ? ` (${payCount} resit)` : ""}</div>
+                <div><span class="tag ${st.cls}">${st.label}</span></div>
+              </div>
+              <div class="tx-right">
+                <div style="text-align:right;">
+                  <span class="tx-amount amt-jualan">${formatRM(tot)}</span>
+                  ${d.doc_type === "invoice" && bal > 0 ? `<div class="tx-meta">Baki: <strong>${formatRM(bal)}</strong></div>` : ""}
+                </div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+                  ${d.doc_type === "quotation" && d.status !== "paid" ? `<button class="btn btn-primary btn-sm" onclick="convertQuotationToInvoice(${d.id})">Tukar ke Invois</button>` : ""}
+                  ${d.doc_type === "invoice" && bal > 0 ? `<button class="btn btn-accent btn-sm" onclick="openRecordPaymentModal(${d.id})">Rekod Bayaran</button>` : ""}
+                  <button class="btn btn-secondary btn-sm" onclick="sendPlusDocWhatsApp(${d.id})">WhatsApp</button>
+                  <button class="btn btn-secondary btn-sm" onclick="previewPlusDoc(${d.id})">Lihat</button>
+                  <button class="btn btn-secondary btn-sm" onclick="openEditPlusDoc(${d.id})">Edit</button>
+                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('documents', ${d.id})">Padam</button>` : ""}
+                </div>
+              </div>
+            </div>`;
+        })
+        .join("")
+    : '<p class="empty-msg">Tiada dokumen ditemui.</p>';
+}
+
+window.convertQuotationToInvoice = async function (id) {
+  const d = plusDocsCache.find((x) => x.id === id);
+  if (!d) return;
+  if (!confirm(`Tukar Quotation ${d.doc_no} kepada Invois rasmi?`)) return;
+  try {
+    const { invoice } = await apiFetch(`/api/plus/documents/${id}/convert`, { method: "POST" });
+    await loadPlusData();
+    showToast(`Berjaya! ${d.doc_no} ditukar ke Invois ${invoice.doc_no}.`);
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
+window.openRecordPaymentModal = function (id) {
+  const d = plusDocsCache.find((x) => x.id === id);
+  if (!d) return;
+  const tot = Number(d.total_amount || 0);
+  const dep = Number(d.deposit_amount || 0);
+  const bal = Math.max(0, tot - dep);
+  $("payDocId").value = d.id;
+  $("payDocTitle").textContent = `Rekod Bayaran — ${d.doc_no}`;
+  $("payDocSummary").innerHTML = `Pelanggan: <strong>${escapeHtml(d.customer_name)}</strong> • Jumlah Bil: <strong>${formatRM(tot)}</strong> • Baki Tertunggak: <strong style="color:var(--accent);">${formatRM(bal)}</strong>`;
+  $("payAmount").value = bal > 0 ? bal.toFixed(2) : "";
+  $("payDate").value = todayStr();
+  $("payNotes").value = dep === 0 ? "Deposit awal" : "Bayaran baki";
+  $("recordPaymentModal").classList.remove("hidden");
+};
 
 let editDocItemsCache = [];
 
@@ -3362,6 +3451,30 @@ window.previewPlusDoc = function (id) {
   const totalAmt = Number(doc.total_amount || 0);
   const depositAmt = Math.max(0, Math.min(totalAmt, Number(doc.deposit_amount || 0)));
   const balanceAmt = Math.max(0, totalAmt - depositAmt);
+  const paymentsHtml = Array.isArray(doc.payments) && doc.payments.length
+    ? `<div style="margin-top:12px;border-top:1px solid var(--border);padding-top:8px;">
+         <strong style="font-size:0.82rem;">Sejarah Bayaran &amp; Resit:</strong>
+         <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+           ${doc.payments
+             .map(
+               (p) => `
+               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--glass-subtle);padding:6px 9px;border-radius:8px;font-size:0.78rem;">
+                 <div>
+                   <strong>${escapeHtml(p.receipt_no)}</strong> • ${p.payment_date} (${escapeHtml(p.payment_method)})<br/>
+                   <span style="color:var(--muted);">${escapeHtml(p.notes || "Bayaran diterima")}</span>
+                 </div>
+                 <div style="display:flex;align-items:center;gap:5px;">
+                   <strong>${formatRM(p.amount)}</strong>
+                   <button type="button" class="btn btn-secondary btn-sm" onclick="printPaymentReceipt(${doc.id}, ${p.id})">Cetak Resit</button>
+                   <button type="button" class="btn btn-secondary btn-sm" onclick="sendPaymentReceiptWhatsApp(${doc.id}, ${p.id})">WA</button>
+                 </div>
+               </div>`
+             )
+             .join("")}
+         </div>
+       </div>`
+    : "";
+
   $("docPreviewTitle").textContent = `${typeTitle} #${doc.doc_no}`;
   $("docPreviewBody").innerHTML = `
     <div style="font-size:0.86rem;line-height:1.5;">
@@ -3377,7 +3490,7 @@ window.previewPlusDoc = function (id) {
       </div>
       ${depositAmt > 0 ? `
       <div style="display:flex;justify-content:space-between;font-size:0.9rem;color:var(--shop);">
-        <span>Deposit Dibayar</span>
+        <span>Telah Dibayar</span>
         <strong>- ${formatRM(depositAmt)}</strong>
       </div>` : ""}
       <div style="display:flex;justify-content:space-between;font-size:1.05rem;margin-top:4px;padding-top:4px;border-top:1px solid var(--border);">
@@ -3385,8 +3498,74 @@ window.previewPlusDoc = function (id) {
         <strong style="color:var(--accent);">${formatRM(balanceAmt)}</strong>
       </div>
       ${doc.notes ? `<p class="hint" style="margin-top:8px;">Nota: ${escapeHtml(doc.notes)}</p>` : ""}
-      <button type="button" class="btn btn-primary full-width" style="margin-top:12px;" onclick="printPlusDoc(${doc.id})">Cetak / Simpan PDF (A4)</button>
+      ${paymentsHtml}
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        ${doc.doc_type === "invoice" && balanceAmt > 0 ? `<button type="button" class="btn btn-accent" style="flex:1;" onclick="$('docPreviewModal').classList.add('hidden');openRecordPaymentModal(${doc.id});">Rekod Bayaran</button>` : ""}
+        <button type="button" class="btn btn-primary" style="flex:1;" onclick="printPlusDoc(${doc.id})">Cetak PDF (A4)</button>
+      </div>
     </div>
   `;
   $("docPreviewModal").classList.remove("hidden");
+};
+
+window.printPaymentReceipt = function (docId, paymentId) {
+  const doc = plusDocsCache.find((d) => d.id === docId);
+  const p = doc?.payments?.find((x) => x.id === paymentId);
+  if (!doc || !p) return;
+  const tot = Number(doc.total_amount || 0);
+  const paid = Number(doc.deposit_amount || 0);
+  const bal = Math.max(0, tot - paid);
+  const receiptDoc = {
+    ...doc,
+    doc_type: "receipt",
+    doc_no: p.receipt_no,
+    doc_date: p.payment_date,
+    status: "paid",
+    items: [
+      {
+        name: `Bayaran untuk ${doc.doc_no} (${p.payment_method})${p.notes ? ` — ${p.notes}` : ""}`,
+        qty: 1,
+        price: Number(p.amount)
+      }
+    ],
+    total_amount: Number(p.amount),
+    deposit_amount: 0,
+    notes: `Jumlah Invois: ${formatRM(tot)} | Jumlah Telah Dibayar: ${formatRM(paid)} | Baki Semasa: ${formatRM(bal)}`
+  };
+  const win = window.open("", "_blank");
+  if (!win) return showToast("Sila benarkan pop-up pelayar untuk mencetak resit.");
+  win.document.open();
+  win.document.write(buildPlusDocA4Html(receiptDoc));
+  win.document.close();
+};
+
+window.sendPaymentReceiptWhatsApp = function (docId, paymentId) {
+  const doc = plusDocsCache.find((d) => d.id === docId);
+  const p = doc?.payments?.find((x) => x.id === paymentId);
+  if (!doc || !p) return;
+  const shopName = (currentUser?.shopName || "KiraKedai").toUpperCase();
+  const tot = Number(doc.total_amount || 0);
+  const paid = Number(doc.deposit_amount || 0);
+  const bal = Math.max(0, tot - paid);
+  const lines = [
+    `*RESIT BAYARAN — ${shopName}*`,
+    `-------------------------`,
+    `*No. Resit:* ${p.receipt_no}`,
+    `*Rujukan Invois:* ${doc.doc_no}`,
+    `*Pelanggan:* ${doc.customer_name}`,
+    `*Tarikh Bayar:* ${p.payment_date}`,
+    `*Kaedah:* ${p.payment_method}`,
+    `*Jumlah Diterima:* ${formatRM(p.amount)}`,
+    p.notes ? `*Nota:* ${p.notes}` : null,
+    `-------------------------`,
+    `• *Jumlah Invois:* ${formatRM(tot)}`,
+    `• *Jumlah Telah Dibayar:* ${formatRM(paid)}`,
+    `• *Baki Semasa:* ${formatRM(bal)}`,
+    `-------------------------`,
+    `Terima kasih kerana berurusan dengan *${shopName}*.`
+  ].filter(Boolean);
+  let waPhone = String(doc.customer_phone || "").trim();
+  waPhone = waPhone.startsWith("+") ? waPhone.replace(/\D/g, "") : waPhone.replace(/\D/g, "").replace(/^0/, "60");
+  const encoded = encodeURIComponent(lines.join("\n"));
+  window.open(waPhone ? `https://wa.me/${waPhone}?text=${encoded}` : `https://wa.me/?text=${encoded}`, "_blank");
 };

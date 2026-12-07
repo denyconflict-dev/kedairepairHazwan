@@ -262,7 +262,7 @@ app.post("/api/auth/login", ensureDb, async (req, res) => {
     const result = await pool.query(
       `SELECT u.id, u.shop_id, u.name, u.email, u.password_hash, u.role, u.is_super_admin,
               s.name AS shop_name, s.business_type, s.menu_items,
-              s.logo_data, s.shop_address, s.shop_phone, s.shop_email, s.jobsheet_terms,
+              s.logo_data, s.shop_address, s.shop_phone, s.shop_email, s.jobsheet_terms, s.bank_details, s.bank_details,
               s.plan, s.trial_ends_at, s.ai_scan_count, s.ai_scan_limit, s.ai_scan_month
        FROM users u
        JOIN shops s ON s.id = u.shop_id
@@ -306,6 +306,8 @@ app.post("/api/auth/login", ensureDb, async (req, res) => {
         shopPhone: user.shop_phone || "",
         shopEmail: user.shop_email || "",
         jobsheetTerms: user.jobsheet_terms || "",
+      bankDetails: user.bank_details || "",
+        bankDetails: user.bank_details || "",
         name: user.name,
         email: user.email,
         role: user.role,
@@ -328,7 +330,7 @@ app.get("/api/auth/me", ensureDb, requireAuth, async (req, res) => {
   const result = await pool.query(
     `SELECT u.id, u.shop_id, u.name, u.email, u.role, u.is_super_admin,
             s.name AS shop_name, s.business_type, s.menu_items,
-            s.logo_data, s.shop_address, s.shop_phone, s.shop_email, s.jobsheet_terms,
+            s.logo_data, s.shop_address, s.shop_phone, s.shop_email, s.jobsheet_terms, s.bank_details,
             s.plan, s.trial_ends_at, s.ai_scan_count, s.ai_scan_limit, s.ai_scan_month
      FROM users u
      JOIN shops s ON s.id = u.shop_id
@@ -360,6 +362,7 @@ app.get("/api/auth/me", ensureDb, requireAuth, async (req, res) => {
       shopPhone: user.shop_phone || "",
       shopEmail: user.shop_email || "",
       jobsheetTerms: user.jobsheet_terms || "",
+      bankDetails: user.bank_details || "",
       name: user.name,
       email: user.email,
       role: user.role,
@@ -373,7 +376,7 @@ app.get("/api/auth/me", ensureDb, requireAuth, async (req, res) => {
 app.get("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, name, business_type, menu_items, logo_data, shop_address, shop_phone, shop_email, jobsheet_terms
+      `SELECT id, name, business_type, menu_items, logo_data, shop_address, shop_phone, shop_email, jobsheet_terms, bank_details
        FROM shops WHERE id = $1`,
       [req.session.shopId]
     );
@@ -389,7 +392,9 @@ app.get("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
         shopAddress: shop.shop_address || "",
         shopPhone: shop.shop_phone || "",
         shopEmail: shop.shop_email || "",
-        jobsheetTerms: shop.jobsheet_terms || ""
+        jobsheetTerms: shop.jobsheet_terms || "",
+        bankDetails: shop.bank_details || "",
+        bankDetails: shop.bank_details || ""
       }
     });
   } catch (err) {
@@ -399,7 +404,7 @@ app.get("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
 });
 
 app.put("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
-  const { shopName, businessType, menuItems, logoData, shopAddress, shopPhone, shopEmail, jobsheetTerms } = req.body || {};
+  const { shopName, businessType, menuItems, logoData, shopAddress, shopPhone, shopEmail, jobsheetTerms, bankDetails } = req.body || {};
   const cleanBizType = ["computer", "takoyaki", "custom"].includes(businessType) ? businessType : null;
   const cleanName = typeof shopName === "string" && shopName.trim() ? shopName.trim().slice(0, 120) : null;
   const cleanLogo =
@@ -412,6 +417,7 @@ app.put("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
   const cleanPhone = typeof shopPhone === "string" ? shopPhone.trim().slice(0, 80) : null;
   const cleanEmail = typeof shopEmail === "string" ? shopEmail.trim().slice(0, 190) : null;
   const cleanTerms = typeof jobsheetTerms === "string" ? jobsheetTerms.trim().slice(0, 6000) : null;
+  const cleanBank = typeof bankDetails === "string" ? bankDetails.trim().slice(0, 500) : null;
 
   let cleanMenu = null;
   if (Array.isArray(menuItems)) {
@@ -435,9 +441,10 @@ app.put("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
            shop_address = COALESCE($5, shop_address),
            shop_phone = COALESCE($6, shop_phone),
            shop_email = COALESCE($7, shop_email),
-           jobsheet_terms = COALESCE($8, jobsheet_terms)
-       WHERE id = $9
-       RETURNING id, name, business_type, menu_items, logo_data, shop_address, shop_phone, shop_email, jobsheet_terms`,
+           jobsheet_terms = COALESCE($8, jobsheet_terms),
+           bank_details = COALESCE($9, bank_details)
+       WHERE id = $10
+       RETURNING id, name, business_type, menu_items, logo_data, shop_address, shop_phone, shop_email, jobsheet_terms, bank_details`,
       [
         cleanName,
         cleanBizType,
@@ -447,6 +454,7 @@ app.put("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
         cleanPhone,
         cleanEmail,
         cleanTerms,
+        cleanBank,
         req.session.shopId
       ]
     );
@@ -483,7 +491,9 @@ app.put("/api/shop/settings", ensureDb, requireAuth, async (req, res) => {
         shopAddress: shop.shop_address || "",
         shopPhone: shop.shop_phone || "",
         shopEmail: shop.shop_email || "",
-        jobsheetTerms: shop.jobsheet_terms || ""
+        jobsheetTerms: shop.jobsheet_terms || "",
+        bankDetails: shop.bank_details || "",
+        bankDetails: shop.bank_details || ""
       }
     });
   } catch (err) {
@@ -1840,18 +1850,37 @@ app.delete("/api/plus/jobsheets/:id", ensureDb, requireAuth, requireOwner, requi
   }
 });
 
-// DOCUMENTS (QUOTATION / INVOICE / RECEIPT)
+// DOCUMENTS (QUOTATION / INVOICE / RECEIPT + PAYMENTS)
 app.get("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   try {
-    const r = await pool.query(
-      `SELECT id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount,
-              notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at, updated_at
-       FROM documents
-       WHERE shop_id = $1 AND deleted_at IS NULL
-       ORDER BY created_at DESC`,
-      [req.session.shopId]
-    );
-    res.json({ documents: r.rows });
+    const [docRes, payRes] = await Promise.all([
+      pool.query(
+        `SELECT id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount,
+                notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at, updated_at
+         FROM documents
+         WHERE shop_id = $1 AND deleted_at IS NULL
+         ORDER BY created_at DESC`,
+        [req.session.shopId]
+      ),
+      pool.query(
+        `SELECT id, document_id, receipt_no, amount, payment_method,
+                to_char(payment_date, 'YYYY-MM-DD') AS payment_date, notes, created_at
+         FROM document_payments
+         WHERE shop_id = $1 AND deleted_at IS NULL
+         ORDER BY created_at ASC`,
+        [req.session.shopId]
+      )
+    ]);
+    const payByDoc = {};
+    payRes.rows.forEach((p) => {
+      if (!payByDoc[p.document_id]) payByDoc[p.document_id] = [];
+      payByDoc[p.document_id].push(p);
+    });
+    const documents = docRes.rows.map((d) => ({
+      ...d,
+      payments: payByDoc[d.id] || []
+    }));
+    res.json({ documents });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Gagal mendapatkan senarai dokumen." });
@@ -1859,7 +1888,7 @@ app.get("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription,
 });
 
 app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
-  const { docType, customerName, customerPhone, items, depositAmount, notes, status, docDate } = req.body || {};
+  const { docType, customerName, customerPhone, items, depositAmount, paymentMethod, notes, status, docDate } = req.body || {};
   const validType = ["quotation", "invoice", "receipt"].includes(docType) ? docType : "invoice";
   if (!customerName || !customerName.trim()) {
     return res.status(400).json({ error: "Nama pelanggan diperlukan." });
@@ -1877,10 +1906,18 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
   const cleanDeposit = Math.max(0, Math.min(totalAmount, Number(depositAmount || 0)));
   const prefix = validType === "quotation" ? "QT" : validType === "receipt" ? "RC" : "INV";
   const docNo = `${prefix}-${Date.now().toString().slice(-6)}`;
-  const validStatus = ["draft", "sent", "paid"].includes(status) ? status : validType === "receipt" ? "paid" : "sent";
+  let validStatus = ["draft", "sent", "unpaid", "partial", "paid"].includes(status) ? status : null;
+  if (!validStatus) {
+    if (validType === "receipt" || (validType === "invoice" && totalAmount > 0 && cleanDeposit >= totalAmount)) validStatus = "paid";
+    else if (validType === "invoice" && cleanDeposit > 0) validStatus = "partial";
+    else if (validType === "invoice") validStatus = "unpaid";
+    else validStatus = "sent";
+  }
 
+  const client = await pool.connect();
   try {
-    const r = await pool.query(
+    await client.query("BEGIN");
+    const r = await client.query(
       `INSERT INTO documents (shop_id, user_id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, doc_date)
        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, COALESCE($12::date, CURRENT_DATE))
        RETURNING id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at`,
@@ -1900,7 +1937,17 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
       ]
     );
     const doc = r.rows[0];
-    await writeAuditLog(pool, {
+
+    if (cleanDeposit > 0 && validType === "invoice") {
+      const rcNo = `RC-${Date.now().toString().slice(-6)}`;
+      await client.query(
+        `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, amount, payment_method, payment_date, notes)
+         VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE), $8)`,
+        [req.session.shopId, doc.id, req.session.userId, rcNo, cleanDeposit.toFixed(2), (paymentMethod || "Tunai").trim(), docDate || null, "Deposit awal"]
+      );
+    }
+
+    await writeAuditLog(client, {
       shopId: req.session.shopId,
       userId: req.session.userId,
       userEmail: req.session.email,
@@ -1908,12 +1955,221 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
       action: "CREATE_DOCUMENT",
       entityType: "documents",
       entityId: doc.id,
-      details: { doc_type: doc.doc_type, doc_no: doc.doc_no, total_amount: doc.total_amount }
+      details: { doc_type: doc.doc_type, doc_no: doc.doc_no, total_amount: doc.total_amount, deposit_amount: doc.deposit_amount }
     });
+    await client.query("COMMIT");
     res.status(201).json({ document: doc });
   } catch (err) {
+    await client.query("ROLLBACK");
     console.error(err);
     res.status(500).json({ error: "Gagal mencipta dokumen." });
+  } finally {
+    client.release();
+  }
+});
+
+// Tukar Quotation -> Invois (1 klik seperti Niagawan)
+app.post("/api/plus/documents/:id/convert", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const docId = Number(req.params.id);
+  if (!docId) return res.status(400).json({ error: "ID dokumen tidak sah." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const qRes = await client.query(
+      `SELECT id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, notes
+       FROM documents WHERE id = $1 AND shop_id = $2 AND deleted_at IS NULL`,
+      [docId, req.session.shopId]
+    );
+    const src = qRes.rows[0];
+    if (!src) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Quotation tidak ditemui." });
+    }
+    const invNo = `INV-${Date.now().toString().slice(-6)}`;
+    const invRes = await client.query(
+      `INSERT INTO documents (shop_id, user_id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, doc_date)
+       VALUES ($1, $2, 'invoice', $3, $4, $5, $6::jsonb, $7, 0, $8, 'unpaid', CURRENT_DATE)
+       RETURNING id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at`,
+      [
+        req.session.shopId,
+        req.session.userId,
+        invNo,
+        src.customer_name,
+        src.customer_phone,
+        JSON.stringify(src.items || []),
+        Number(src.total_amount || 0).toFixed(2),
+        src.notes ? `${src.notes} (Daripada ${src.doc_no})` : `Daripada ${src.doc_no}`
+      ]
+    );
+    await client.query(`UPDATE documents SET status = 'paid', updated_at = NOW() WHERE id = $1 AND shop_id = $2`, [src.id, req.session.shopId]);
+    await writeAuditLog(client, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "CONVERT_QUOTATION",
+      entityType: "documents",
+      entityId: invRes.rows[0].id,
+      details: { from_quotation: src.doc_no, to_invoice: invNo }
+    });
+    await client.query("COMMIT");
+    res.status(201).json({ invoice: invRes.rows[0] });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Gagal menukar Quotation kepada Invois." });
+  } finally {
+    client.release();
+  }
+});
+
+// Rekod Bayaran Separa / Deposit / Penuh & Jana Resit Bayaran (RC-xxxxxx)
+app.post("/api/plus/documents/:id/payments", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const docId = Number(req.params.id);
+  const { amount, paymentMethod, paymentDate, notes, recordToSales } = req.body || {};
+  const numAmount = Number(amount);
+  if (!docId || isNaN(numAmount) || numAmount <= 0) {
+    return res.status(400).json({ error: "Jumlah bayaran mesti lebih daripada RM 0." });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const docRes = await client.query(
+      `SELECT id, doc_type, doc_no, customer_name, total_amount
+       FROM documents WHERE id = $1 AND shop_id = $2 AND deleted_at IS NULL`,
+      [docId, req.session.shopId]
+    );
+    const doc = docRes.rows[0];
+    if (!doc) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Dokumen tidak ditemui." });
+    }
+
+    const rcNo = `RC-${Date.now().toString().slice(-6)}`;
+    const payRes = await client.query(
+      `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, amount, payment_method, payment_date, notes)
+       VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE), $8)
+       RETURNING id, document_id, receipt_no, amount, payment_method, to_char(payment_date, 'YYYY-MM-DD') AS payment_date, notes, created_at`,
+      [
+        req.session.shopId,
+        docId,
+        req.session.userId,
+        rcNo,
+        numAmount.toFixed(2),
+        (paymentMethod || "Tunai").trim(),
+        paymentDate || null,
+        (notes || "").trim()
+      ]
+    );
+    const payment = payRes.rows[0];
+
+    const sumRes = await client.query(
+      `SELECT COALESCE(SUM(amount), 0) AS total_paid
+       FROM document_payments WHERE document_id = $1 AND shop_id = $2 AND deleted_at IS NULL`,
+      [docId, req.session.shopId]
+    );
+    const totalPaid = Number(sumRes.rows[0].total_paid || 0);
+    const totalBill = Number(doc.total_amount || 0);
+    const newStatus = totalBill > 0 && totalPaid >= totalBill ? "paid" : totalPaid > 0 ? "partial" : "unpaid";
+
+    await client.query(
+      `UPDATE documents SET deposit_amount = $1, status = $2, updated_at = NOW() WHERE id = $3 AND shop_id = $4`,
+      [totalPaid.toFixed(2), newStatus, docId, req.session.shopId]
+    );
+
+    if (recordToSales === true) {
+      await client.query(
+        `INSERT INTO sales (shop_id, user_id, customer_name, payment_method, amount, notes, sale_date)
+         VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE))`,
+        [
+          req.session.shopId,
+          req.session.userId,
+          doc.customer_name,
+          (paymentMethod || "Tunai").trim(),
+          numAmount.toFixed(2),
+          `Bayaran ${doc.doc_no} (${rcNo})${notes ? ` - ${notes.trim()}` : ""}`,
+          paymentDate || null
+        ]
+      );
+    }
+
+    await writeAuditLog(client, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "RECORD_PAYMENT",
+      entityType: "document_payments",
+      entityId: payment.id,
+      details: { doc_no: doc.doc_no, receipt_no: rcNo, amount: payment.amount, new_status: newStatus }
+    });
+
+    await client.query("COMMIT");
+    res.status(201).json({ payment, totalPaid, newStatus });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Gagal merekod bayaran." });
+  } finally {
+    client.release();
+  }
+});
+
+app.delete("/api/plus/payments/:id", ensureDb, requireAuth, requireOwner, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const payId = Number(req.params.id);
+  if (!payId) return res.status(400).json({ error: "ID bayaran tidak sah." });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const delRes = await client.query(
+      `UPDATE document_payments SET deleted_at = NOW(), deleted_by = $1
+       WHERE id = $2 AND shop_id = $3 AND deleted_at IS NULL
+       RETURNING id, document_id, receipt_no, amount`,
+      [req.session.userId, payId, req.session.shopId]
+    );
+    const deleted = delRes.rows[0];
+    if (!deleted) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Rekod bayaran tidak ditemui." });
+    }
+
+    const sumRes = await client.query(
+      `SELECT COALESCE(SUM(p.amount), 0) AS total_paid, d.total_amount
+       FROM documents d
+       LEFT JOIN document_payments p ON p.document_id = d.id AND p.deleted_at IS NULL
+       WHERE d.id = $1 AND d.shop_id = $2
+       GROUP BY d.total_amount`,
+      [deleted.document_id, req.session.shopId]
+    );
+    if (sumRes.rows[0]) {
+      const totalPaid = Number(sumRes.rows[0].total_paid || 0);
+      const totalBill = Number(sumRes.rows[0].total_amount || 0);
+      const newStatus = totalBill > 0 && totalPaid >= totalBill ? "paid" : totalPaid > 0 ? "partial" : "unpaid";
+      await client.query(
+        `UPDATE documents SET deposit_amount = $1, status = $2, updated_at = NOW() WHERE id = $3 AND shop_id = $4`,
+        [totalPaid.toFixed(2), newStatus, deleted.document_id, req.session.shopId]
+      );
+    }
+
+    await writeAuditLog(client, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "SOFT_DELETE_PAYMENT",
+      entityType: "document_payments",
+      entityId: deleted.id,
+      details: { receipt_no: deleted.receipt_no, amount: deleted.amount }
+    });
+    await client.query("COMMIT");
+    res.json({ ok: true });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Gagal memadam rekod bayaran." });
+  } finally {
+    client.release();
   }
 });
 

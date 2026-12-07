@@ -468,6 +468,11 @@
                 </div>
 
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                  <label for="jsProfileBank" style="margin:0;">Maklumat Akaun Bank (Untuk Invois &amp; Quotation)</label>
+                </div>
+                <textarea id="jsProfileBank" rows="2" placeholder="cth: Public Bank&#10;No. Akaun: 3194176606 | Nama: Ok Computer Solution JB" style="margin-bottom:8px;font-size:0.82rem;"></textarea>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
                   <label for="jsProfileTerms" style="margin:0;">Terma &amp; Syarat Servis (Service Term &amp; Condition)</label>
                   <button type="button" id="btnFillDefaultTerms" class="link-btn" style="font-size:0.78rem;">📋 Isi Contoh Terma</button>
                 </div>
@@ -659,7 +664,16 @@
               </form>
             </div>
             <div class="card">
-              <h2>Senarai Dokumen</h2>
+              <div class="card-header" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                <h2>Senarai Dokumen</h2>
+                <select id="filterDocsType" class="select-sm">
+                  <option value="all">Semua Dokumen</option>
+                  <option value="quotation">Quotation Sahaja</option>
+                  <option value="unpaid_partial">Invois Belum Lunas / Separa</option>
+                  <option value="paid">Invois Lunas (Paid)</option>
+                  <option value="receipt">Resit Rasmi</option>
+                </select>
+              </div>
               <div id="documentsList" class="tx-list"></div>
             </div>
           </div>
@@ -1079,7 +1093,9 @@
               <label for="editDocStatus">Status Pembayaran</label>
               <select id="editDocStatus">
                 <option value="draft">Draft</option>
-                <option value="sent">Belum Lunas (Sent)</option>
+                <option value="unpaid">Belum Bayar (Unpaid)</option>
+                <option value="partial">Bayar Separa / Deposit (Partial)</option>
+                <option value="sent">Dihantar (Sent)</option>
                 <option value="paid">Lunas / Selesai (Paid)</option>
               </select>
             </div>
@@ -1115,6 +1131,47 @@
           <label for="editDocNotes">Nota / Terma</label>
           <input type="text" id="editDocNotes" style="margin-bottom:12px;" />
           <button type="submit" class="btn btn-primary full-width">Simpan Perubahan Dokumen</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Rekod Bayaran Invois (Deposit / Separa / Penuh -> Jana Resit) -->
+  <div id="recordPaymentModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="card-header">
+        <h3 id="payDocTitle">Rekod Bayaran Invois</h3>
+        <button id="btnCloseRecordPay" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="payDocSummary" class="hint" style="margin-bottom:10px;"></p>
+        <form id="recordPaymentForm">
+          <input type="hidden" id="payDocId" />
+          <div class="form-grid">
+            <div>
+              <label for="payAmount">Jumlah Bayaran (RM)</label>
+              <input type="number" id="payAmount" step="0.01" min="0.01" required />
+            </div>
+            <div>
+              <label for="payDate">Tarikh Bayaran</label>
+              <input type="date" id="payDate" required />
+            </div>
+          </div>
+          <label for="payMethod">Kaedah Bayaran</label>
+          <select id="payMethod" style="margin-bottom:8px;">
+            <option value="Tunai">Cash (Tunai)</option>
+            <option value="DuitNow QR">DuitNow QR</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Kad">Kad Debit/Kredit</option>
+          </select>
+          <label for="payNotes">Nota Bayaran (cth: Deposit order barang / Baki)</label>
+          <input type="text" id="payNotes" placeholder="cth: Deposit awal / Bayaran penuh" style="margin-bottom:10px;" />
+          <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;cursor:pointer;color:var(--text);">
+            <input type="checkbox" id="payRecordToSales" checked style="width:auto;" />
+            <span>Rekod juga sebagai Duit Masuk (Jualan POS) tarikh ini</span>
+          </label>
+          <button type="submit" class="btn btn-accent full-width">Sahkan Bayaran &amp; Jana Resit</button>
         </form>
       </div>
     </div>
@@ -1265,7 +1322,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261207j"></script>
+  <script src="app.js?v=20261207k"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

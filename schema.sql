@@ -191,7 +191,7 @@ CREATE TABLE IF NOT EXISTS documents (
   total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
   deposit_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
   notes TEXT NOT NULL DEFAULT '',
-  status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'sent', 'paid')),
+  status VARCHAR(20) NOT NULL DEFAULT 'draft',
   doc_date DATE NOT NULL DEFAULT CURRENT_DATE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -199,7 +199,27 @@ CREATE TABLE IF NOT EXISTS documents (
   deleted_by INTEGER NULL REFERENCES users(id)
 );
 
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS bank_details TEXT NOT NULL DEFAULT '';
 ALTER TABLE documents ADD COLUMN IF NOT EXISTS deposit_amount NUMERIC(12, 2) NOT NULL DEFAULT 0;
+ALTER TABLE documents DROP CONSTRAINT IF EXISTS documents_status_check;
+ALTER TABLE documents ADD CONSTRAINT documents_status_check CHECK (status IN ('draft', 'sent', 'unpaid', 'partial', 'paid'));
+
+CREATE TABLE IF NOT EXISTS document_payments (
+  id SERIAL PRIMARY KEY,
+  shop_id INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+  document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  receipt_no VARCHAR(40) NOT NULL,
+  amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
+  payment_method VARCHAR(60) NOT NULL DEFAULT 'Tunai',
+  payment_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ NULL,
+  deleted_by INTEGER NULL REFERENCES users(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_doc_payments_doc ON document_payments(shop_id, document_id, deleted_at);
 
 CREATE INDEX IF NOT EXISTS idx_sales_shop_active ON sales(shop_id, deleted_at, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_expenses_shop_active ON expenses(shop_id, deleted_at, created_at DESC);
