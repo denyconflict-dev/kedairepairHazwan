@@ -655,6 +655,16 @@
                     <input type="text" id="docNotes" placeholder="cth: Waranti 3 bulan" />
                   </div>
                 </div>
+                <div style="margin-bottom:10px;">
+                  <label>Pilihan Jaminan / Waranti (1 Klik)</label>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                    <button type="button" class="btn btn-secondary btn-sm doc-warranty-btn" data-target="docNotes" data-warranty="">Tiada</button>
+                    <button type="button" class="btn btn-secondary btn-sm doc-warranty-btn" data-target="docNotes" data-warranty="Jaminan: 1 Bulan">1 Bulan</button>
+                    <button type="button" class="btn btn-secondary btn-sm doc-warranty-btn" data-target="docNotes" data-warranty="Jaminan: 3 Bulan">3 Bulan</button>
+                    <button type="button" class="btn btn-secondary btn-sm doc-warranty-btn" data-target="docNotes" data-warranty="Jaminan: 6 Bulan">6 Bulan</button>
+                    <button type="button" class="btn btn-secondary btn-sm doc-warranty-btn" data-target="docNotes" data-warranty="Jaminan: 12 Bulan / 1 Tahun">12 Bulan / 1 Tahun</button>
+                  </div>
+                </div>
                 <div id="docTotalSummary" class="total-bar" style="flex-direction:column;align-items:stretch;gap:4px;font-size:0.86rem;">
                   <div style="display:flex;justify-content:space-between;"><span>Jumlah Bil:</span><strong id="docSumTotal" style="font-size:0.95rem;color:var(--text);">RM 0.00</strong></div>
                   <div style="display:flex;justify-content:space-between;"><span>Deposit Dibayar:</span><strong id="docSumDeposit" style="font-size:0.95rem;color:var(--shop);">RM 0.00</strong></div>
@@ -1129,7 +1139,14 @@
             <button type="button" id="btnAddEditDocItem" class="btn btn-secondary btn-sm">+</button>
           </div>
           <label for="editDocNotes">Nota / Terma</label>
-          <input type="text" id="editDocNotes" style="margin-bottom:12px;" />
+          <input type="text" id="editDocNotes" style="margin-bottom:8px;" />
+          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;">
+            <button type="button" class="btn btn-secondary btn-sm doc-warranty-btn" data-target="editDocNotes" data-warranty="">Tiada</button>
+            <button type="button" class="btn btn-secondary btn-sm doc-warranty-btn" data-target="editDocNotes" data-warranty="Jaminan: 1 Bulan">1 Bulan</button>
+            <button type="button" class="btn btn-secondary btn-sm doc-warranty-btn" data-target="editDocNotes" data-warranty="Jaminan: 3 Bulan">3 Bulan</button>
+            <button type="button" class="btn btn-secondary btn-sm doc-warranty-btn" data-target="editDocNotes" data-warranty="Jaminan: 6 Bulan">6 Bulan</button>
+            <button type="button" class="btn btn-secondary btn-sm doc-warranty-btn" data-target="editDocNotes" data-warranty="Jaminan: 12 Bulan / 1 Tahun">12 Bulan / 1 Tahun</button>
+          </div>
           <button type="submit" class="btn btn-primary full-width">Simpan Perubahan Dokumen</button>
         </form>
       </div>
@@ -1327,7 +1344,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261207l"></script>
+  <script src="app.js?v=20261207m"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

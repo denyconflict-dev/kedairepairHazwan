@@ -2244,6 +2244,25 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   $("docDeposit")?.addEventListener("input", updateDocSummaryUI);
 
+  document.querySelectorAll(".doc-warranty-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.dataset.target || "docNotes";
+      const inp = $(targetId);
+      if (!inp) return;
+      const wText = btn.dataset.warranty || "";
+      // Buang teks jaminan lama jika ada, kekalkan nota lain (cth: Rujukan Jobsheet)
+      const cleaned = inp.value
+        .replace(/\s*\|\s*Jaminan:[^|]*/gi, "")
+        .replace(/^Jaminan:[^|]*(\s*\|\s*)?/i, "")
+        .trim();
+      inp.value = wText ? (cleaned ? `${cleaned} | ${wText}` : wText) : cleaned;
+      document.querySelectorAll(`.doc-warranty-btn[data-target="${targetId}"]`).forEach((b) => {
+        b.classList.toggle("btn-primary", b === btn);
+        b.classList.toggle("btn-secondary", b !== btn);
+      });
+    });
+  });
+
   $("docForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!docDraftItems.length) return showToast("Tambah sekurang-kurangnya 1 item.");
