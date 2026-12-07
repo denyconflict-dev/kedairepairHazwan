@@ -186,7 +186,7 @@ function updateSubscriptionUI() {
   if ($("posFullWrap")) $("posFullWrap").classList.toggle("hidden", !isProOrPlus);
   if ($("posBarcodeCard")) $("posBarcodeCard").classList.toggle("hidden", !isPlus);
   if ($("channelBreakdownCard")) $("channelBreakdownCard").classList.toggle("hidden", !isProOrPlus);
-  if ($("navPosLabel")) $("navPosLabel").textContent = isProOrPlus ? "POS Jualan" : "Duit Masuk";
+  if ($("navPosLabel")) $("navPosLabel").textContent = isProOrPlus ? "POS" : "Masuk";
   if ($("btnQuickPos")) $("btnQuickPos").textContent = isProOrPlus ? "➕ Rekod Jualan POS" : "➕ Catat Duit Masuk";
   if ($("plusLockedCard")) $("plusLockedCard").classList.toggle("hidden", isPlus);
   if ($("plusMainWrap")) $("plusMainWrap").classList.toggle("hidden", !isPlus);

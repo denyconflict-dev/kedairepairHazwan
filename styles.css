@@ -821,6 +821,38 @@ label {
   cursor: pointer;
 }
 
+.plus-tab-btn {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px 4px;
+  font-size: 0.78rem;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 560px) {
+  .tx-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .tx-title {
+    white-space: normal;
+  }
+  .tx-right {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--glass-border);
+    padding-top: 8px;
+  }
+}
+
 @media (max-width: 480px) {
   .topbar {
     padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
@@ -849,6 +881,12 @@ label {
     max-width: 98px;
     padding: 6px 9px;
     font-size: 0.75rem;
+  }
+  .nav-btn small {
+    font-size: 0.62rem;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .form-grid, .upload-actions, .filter-bar {
     grid-template-columns: 1fr;

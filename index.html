@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css?v=20261207d" />
+  <link rel="stylesheet" href="styles.css?v=20261207e" />
   <!-- Tesseract.js untuk bacaan resit OCR gambar secara percuma di pelayar -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
   <!-- PDF.js untuk bacaan resit format PDF secara automatik -->
@@ -427,11 +427,11 @@
         </div>
 
         <div id="plusMainWrap" class="hidden">
-          <div class="card" style="padding:10px;">
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
-              <button type="button" class="cat-btn active plus-tab-btn" data-plustab="jobsheet">📋 Jobsheet</button>
-              <button type="button" class="cat-btn plus-tab-btn" data-plustab="docs">📄 Invois/Quote</button>
-              <button type="button" class="cat-btn plus-tab-btn" data-plustab="inventory">📦 Inventori</button>
+          <div class="card" style="padding:8px;">
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
+              <button type="button" class="cat-btn active plus-tab-btn" data-plustab="jobsheet">Jobsheet</button>
+              <button type="button" class="cat-btn plus-tab-btn" data-plustab="docs">Invois/Quote</button>
+              <button type="button" class="cat-btn plus-tab-btn" data-plustab="inventory">Inventori</button>
             </div>
           </div>
 
@@ -753,15 +753,15 @@
     <nav class="bottom-nav">
       <button class="nav-btn active" data-goto="dashboard">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
-        <small>Ringkasan</small>
+        <small>Utama</small>
       </button>
       <button class="nav-btn" data-goto="pos" id="navPosBtn">
         <svg viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>
-        <small id="navPosLabel">POS Jualan</small>
+        <small id="navPosLabel">POS</small>
       </button>
       <button class="nav-btn" data-goto="receipt">
         <svg viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-        <small>Imbas Resit</small>
+        <small>Resit</small>
       </button>
       <button class="nav-btn" data-goto="plus" id="navPlusBtn">
         <svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
@@ -1183,7 +1183,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261207c"></script>
+  <script src="app.js?v=20261207e"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";
