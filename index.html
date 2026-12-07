@@ -1223,12 +1223,15 @@
     <div class="modal-backdrop"></div>
     <div class="modal-content">
       <div class="card-header">
-        <h3>📊 Laporan Jualan (Harian • Semasa • Bulanan)</h3>
+        <h3>📊 Laporan Jualan</h3>
         <button id="btnCloseSalesReport" class="icon-btn">✕</button>
       </div>
       <div class="modal-body">
         <div id="salesReportBody" style="font-size:0.88rem;line-height:1.5;"></div>
-        <button type="button" id="btnCopyFullSalesReport" class="btn btn-primary full-width" style="margin-top:12px;">📋 Salin Laporan ke WhatsApp</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+          <button type="button" id="btnCopyFullSalesReport" class="btn btn-secondary full-width">📋 Salin</button>
+          <button type="button" id="btnSendSalesReportWa" class="btn btn-primary full-width">💬 Hantar WhatsApp</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1363,7 +1366,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261207q"></script>
+  <script src="app.js?v=20261207r"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

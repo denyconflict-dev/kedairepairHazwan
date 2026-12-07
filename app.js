@@ -560,6 +560,144 @@ function renderChannelBreakdown(salesList) {
 }
 
 let lastReportFocusDate = null;
+let reportPeriodType = "daily"; // daily | weekly | monthly
+let reportRefDate = null;
+
+function ymdLocal(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function getReportRange(periodType, refDate) {
+  const ref = refDate || todayStr();
+  const [y, m, d] = ref.split("-").map(Number);
+  const base = new Date(y, m - 1, d);
+  if (periodType === "weekly") {
+    const dow = (base.getDay() + 6) % 7; // Isnin = 0
+    const start = new Date(base);
+    start.setDate(base.getDate() - dow);
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    const s = ymdLocal(start);
+    const e = ymdLocal(end);
+    return { start: s, end: e, label: `Mingguan (${s} hingga ${e})`, short: "Minggu Ini" };
+  }
+  if (periodType === "monthly") {
+    const start = new Date(y, m - 1, 1);
+    const end = new Date(y, m, 0);
+    return { start: ymdLocal(start), end: ymdLocal(end), label: `Bulanan (${ref.slice(0, 7)})`, short: "Bulan Ini" };
+  }
+  return { start: ref, end: ref, label: `Harian (${ref})`, short: "Hari Ini" };
+}
+
+function buildPeriodReportData(periodType, refDate) {
+  const range = getReportRange(periodType, refDate);
+  const inRange = (t) => (t.date || "") >= range.start && (t.date || "") <= range.end;
+  const sales = transactions.filter((t) => t.type === "jualan" && inRange(t));
+  const shopExp = transactions
+    .filter((t) => t.type === "belian_kedai" && inRange(t))
+    .reduce((s, t) => s + Number(t.amount || 0), 0);
+  const total = sales.reduce((s, t) => s + Number(t.amount || 0), 0);
+  const channels = Object.values(computeChannelTotals(sales)).filter((c) => c.count > 0 || c.total !== 0);
+  return {
+    shopTitle: $("shopTitle")?.textContent || "KiraKedai POS",
+    range,
+    total,
+    count: sales.length,
+    channels,
+    shopExp,
+    grossProfit: total - shopExp
+  };
+}
+
+function buildWhatsAppSalesReportText(periodType = reportPeriodType, refDate = reportRefDate) {
+  const r = buildPeriodReportData(periodType, refDate);
+  const lines = [
+    `📊 *LAPORAN JUALAN — ${r.shopTitle}*`,
+    `*${r.range.label}*`,
+    `-------------------------`
+  ];
+  if (!r.count) {
+    lines.push(`Tiada jualan direkod untuk tempoh ini.`);
+  } else {
+    lines.push(`💰 *Jumlah Jualan:* ${formatRM(r.total)} (${r.count} rekod)`);
+    lines.push(`-------------------------`);
+    lines.push(`*Pecahan Saluran:*`);
+    r.channels.forEach((c) => lines.push(`${c.label}: ${formatRM(c.total)} (${c.count} bil)`));
+  }
+  if (r.shopExp > 0) {
+    lines.push(`-------------------------`);
+    lines.push(`🏪 Belian Kedai: ${formatRM(r.shopExp)}`);
+    lines.push(`📈 *Untung Kasar:* ${formatRM(r.grossProfit)}`);
+  }
+  return lines.join("\n");
+}
+
+function openSalesReportModal(focusDate = null, periodType = null) {
+  lastReportFocusDate = focusDate;
+  if (focusDate) {
+    reportRefDate = focusDate;
+    reportPeriodType = periodType || "daily";
+  } else {
+    reportRefDate = todayStr();
+    if (periodType) reportPeriodType = periodType;
+  }
+  renderSalesReportModal();
+  $("salesReportModal").classList.remove("hidden");
+}
+
+function renderSalesReportModal() {
+  const r = buildPeriodReportData(reportPeriodType, reportRefDate);
+  const tabBtn = (key, label) =>
+    `<button type="button" class="btn btn-sm ${reportPeriodType === key ? "btn-primary" : "btn-secondary"}" onclick="setReportPeriod('${key}')">${label}</button>`;
+  const channelRows = r.channels
+    .map((c) => `<div style="display:flex;justify-content:space-between;padding:3px 0;"><span>${c.label} <small style="color:var(--muted);">(${c.count} bil)</small></span><strong>${formatRM(c.total)}</strong></div>`)
+    .join("");
+
+  $("salesReportBody").innerHTML = `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+      ${tabBtn("daily", "📅 Harian")}
+      ${tabBtn("weekly", "🗓️ Mingguan")}
+      ${tabBtn("monthly", "📆 Bulanan")}
+    </div>
+    <div style="margin-bottom:12px;">
+      <label for="reportRefDateInput" style="font-size:0.78rem;">Pilih Tarikh (rujukan tempoh)</label>
+      <input type="date" id="reportRefDateInput" value="${reportRefDate}" max="${todayStr()}" onchange="setReportRefDate(this.value)" />
+    </div>
+
+    <div class="kpi-card" style="padding:12px;border-left:4px solid #10b981;margin-bottom:10px;">
+      <span class="kpi-label" style="font-size:0.78rem;">${escapeHtml(r.range.label)}</span>
+      <strong class="kpi-value" style="font-size:1.25rem;">${formatRM(r.total)}</strong>
+      <span class="kpi-sub">${r.count} rekod</span>
+    </div>
+
+    ${r.count ? `
+    <div style="background:var(--glass-subtle);padding:10px 12px;border-radius:12px;margin-bottom:10px;">
+      <strong style="display:block;margin-bottom:6px;">Pecahan Saluran:</strong>
+      ${channelRows}
+    </div>` : `<p class="empty-msg" style="padding:8px;">Tiada jualan direkod untuk tempoh ini.</p>`}
+
+    ${r.shopExp > 0 ? `
+    <div style="background:var(--glass-subtle);padding:10px 12px;border-radius:12px;">
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🏪 Belian Kedai</span><strong>${formatRM(r.shopExp)}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:4px 0 0;margin-top:4px;border-top:1px solid var(--border);"><span>📈 <strong>Untung Kasar</strong></span><strong>${formatRM(r.grossProfit)}</strong></div>
+    </div>` : ""}
+  `;
+}
+
+window.setReportPeriod = function (key) {
+  reportPeriodType = ["daily", "weekly", "monthly"].includes(key) ? key : "daily";
+  renderSalesReportModal();
+};
+
+window.setReportRefDate = function (val) {
+  reportRefDate = val && val <= todayStr() ? val : todayStr();
+  renderSalesReportModal();
+};
+
+window.sendSalesReportWhatsApp = function () {
+  const text = buildWhatsAppSalesReportText(reportPeriodType, reportRefDate);
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+};
 
 function buildFullSalesReportData(focusDate = null) {
   const today = todayStr();
@@ -607,72 +745,6 @@ function buildFullSalesReportData(focusDate = null) {
     monthlyShopExp,
     monthlyGrossProfit: sumAmt(monthlySales) - monthlyShopExp
   };
-}
-
-function buildWhatsAppSalesReportText(focusDate = null) {
-  const r = buildFullSalesReportData(focusDate);
-  const ch = r.currentChannels;
-  return [
-    `📊 *LAPORAN JUALAN — ${r.shopTitle}*`,
-    `-------------------------`,
-    `📅 *Jualan Harian (${r.today}):* ${formatRM(r.dailyTotal)} (${r.dailyCount} rekod)`,
-    `⚡ *Jualan Semasa (${r.currentLabel}):* ${formatRM(r.currentTotal)} (${r.currentCount} rekod)`,
-    `🗓️ *Jualan Bulanan (${r.targetMonth}):* ${formatRM(r.monthlyTotal)} (${r.monthlyCount} rekod)`,
-    `-------------------------`,
-    `*Pecahan 6 Saluran (${r.currentLabel}):*`,
-    `💵 Cash (Tunai): ${formatRM(ch.Tunai.total)} (${ch.Tunai.count} bil)`,
-    `📱 DuitNow QR: ${formatRM(ch["DuitNow QR"].total)} (${ch["DuitNow QR"].count} bil)`,
-    `🟢 GrabFood: ${formatRM(ch.GrabFood.total)} (${ch.GrabFood.count} bil)`,
-    `🩷 Foodpanda: ${formatRM(ch.Foodpanda.total)} (${ch.Foodpanda.count} bil)`,
-    `🟠 ShopeeFood: ${formatRM(ch.ShopeeFood.total)} (${ch.ShopeeFood.count} bil)`,
-    `🏦 Transfer/Kad: ${formatRM(ch.Lain.total)} (${ch.Lain.count} bil)`,
-    `-------------------------`,
-    `🏪 Belian Kedai (${r.targetMonth}): ${formatRM(r.monthlyShopExp)}`,
-    `💰 *Untung Kasar Bulanan:* ${formatRM(r.monthlyGrossProfit)}`
-  ].join("\n");
-}
-
-function openSalesReportModal(focusDate = null) {
-  lastReportFocusDate = focusDate;
-  const r = buildFullSalesReportData(focusDate);
-  const ch = r.currentChannels;
-  $("salesReportBody").innerHTML = `
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
-      <div class="kpi-card" style="padding:10px;border-left:4px solid #10b981;">
-        <span class="kpi-label" style="font-size:0.72rem;">📅 Harian (${r.today})</span>
-        <strong class="kpi-value" style="font-size:1rem;">${formatRM(r.dailyTotal)}</strong>
-        <span class="kpi-sub">${r.dailyCount} rekod</span>
-      </div>
-      <div class="kpi-card" style="padding:10px;border-left:4px solid #3b82f6;">
-        <span class="kpi-label" style="font-size:0.72rem;">⚡ Semasa (${escapeHtml(r.currentLabel)})</span>
-        <strong class="kpi-value" style="font-size:1rem;">${formatRM(r.currentTotal)}</strong>
-        <span class="kpi-sub">${r.currentCount} rekod</span>
-      </div>
-      <div class="kpi-card" style="padding:10px;border-left:4px solid #8b5cf6;">
-        <span class="kpi-label" style="font-size:0.72rem;">🗓️ Bulanan (${r.targetMonth})</span>
-        <strong class="kpi-value" style="font-size:1rem;">${formatRM(r.monthlyTotal)}</strong>
-        <span class="kpi-sub">${r.monthlyCount} rekod</span>
-      </div>
-    </div>
-
-    <div style="background:var(--glass-subtle);padding:10px 12px;border-radius:12px;margin-bottom:10px;">
-      <strong style="display:block;margin-bottom:6px;">Pecahan 6 Saluran (${escapeHtml(r.currentLabel)}):</strong>
-      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>💵 Cash (Tunai)</span><strong>${formatRM(ch.Tunai.total)}</strong></div>
-      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>📱 DuitNow QR</span><strong>${formatRM(ch["DuitNow QR"].total)}</strong></div>
-      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🟢 GrabFood</span><strong>${formatRM(ch.GrabFood.total)}</strong></div>
-      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🩷 Foodpanda</span><strong>${formatRM(ch.Foodpanda.total)}</strong></div>
-      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🟠 ShopeeFood</span><strong>${formatRM(ch.ShopeeFood.total)}</strong></div>
-      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🏦 Transfer / Kad</span><strong>${formatRM(ch.Lain.total)}</strong></div>
-      <div style="display:flex;justify-content:space-between;padding:6px 0 0;margin-top:4px;border-top:1px solid var(--border);"><span><strong>Jumlah (${escapeHtml(r.currentLabel)})</strong></span><strong>${formatRM(r.currentTotal)}</strong></div>
-    </div>
-
-    <div style="background:var(--glass-subtle);padding:10px 12px;border-radius:12px;">
-      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🗓️ Jumlah Jualan Bulan ${r.targetMonth}</span><strong>${formatRM(r.monthlyTotal)}</strong></div>
-      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🏪 Belian Kedai Bulan ${r.targetMonth}</span><strong>${formatRM(r.monthlyShopExp)}</strong></div>
-      <div style="display:flex;justify-content:space-between;padding:4px 0 0;margin-top:4px;border-top:1px solid var(--border);"><span>💰 <strong>Untung Kasar Bulanan</strong></span><strong>${formatRM(r.monthlyGrossProfit)}</strong></div>
-    </div>
-  `;
-  $("salesReportModal").classList.remove("hidden");
 }
 
 // --- POS ---
@@ -1372,18 +1444,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnShowFullSalesReport").addEventListener("click", () => openSalesReportModal(null));
   $("btnCloseSalesReport").addEventListener("click", () => $("salesReportModal").classList.add("hidden"));
 
-  const copyReportText = async (focusDate) => {
-    const text = buildWhatsAppSalesReportText(focusDate);
+  const copyReportText = async (periodType, refDate) => {
+    const text = buildWhatsAppSalesReportText(periodType, refDate);
     try {
       await navigator.clipboard.writeText(text);
-      showToast("Laporan (Harian, Semasa & Bulanan) disalin! Boleh terus tampal di WhatsApp.");
+      showToast("Laporan disalin! Boleh terus tampal di WhatsApp.");
     } catch {
       prompt("Salin laporan ini:", text);
     }
   };
 
-  $("btnCopyFullSalesReport").addEventListener("click", () => copyReportText(lastReportFocusDate));
-  $("btnCopyDailyReport").addEventListener("click", () => copyReportText(null));
+  $("btnCopyFullSalesReport").addEventListener("click", () => copyReportText(reportPeriodType, reportRefDate));
+  if ($("btnSendSalesReportWa")) $("btnSendSalesReportWa").addEventListener("click", () => window.sendSalesReportWhatsApp());
+  $("btnCopyDailyReport").addEventListener("click", () => openSalesReportModal(null));
 
   // Auth & Edit Sale events
   $("btnAccount").addEventListener("click", () => $("authModal").classList.remove("hidden"));
