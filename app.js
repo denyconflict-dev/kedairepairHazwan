@@ -1376,6 +1376,41 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnCloseAuth").addEventListener("click", () => $("authModal").classList.add("hidden"));
   $("btnCloseEditSale").addEventListener("click", () => $("editSaleModal").classList.add("hidden"));
   $("btnCloseEditExpense").addEventListener("click", () => $("editExpenseModal").classList.add("hidden"));
+  $("btnCloseEditJobsheet")?.addEventListener("click", () => $("editJobsheetModal").classList.add("hidden"));
+
+  $("editJobsheetForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = Number($("editJsId").value);
+    if (!id) return;
+    try {
+      await apiFetch(`/api/plus/jobsheets/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          customerName: $("editJsCustomer").value.trim(),
+          customerPhone: $("editJsPhone").value.trim(),
+          customerEmail: $("editJsEmail").value.trim(),
+          receivedBy: $("editJsReceivedBy").value.trim(),
+          equipmentType: $("editJsEquipType").value.trim(),
+          brand: $("editJsBrand").value.trim(),
+          deviceModel: $("editJsDevice").value.trim(),
+          serialNo: $("editJsSerial").value.trim(),
+          accessories: $("editJsAccessories").value.trim(),
+          problemDesc: $("editJsProblem").value.trim(),
+          diagnosis: $("editJsDiagnosis").value.trim(),
+          estimatedCost: parseFloat($("editJsEst").value) || 0,
+          depositPaid: parseFloat($("editJsDeposit").value) || 0,
+          discount: parseFloat($("editJsDiscount").value) || 0,
+          finalCost: parseFloat($("editJsFinal").value) || 0,
+          status: $("editJsStatus").value
+        })
+      });
+      $("editJobsheetModal").classList.add("hidden");
+      await loadPlusData();
+      showToast("Jobsheet berjaya dikemas kini!");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
   $("editExpCat").addEventListener("change", () => {
     $("editExpSubWrap").classList.toggle("hidden", $("editExpCat").value !== "belian_kedai");
   });
@@ -2276,6 +2311,7 @@ function renderJobsheetsList(resetPage = false) {
                 <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
                   <button class="btn btn-secondary btn-sm" onclick="sendJobsheetWhatsApp(${j.id})" title="Hantar salinan ke WhatsApp pelanggan">💬 WhatsApp</button>
                   <button class="btn btn-secondary btn-sm" onclick="printJobsheet(${j.id})" title="Cetak Jobsheet A4">🖨️ Cetak</button>
+                  <button class="btn btn-secondary btn-sm" onclick="openEditJobsheet(${j.id})" title="Edit Jobsheet">✏️ Edit</button>
                   <select class="select-sm" onchange="updateJobsheetStatus(${j.id}, this.value)" style="padding:3px 6px;font-size:0.72rem;">
                     ${Object.entries(jsStatusLabels).map(([k, v]) => `<option value="${k}" ${j.status === k ? "selected" : ""}>${v}</option>`).join("")}
                   </select>
@@ -2777,6 +2813,30 @@ window.printJobsheet = function (id) {
 </body>
 </html>`);
   win.document.close();
+};
+
+window.openEditJobsheet = function (id) {
+  const j = plusJobsheetsCache.find((x) => x.id === id);
+  if (!j) return;
+  $("editJsId").value = j.id;
+  $("editJsModalTitle").textContent = `✏️ Edit Jobsheet ${j.job_no || ""}`;
+  $("editJsCustomer").value = j.customer_name || "";
+  $("editJsPhone").value = j.customer_phone || "";
+  $("editJsEmail").value = j.customer_email || "";
+  $("editJsReceivedBy").value = j.received_by || "";
+  $("editJsEquipType").value = j.equipment_type || "";
+  $("editJsBrand").value = j.brand || "";
+  $("editJsDevice").value = j.device_model || "";
+  $("editJsSerial").value = j.serial_no || "";
+  $("editJsAccessories").value = j.accessories || "";
+  $("editJsProblem").value = j.problem_desc || "";
+  $("editJsDiagnosis").value = j.diagnosis || "";
+  $("editJsEst").value = Number(j.estimated_cost || 0).toFixed(2);
+  $("editJsDeposit").value = Number(j.deposit_paid || 0).toFixed(2);
+  $("editJsDiscount").value = Number(j.discount || 0).toFixed(2);
+  $("editJsFinal").value = Number(j.final_cost || 0).toFixed(2);
+  $("editJsStatus").value = j.status || "diterima";
+  $("editJobsheetModal").classList.remove("hidden");
 };
 
 window.updateJobsheetStatus = async function (id, status) {

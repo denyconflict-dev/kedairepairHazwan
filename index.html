@@ -936,6 +936,96 @@
     </div>
   </div>
 
+  <!-- Modal: Edit Jobsheet (Level 3 — Owner & Staff) -->
+  <div id="editJobsheetModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="card-header">
+        <h3 id="editJsModalTitle">✏️ Edit Jobsheet</h3>
+        <button id="btnCloseEditJobsheet" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="editJobsheetForm">
+          <input type="hidden" id="editJsId" />
+          <div class="form-grid">
+            <div>
+              <label for="editJsCustomer">Nama Pelanggan</label>
+              <input type="text" id="editJsCustomer" required />
+            </div>
+            <div>
+              <label for="editJsPhone">No. Telefon</label>
+              <input type="text" id="editJsPhone" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label for="editJsEmail">Emel Pelanggan</label>
+              <input type="email" id="editJsEmail" />
+            </div>
+            <div>
+              <label for="editJsReceivedBy">Diterima Oleh</label>
+              <input type="text" id="editJsReceivedBy" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label for="editJsEquipType">Jenis Peranti</label>
+              <input type="text" id="editJsEquipType" placeholder="Laptop / PC / Telefon" />
+            </div>
+            <div>
+              <label for="editJsBrand">Jenama</label>
+              <input type="text" id="editJsBrand" placeholder="Asus / Dell / Apple" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label for="editJsDevice">Model Peranti / Servis</label>
+              <input type="text" id="editJsDevice" required />
+            </div>
+            <div>
+              <label for="editJsSerial">No. Siri (S/N)</label>
+              <input type="text" id="editJsSerial" />
+            </div>
+          </div>
+          <label for="editJsAccessories">Aksesori Disertakan</label>
+          <input type="text" id="editJsAccessories" placeholder="cth: Charger, Beg" style="margin-bottom:8px;" />
+          <label for="editJsProblem">Masalah / Aduan</label>
+          <input type="text" id="editJsProblem" style="margin-bottom:8px;" />
+          <label for="editJsDiagnosis">Diagnosis / Catatan Baiki</label>
+          <input type="text" id="editJsDiagnosis" style="margin-bottom:8px;" />
+          <div class="form-grid">
+            <div>
+              <label for="editJsEst">Anggaran Kos (RM)</label>
+              <input type="number" id="editJsEst" step="0.01" min="0" />
+            </div>
+            <div>
+              <label for="editJsDeposit">Deposit Dibayar (RM)</label>
+              <input type="number" id="editJsDeposit" step="0.01" min="0" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label for="editJsDiscount">Diskaun (RM)</label>
+              <input type="number" id="editJsDiscount" step="0.01" min="0" />
+            </div>
+            <div>
+              <label for="editJsFinal">Kos Akhir (RM)</label>
+              <input type="number" id="editJsFinal" step="0.01" min="0" />
+            </div>
+          </div>
+          <label for="editJsStatus">Status Jobsheet</label>
+          <select id="editJsStatus" style="margin-bottom:12px;">
+            <option value="diterima">Diterima</option>
+            <option value="dalam_proses">Dalam Proses</option>
+            <option value="siap">Siap</option>
+            <option value="diambil">Sudah Diambil</option>
+          </select>
+          <button type="submit" class="btn btn-primary full-width">💾 Simpan Perubahan Jobsheet</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Laporan Jualan Lengkap (Harian, Semasa & Bulanan) -->
   <div id="salesReportModal" class="modal hidden">
     <div class="modal-backdrop"></div>
@@ -1077,7 +1167,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261206i"></script>
+  <script src="app.js?v=20261207a"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";
