@@ -1073,45 +1073,49 @@
   <div id="settingsModal" class="modal hidden">
     <div class="modal-backdrop"></div>
     <div class="modal-content">
-      <div class="card-header">
-        <h3>⚙️ Tetapan Sistem</h3>
+      <div class="card-header" style="padding-bottom:12px;border-bottom:1px solid var(--glass-border);margin-bottom:14px;">
+        <div>
+          <h3 style="margin-bottom:2px;">Tetapan Sistem</h3>
+          <p class="hint" style="margin:0;font-size:0.74rem;">Urus maklumat perniagaan dan templat POS anda</p>
+        </div>
         <button id="btnCloseSettings" class="icon-btn">✕</button>
       </div>
-      <div class="modal-body">
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:14px;">
         <div id="settingsPersonalWrap" class="hidden">
-          <label for="settingPersonalName">Tajuk Profil / Akaun (Pilihan)</label>
-          <input type="text" id="settingPersonalName" placeholder="Kewangan Peribadi (kosongkan jika tidak perlu)" />
-          <p class="hint" style="margin-top:8px;">Akaun <strong>Level 1 (Personal Use)</strong> tidak memerlukan nama kedai, templat perniagaan atau menu POS.</p>
-          <button type="button" class="btn btn-accent btn-sm" style="margin-top:8px;" onclick="$('settingsModal').classList.add('hidden');openUpgradeModal();">💎 Naik Taraf ke Level 2 (SME)</button>
-        </div>
-
-        <div id="settingsShopWrap">
-        <label for="settingShopName">Nama Kedai</label>
-        <input type="text" id="settingShopName" placeholder="KedaiRepair POS" />
-
-        <label for="settingBizType" style="margin-top: 12px; display: block;">Jenis Perniagaan / Templat Menu POS</label>
-        <div class="form-row">
-          <select id="settingBizType" style="flex:1;">
-            <option value="custom">🏪 Custom Sendiri Sahaja</option>
-            <option value="takoyaki">🍽️ F&amp;B</option>
-            <option value="computer">💻 Kedai Repair Komputer</option>
-          </select>
-          <button type="button" id="btnApplyBizTemplate" class="btn btn-secondary btn-sm">📥 Muat Templat</button>
-        </div>
-        <p class="hint" style="margin-top:4px;">Tekan "Muat Templat" hanya jika ingin ganti senarai menu dengan contoh templat. Item yang anda tambah di bawah disimpan automatik ke akaun kedai anda.</p>
-
-        <div style="margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px;">
-          <label>Urus Item Pantas POS (Tambah / Padam Sendiri)</label>
-          <div class="form-row" style="margin-bottom:8px;">
-            <input type="text" id="newPresetName" placeholder="Nama item (cth: Menu F&amp;B / Servis)" />
-            <input type="number" id="newPresetPrice" placeholder="RM" step="0.01" min="0" class="input-price" />
-            <button type="button" id="btnAddPresetItem" class="btn btn-secondary btn-sm">+</button>
+          <div style="background:var(--glass-subtle);border:1px solid var(--glass-border);border-radius:10px;padding:12px;">
+            <label for="settingPersonalName">Tajuk Profil / Akaun (Pilihan)</label>
+            <input type="text" id="settingPersonalName" placeholder="Kewangan Peribadi (kosongkan jika tidak perlu)" />
+            <p class="hint" style="margin:8px 0 10px;">Akaun <strong>Level 1 (Personal Use)</strong> fokus pada catatan duit keluar masuk dan imbasan resit tanpa menu POS.</p>
+            <button type="button" class="btn btn-accent btn-sm" onclick="$('settingsModal').classList.add('hidden');openUpgradeModal();">Naik Taraf ke Level 2 (SME)</button>
           </div>
-          <div id="customPresetsList" style="max-height:130px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;"></div>
-        </div>
         </div>
 
-        <button id="btnSaveSettings" class="btn btn-primary full-width" style="margin-top: 12px;">Simpan Tetapan</button>
+        <div id="settingsShopWrap" style="display:flex;flex-direction:column;gap:12px;">
+          <div style="background:var(--glass-subtle);border:1px solid var(--glass-border);border-radius:10px;padding:12px;">
+            <label for="settingShopName">Nama Perniagaan / Kedai</label>
+            <input type="text" id="settingShopName" placeholder="Nama kedai anda" />
+          </div>
+
+          <div style="background:var(--glass-subtle);border:1px solid var(--glass-border);border-radius:10px;padding:12px;">
+            <label for="settingBizType">Jenis Perniagaan &amp; Templat Menu</label>
+            <div class="form-row">
+              <select id="settingBizType" style="flex:1;">
+                <option value="custom">Custom Sendiri Sahaja</option>
+                <option value="takoyaki">Makanan &amp; Minuman (F&amp;B)</option>
+                <option value="computer">Kedai Repair Komputer</option>
+              </select>
+              <button type="button" id="btnApplyBizTemplate" class="btn btn-secondary btn-sm">Muat Templat</button>
+            </div>
+            <p class="hint" style="margin:6px 0 0;">Tekan <strong>Muat Templat</strong> hanya jika ingin ganti senarai menu dengan contoh templat. Untuk tambah atau ubah item menu, pergi ke tab <strong>POS</strong>.</p>
+          </div>
+
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="$('settingsModal').classList.add('hidden');switchView('pos');">Urus Menu di POS</button>
+            <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="$('settingsModal').classList.add('hidden');openUpgradeModal();">Pelan &amp; Langganan</button>
+          </div>
+        </div>
+
+        <button id="btnSaveSettings" class="btn btn-primary btn-lg full-width">Simpan Tetapan</button>
       </div>
     </div>
   </div>
@@ -1183,7 +1187,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261207e"></script>
+  <script src="app.js?v=20261207f"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

@@ -1264,7 +1264,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  $("btnAddPresetItem").addEventListener("click", async () => {
+  $("btnAddPresetItem")?.addEventListener("click", async () => {
     if (!currentUser) {
       showToast("Sila log masuk akaun kedai dahulu untuk menambah item menu.");
       $("authModal").classList.remove("hidden");
