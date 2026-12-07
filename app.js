@@ -1381,6 +1381,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnCloseRecordPay")?.addEventListener("click", () => $("recordPaymentModal").classList.add("hidden"));
   $("filterDocsType")?.addEventListener("change", renderDocumentsList);
 
+  $("payProofInput")?.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      draftPayProofImage = await compressImage(reader.result, 1000, 0.78);
+      if ($("payProofPreviewImg")) $("payProofPreviewImg").src = draftPayProofImage;
+      $("payProofPreviewWrap")?.classList.remove("hidden");
+    };
+    reader.readAsDataURL(file);
+  });
+
   $("recordPaymentForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const docId = Number($("payDocId").value);
@@ -1394,9 +1406,13 @@ document.addEventListener("DOMContentLoaded", async () => {
           paymentMethod: $("payMethod").value,
           paymentDate: $("payDate").value || todayStr(),
           notes: $("payNotes").value.trim(),
-          recordToSales: Boolean($("payRecordToSales")?.checked)
+          recordToSales: Boolean($("payRecordToSales")?.checked),
+          proofImage: draftPayProofImage
         })
       });
+      draftPayProofImage = null;
+      if ($("payProofInput")) $("payProofInput").value = "";
+      $("payProofPreviewWrap")?.classList.add("hidden");
       $("recordPaymentModal").classList.add("hidden");
       await loadPlusData();
       if ($("payRecordToSales")?.checked) await refreshTransactions();
@@ -3309,12 +3325,17 @@ window.convertQuotationToInvoice = async function (id) {
   }
 };
 
+let draftPayProofImage = null;
+
 window.openRecordPaymentModal = function (id) {
   const d = plusDocsCache.find((x) => x.id === id);
   if (!d) return;
   const tot = Number(d.total_amount || 0);
   const dep = Number(d.deposit_amount || 0);
   const bal = Math.max(0, tot - dep);
+  draftPayProofImage = null;
+  if ($("payProofInput")) $("payProofInput").value = "";
+  $("payProofPreviewWrap")?.classList.add("hidden");
   $("payDocId").value = d.id;
   $("payDocTitle").textContent = `Rekod Bayaran — ${d.doc_no}`;
   $("payDocSummary").innerHTML = `Pelanggan: <strong>${escapeHtml(d.customer_name)}</strong> • Jumlah Bil: <strong>${formatRM(tot)}</strong> • Baki Tertunggak: <strong style="color:var(--accent);">${formatRM(bal)}</strong>`;
@@ -3441,30 +3462,164 @@ window.printPlusDoc = function (id) {
   win.document.close();
 };
 
+function buildDocPaperMarkup(doc) {
+  const shopName = (currentUser?.shopName || "KiraKedai").toUpperCase();
+  const logoHtml = currentUser?.logoData
+    ? `<img src="${currentUser.logoData}" alt="Logo" style="max-width:68px;max-height:68px;object-fit:contain;" />`
+    : `<div style="width:56px;height:56px;border:1.5px solid #111;display:grid;place-items:center;font-weight:800;font-size:18px;">${escapeHtml(shopName.slice(0, 2))}</div>`;
+  const addrHtml = currentUser?.shopAddress ? escapeHtml(currentUser.shopAddress).replace(/\r?\n/g, "<br/>") : "";
+  const contactParts = [];
+  if (currentUser?.shopPhone) contactParts.push(`Phone: ${escapeHtml(currentUser.shopPhone)}`);
+  if (currentUser?.shopEmail) contactParts.push(`email: ${escapeHtml(currentUser.shopEmail)}`);
+
+  const typeMap = { quotation: "Quotation", invoice: "Invoice", receipt: "Official Receipt" };
+  const typeLabel = typeMap[doc.doc_type] || "Invoice";
+  const dObj = doc.doc_date ? new Date(doc.doc_date) : new Date();
+  const dateFmt = isNaN(dObj.getTime())
+    ? escapeHtml(doc.doc_date || "")
+    : `${dObj.getDate()}/${dObj.getMonth() + 1}/${dObj.getFullYear()}`;
+  const termsLabel = doc.status === "paid" ? "PAID" : doc.status === "partial" ? "PARTIAL PAID" : doc.status === "draft" ? "DRAFT" : "C.O.D.";
+
+  const rowsHtml = (doc.items || [])
+    .map((it, idx) => {
+      const qty = Number(it.qty || 1);
+      const price = Number(it.price || 0);
+      const sub = qty * price;
+      return `
+        <tr>
+          <td style="text-align:center;padding:6px 4px;">${idx + 1}</td>
+          <td style="padding:6px 4px;">${escapeHtml(it.name)}</td>
+          <td style="text-align:right;padding:6px 4px;">${qty.toFixed(2)}</td>
+          <td style="text-align:right;padding:6px 4px;">${price.toFixed(2)}</td>
+          <td style="text-align:right;padding:6px 4px;">${sub.toFixed(2)}</td>
+        </tr>`;
+    })
+    .join("");
+
+  const totalAmt = Number(doc.total_amount || 0);
+  const depositAmt = Math.max(0, Math.min(totalAmt, Number(doc.deposit_amount || 0)));
+  const balanceAmt = Math.max(0, totalAmt - depositAmt);
+  const words = numberToRinggitWords(balanceAmt);
+  const defaultTerms = "1. Goods sold are neither returnable nor refundable.\n2. Please keep this document for warranty & future reference.";
+  const termsHtml = escapeHtml(currentUser?.jobsheetTerms || defaultTerms).replace(/\r?\n/g, "<br/>");
+  const bankHtml = currentUser?.bankDetails
+    ? `<div style="margin-bottom:6px;font-size:10.5px;">${escapeHtml(currentUser.bankDetails).replace(/\r?\n/g, "<br/>")}</div>`
+    : "";
+
+  return `
+    <div style="background:#fff;color:#111;padding:18px;border:1px solid #cbd5e1;border-radius:8px;font-family:Arial,Helvetica,sans-serif;font-size:11.5px;line-height:1.45;">
+      <div style="display:flex;gap:12px;align-items:flex-start;padding-bottom:10px;border-bottom:1.5px solid #111;">
+        <div>${logoHtml}</div>
+        <div>
+          <div style="font-size:16px;font-weight:800;">${escapeHtml(shopName)}</div>
+          <div style="font-size:10.5px;margin-top:2px;">
+            ${addrHtml ? `${addrHtml}<br/>` : ""}
+            ${contactParts.join(" &nbsp; ")}
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;gap:14px;margin:12px 0;flex-wrap:wrap;">
+        <div style="flex:1.2;min-width:180px;border-left:1px solid #222;border-right:1px solid #222;padding:6px 10px;">
+          <strong>${escapeHtml(doc.customer_name)}</strong><br/>
+          ${doc.customer_phone ? `TEL : ${escapeHtml(doc.customer_phone)}<br/>` : ""}
+        </div>
+        <div style="flex:1;min-width:170px;">
+          <div style="font-size:14px;font-weight:800;margin-bottom:4px;">${escapeHtml(typeLabel)} : ${escapeHtml(doc.doc_no)}</div>
+          <table style="width:100%;border-collapse:collapse;font-size:11px;">
+            <tr><td style="width:65px;">Terms</td><td style="width:10px;">:</td><td>${termsLabel}</td></tr>
+            <tr><td>Date</td><td>:</td><td>${dateFmt}</td></tr>
+            <tr><td>Page</td><td>:</td><td>1 of 1</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <table style="width:100%;border-collapse:collapse;margin-top:6px;">
+        <thead>
+          <tr style="border-top:1.5px solid #111;border-bottom:1.5px solid #111;font-size:10.5px;">
+            <th style="text-align:center;padding:5px 4px;width:28px;">No</th>
+            <th style="text-align:left;padding:5px 4px;">Description</th>
+            <th style="text-align:right;padding:5px 4px;">Qty</th>
+            <th style="text-align:right;padding:5px 4px;">Price</th>
+            <th style="text-align:right;padding:5px 4px;">Total (RM)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+        </tbody>
+      </table>
+
+      <div style="border-top:1.5px solid #111;margin-top:24px;padding-top:8px;">
+        <div style="font-size:10px;font-weight:600;margin-bottom:6px;">${escapeHtml(words)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+          <div style="flex:1;font-size:10.5px;">
+            ${doc.notes ? `<strong>Nota:</strong> ${escapeHtml(doc.notes)}` : ""}
+          </div>
+          <div style="min-width:210px;text-align:right;">
+            <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px;">
+              <span>Total Amount Due</span>
+              <span>${totalAmt.toFixed(2)}</span>
+            </div>
+            ${depositAmt > 0 ? `
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+              <span>Deposit Paid</span>
+              <span>- ${depositAmt.toFixed(2)}</span>
+            </div>` : ""}
+            <div style="border:1.2px solid #111;padding:5px 10px;display:flex;justify-content:space-between;font-weight:800;font-size:12px;">
+              <span>${depositAmt > 0 ? "Balance Due (RM)" : "Total Payable (RM)"}</span>
+              <span>${balanceAmt.toFixed(2)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;font-size:10px;line-height:1.4;">
+        ${bankHtml}
+        ${termsHtml}
+      </div>
+
+      <div style="display:flex;justify-content:space-between;margin-top:34px;padding:0 10px;">
+        <div style="width:140px;border-top:1px solid #111;text-align:center;padding-top:4px;font-weight:700;font-size:10.5px;">Authorised Signature</div>
+        <div style="width:140px;border-top:1px solid #111;text-align:center;padding-top:4px;font-weight:700;font-size:10.5px;">Customer Signature</div>
+      </div>
+    </div>
+  `;
+}
+
+window.viewPaymentProof = async function (paymentId) {
+  try {
+    const { proofImage, receiptNo } = await apiFetch(`/api/plus/payments/${paymentId}/proof`);
+    $("modalTitle").textContent = `Slip Bukti Bayaran — ${receiptNo}`;
+    $("modalBody").innerHTML = `<img src="${proofImage}" alt="Slip Bukti Bayaran" style="width:100%;border-radius:10px;" />`;
+    $("receiptModal").classList.remove("hidden");
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
 window.previewPlusDoc = function (id) {
   const doc = plusDocsCache.find((d) => d.id === id);
   if (!doc) return;
   const typeTitle = doc.doc_type === "quotation" ? "QUOTATION" : doc.doc_type === "receipt" ? "RESIT RASMI" : "INVOIS";
-  const itemsHtml = (doc.items || [])
-    .map((it) => `<tr><td style="padding:5px 0;">${escapeHtml(it.name)} (x${it.qty})</td><td style="text-align:right;">${formatRM(it.qty * it.price)}</td></tr>`)
-    .join("");
   const totalAmt = Number(doc.total_amount || 0);
   const depositAmt = Math.max(0, Math.min(totalAmt, Number(doc.deposit_amount || 0)));
   const balanceAmt = Math.max(0, totalAmt - depositAmt);
+
   const paymentsHtml = Array.isArray(doc.payments) && doc.payments.length
     ? `<div style="margin-top:12px;border-top:1px solid var(--border);padding-top:8px;">
-         <strong style="font-size:0.82rem;">Sejarah Bayaran &amp; Resit:</strong>
+         <strong style="font-size:0.84rem;">Sejarah Bayaran &amp; Resit Pelanggan:</strong>
          <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
            ${doc.payments
              .map(
                (p) => `
-               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--glass-subtle);padding:6px 9px;border-radius:8px;font-size:0.78rem;">
+               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--glass-subtle);padding:8px 10px;border-radius:8px;font-size:0.78rem;flex-wrap:wrap;">
                  <div>
                    <strong>${escapeHtml(p.receipt_no)}</strong> • ${p.payment_date} (${escapeHtml(p.payment_method)})<br/>
                    <span style="color:var(--muted);">${escapeHtml(p.notes || "Bayaran diterima")}</span>
                  </div>
-                 <div style="display:flex;align-items:center;gap:5px;">
+                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                    <strong>${formatRM(p.amount)}</strong>
+                   ${p.has_proof ? `<button type="button" class="btn btn-secondary btn-sm" onclick="viewPaymentProof(${p.id})">Lihat Slip</button>` : ""}
                    <button type="button" class="btn btn-secondary btn-sm" onclick="printPaymentReceipt(${doc.id}, ${p.id})">Cetak Resit</button>
                    <button type="button" class="btn btn-secondary btn-sm" onclick="sendPaymentReceiptWhatsApp(${doc.id}, ${p.id})">WA</button>
                  </div>
@@ -3477,32 +3632,13 @@ window.previewPlusDoc = function (id) {
 
   $("docPreviewTitle").textContent = `${typeTitle} #${doc.doc_no}`;
   $("docPreviewBody").innerHTML = `
-    <div style="font-size:0.86rem;line-height:1.5;">
-      <strong>${escapeHtml(currentUser?.shopName || "KiraKedai")}</strong><br/>
-      Kepada: <strong>${escapeHtml(doc.customer_name)}</strong> (${escapeHtml(doc.customer_phone || "-")})<br/>
-      Tarikh: ${doc.doc_date} • Status: <strong>${doc.status.toUpperCase()}</strong>
-      <table style="width:100%;margin:10px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
-        ${itemsHtml}
-      </table>
-      <div style="display:flex;justify-content:space-between;font-size:0.92rem;">
-        <span>Jumlah Bil</span>
-        <strong>${formatRM(totalAmt)}</strong>
-      </div>
-      ${depositAmt > 0 ? `
-      <div style="display:flex;justify-content:space-between;font-size:0.9rem;color:var(--shop);">
-        <span>Telah Dibayar</span>
-        <strong>- ${formatRM(depositAmt)}</strong>
-      </div>` : ""}
-      <div style="display:flex;justify-content:space-between;font-size:1.05rem;margin-top:4px;padding-top:4px;border-top:1px solid var(--border);">
-        <strong>${depositAmt > 0 ? "BAKI PERLU DIBAYAR" : "JUMLAH BESAR"}</strong>
-        <strong style="color:var(--accent);">${formatRM(balanceAmt)}</strong>
-      </div>
-      ${doc.notes ? `<p class="hint" style="margin-top:8px;">Nota: ${escapeHtml(doc.notes)}</p>` : ""}
-      ${paymentsHtml}
-      <div style="display:flex;gap:8px;margin-top:12px;">
-        ${doc.doc_type === "invoice" && balanceAmt > 0 ? `<button type="button" class="btn btn-accent" style="flex:1;" onclick="$('docPreviewModal').classList.add('hidden');openRecordPaymentModal(${doc.id});">Rekod Bayaran</button>` : ""}
-        <button type="button" class="btn btn-primary" style="flex:1;" onclick="printPlusDoc(${doc.id})">Cetak PDF (A4)</button>
-      </div>
+    <div style="overflow-x:auto;">
+      ${buildDocPaperMarkup(doc)}
+    </div>
+    ${paymentsHtml}
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      ${doc.doc_type === "invoice" && balanceAmt > 0 ? `<button type="button" class="btn btn-accent" style="flex:1;" onclick="$('docPreviewModal').classList.add('hidden');openRecordPaymentModal(${doc.id});">Rekod Bayaran / Lampir Slip</button>` : ""}
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="printPlusDoc(${doc.id})">Cetak / Simpan PDF (A4)</button>
     </div>
   `;
   $("docPreviewModal").classList.remove("hidden");

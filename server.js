@@ -1864,7 +1864,9 @@ app.get("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription,
       ),
       pool.query(
         `SELECT id, document_id, receipt_no, amount, payment_method,
-                to_char(payment_date, 'YYYY-MM-DD') AS payment_date, notes, created_at
+                to_char(payment_date, 'YYYY-MM-DD') AS payment_date, notes,
+                (proof_image IS NOT NULL AND proof_image <> '') AS has_proof,
+                created_at
          FROM document_payments
          WHERE shop_id = $1 AND deleted_at IS NULL
          ORDER BY created_at ASC`,
@@ -2026,11 +2028,12 @@ app.post("/api/plus/documents/:id/convert", ensureDb, requireAuth, requireActive
 // Rekod Bayaran Separa / Deposit / Penuh & Jana Resit Bayaran (RC-xxxxxx)
 app.post("/api/plus/documents/:id/payments", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   const docId = Number(req.params.id);
-  const { amount, paymentMethod, paymentDate, notes, recordToSales } = req.body || {};
+  const { amount, paymentMethod, paymentDate, notes, recordToSales, proofImage } = req.body || {};
   const numAmount = Number(amount);
   if (!docId || isNaN(numAmount) || numAmount <= 0) {
     return res.status(400).json({ error: "Jumlah bayaran mesti lebih daripada RM 0." });
   }
+  const cleanProof = typeof proofImage === "string" && proofImage.startsWith("data:image/") ? proofImage.slice(0, 2000000) : null;
 
   const client = await pool.connect();
   try {
@@ -2048,9 +2051,9 @@ app.post("/api/plus/documents/:id/payments", ensureDb, requireAuth, requireActiv
 
     const rcNo = `RC-${Date.now().toString().slice(-6)}`;
     const payRes = await client.query(
-      `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, amount, payment_method, payment_date, notes)
-       VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE), $8)
-       RETURNING id, document_id, receipt_no, amount, payment_method, to_char(payment_date, 'YYYY-MM-DD') AS payment_date, notes, created_at`,
+      `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, amount, payment_method, payment_date, notes, proof_image)
+       VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE), $8, $9)
+       RETURNING id, document_id, receipt_no, amount, payment_method, to_char(payment_date, 'YYYY-MM-DD') AS payment_date, notes, (proof_image IS NOT NULL) AS has_proof, created_at`,
       [
         req.session.shopId,
         docId,
@@ -2059,7 +2062,8 @@ app.post("/api/plus/documents/:id/payments", ensureDb, requireAuth, requireActiv
         numAmount.toFixed(2),
         (paymentMethod || "Tunai").trim(),
         paymentDate || null,
-        (notes || "").trim()
+        (notes || "").trim(),
+        cleanProof
       ]
     );
     const payment = payRes.rows[0];
@@ -2113,6 +2117,25 @@ app.post("/api/plus/documents/:id/payments", ensureDb, requireAuth, requireActiv
     res.status(500).json({ error: "Gagal merekod bayaran." });
   } finally {
     client.release();
+  }
+});
+
+app.get("/api/plus/payments/:id/proof", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const payId = Number(req.params.id);
+  if (!payId) return res.status(400).json({ error: "ID bayaran tidak sah." });
+  try {
+    const r = await pool.query(
+      `SELECT id, receipt_no, proof_image
+       FROM document_payments
+       WHERE id = $1 AND shop_id = $2 AND deleted_at IS NULL`,
+      [payId, req.session.shopId]
+    );
+    const row = r.rows[0];
+    if (!row || !row.proof_image) return res.status(404).json({ error: "Slip bukti bayaran tidak ditemui." });
+    res.json({ proofImage: row.proof_image, receiptNo: row.receipt_no });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal memuatkan slip bukti bayaran." });
   }
 });
 

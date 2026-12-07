@@ -214,10 +214,13 @@ CREATE TABLE IF NOT EXISTS document_payments (
   payment_method VARCHAR(60) NOT NULL DEFAULT 'Tunai',
   payment_date DATE NOT NULL DEFAULT CURRENT_DATE,
   notes TEXT NOT NULL DEFAULT '',
+  proof_image TEXT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   deleted_at TIMESTAMPTZ NULL,
   deleted_by INTEGER NULL REFERENCES users(id)
 );
+
+ALTER TABLE document_payments ADD COLUMN IF NOT EXISTS proof_image TEXT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_doc_payments_doc ON document_payments(shop_id, document_id, deleted_at);
 

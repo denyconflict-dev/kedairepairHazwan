@@ -1167,6 +1167,11 @@
           </select>
           <label for="payNotes">Nota Bayaran (cth: Deposit order barang / Baki)</label>
           <input type="text" id="payNotes" placeholder="cth: Deposit awal / Bayaran penuh" style="margin-bottom:10px;" />
+          <label for="payProofInput">Lampiran Slip / Resit Bayaran Pelanggan (Gambar — Pilihan)</label>
+          <input type="file" id="payProofInput" accept="image/*" style="margin-bottom:8px;" />
+          <div id="payProofPreviewWrap" class="hidden" style="margin-bottom:10px;text-align:center;">
+            <img id="payProofPreviewImg" alt="Slip Bayaran" style="max-height:140px;border-radius:8px;border:1px solid var(--border);" />
+          </div>
           <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;cursor:pointer;color:var(--text);">
             <input type="checkbox" id="payRecordToSales" checked style="width:auto;" />
             <span>Rekod juga sebagai Duit Masuk (Jualan POS) tarikh ini</span>
@@ -1296,7 +1301,7 @@
   <!-- Modal: Pratonton & Cetak Dokumen Plus+ -->
   <div id="docPreviewModal" class="modal hidden">
     <div class="modal-backdrop"></div>
-    <div class="modal-content">
+    <div class="modal-content" style="max-width:740px;">
       <div class="card-header">
         <h3 id="docPreviewTitle">Dokumen</h3>
         <button id="btnCloseDocPreview" class="icon-btn">✕</button>
@@ -1322,7 +1327,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261207k"></script>
+  <script src="app.js?v=20261207l"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";
