@@ -1377,6 +1377,32 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnCloseEditSale").addEventListener("click", () => $("editSaleModal").classList.add("hidden"));
   $("btnCloseEditExpense").addEventListener("click", () => $("editExpenseModal").classList.add("hidden"));
   $("btnCloseEditJobsheet")?.addEventListener("click", () => $("editJobsheetModal").classList.add("hidden"));
+  $("btnCloseEditInventory")?.addEventListener("click", () => $("editInventoryModal").classList.add("hidden"));
+
+  $("editInventoryForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = Number($("editInvId").value);
+    if (!id) return;
+    try {
+      await apiFetch(`/api/plus/inventory/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          name: $("editInvName").value.trim(),
+          sku: $("editInvSku").value.trim(),
+          category: $("editInvCategory").value.trim() || "Umum",
+          stockQty: parseInt($("editInvQty").value, 10) || 0,
+          minStock: parseInt($("editInvMin").value, 10) || 2,
+          costPrice: parseFloat($("editInvCost").value) || 0,
+          sellPrice: parseFloat($("editInvSell").value) || 0
+        })
+      });
+      $("editInventoryModal").classList.add("hidden");
+      await loadPlusData();
+      showToast("Barang inventori berjaya dikemas kini!");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
 
   $("editJobsheetForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -2411,6 +2437,7 @@ function renderInventoryList() {
               <div class="tx-right">
                 <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
                   <button type="button" class="btn btn-secondary btn-sm" onclick="printInventoryLabel(${it.id})" title="Cetak Label Barcode Thermal">🏷️ Label</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="openEditInventory(${it.id})" title="Edit Barang Inventori">✏️ Edit</button>
                   <div class="qty-ctrl">
                     <button type="button" onclick="adjustInventory(${it.id}, -1)">-</button>
                     <span>${it.stock_qty}</span>
@@ -2813,6 +2840,20 @@ window.printJobsheet = function (id) {
 </body>
 </html>`);
   win.document.close();
+};
+
+window.openEditInventory = function (id) {
+  const it = plusInventoryCache.find((x) => x.id === id);
+  if (!it) return;
+  $("editInvId").value = it.id;
+  $("editInvName").value = it.name || "";
+  $("editInvSku").value = it.sku || "";
+  $("editInvCategory").value = it.category || "Umum";
+  $("editInvQty").value = Number(it.stock_qty || 0);
+  $("editInvMin").value = Number(it.min_stock ?? 2);
+  $("editInvCost").value = Number(it.cost_price || 0).toFixed(2);
+  $("editInvSell").value = Number(it.sell_price || 0).toFixed(2);
+  $("editInventoryModal").classList.remove("hidden");
 };
 
 window.openEditJobsheet = function (id) {

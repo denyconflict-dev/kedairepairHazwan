@@ -1026,6 +1026,55 @@
     </div>
   </div>
 
+  <!-- Modal: Edit Inventori (Level 3 — Owner & Staff) -->
+  <div id="editInventoryModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="card-header">
+        <h3>✏️ Edit Barang Inventori</h3>
+        <button id="btnCloseEditInventory" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="editInventoryForm">
+          <input type="hidden" id="editInvId" />
+          <div class="form-grid">
+            <div>
+              <label for="editInvName">Nama Barang / Spare Part</label>
+              <input type="text" id="editInvName" required />
+            </div>
+            <div>
+              <label for="editInvSku">Kod / SKU</label>
+              <input type="text" id="editInvSku" />
+            </div>
+          </div>
+          <label for="editInvCategory">Kategori</label>
+          <input type="text" id="editInvCategory" placeholder="Umum" style="margin-bottom:8px;" />
+          <div class="form-grid">
+            <div>
+              <label for="editInvQty">Kuantiti Stok</label>
+              <input type="number" id="editInvQty" min="0" required />
+            </div>
+            <div>
+              <label for="editInvMin">Amaran Stok Minima</label>
+              <input type="number" id="editInvMin" min="0" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label for="editInvCost">Harga Kos (RM)</label>
+              <input type="number" id="editInvCost" step="0.01" min="0" />
+            </div>
+            <div>
+              <label for="editInvSell">Harga Jual (RM)</label>
+              <input type="number" id="editInvSell" step="0.01" min="0" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary full-width" style="margin-top:8px;">💾 Simpan Perubahan Inventori</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Laporan Jualan Lengkap (Harian, Semasa & Bulanan) -->
   <div id="salesReportModal" class="modal hidden">
     <div class="modal-backdrop"></div>
@@ -1167,7 +1216,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261207a"></script>
+  <script src="app.js?v=20261207b"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";
