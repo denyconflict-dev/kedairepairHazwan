@@ -1378,6 +1378,46 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnCloseEditExpense").addEventListener("click", () => $("editExpenseModal").classList.add("hidden"));
   $("btnCloseEditJobsheet")?.addEventListener("click", () => $("editJobsheetModal").classList.add("hidden"));
   $("btnCloseEditInventory")?.addEventListener("click", () => $("editInventoryModal").classList.add("hidden"));
+  $("btnCloseEditDoc")?.addEventListener("click", () => $("editDocModal").classList.add("hidden"));
+
+  $("btnAddEditDocItem")?.addEventListener("click", () => {
+    const name = $("editDocNewName").value.trim();
+    const qty = Math.max(1, parseInt($("editDocNewQty").value, 10) || 1);
+    const price = Math.max(0, parseFloat($("editDocNewPrice").value) || 0);
+    if (!name) return showToast("Masukkan nama item.");
+    editDocItemsCache.push({ name, qty, price });
+    $("editDocNewName").value = "";
+    $("editDocNewQty").value = "1";
+    $("editDocNewPrice").value = "";
+    renderEditDocItems();
+  });
+
+  $("editDocForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = Number($("editDocId").value);
+    if (!id) return;
+    if (!editDocItemsCache.length) return showToast("Sekurang-kurangnya 1 item diperlukan.");
+    try {
+      await apiFetch(`/api/plus/documents/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          docType: $("editDocType").value,
+          status: $("editDocStatus").value,
+          customerName: $("editDocCustomer").value.trim(),
+          customerPhone: $("editDocPhone").value.trim(),
+          docDate: $("editDocDate").value || todayStr(),
+          depositAmount: parseFloat($("editDocDeposit").value) || 0,
+          items: editDocItemsCache,
+          notes: $("editDocNotes").value.trim()
+        })
+      });
+      $("editDocModal").classList.add("hidden");
+      await loadPlusData();
+      showToast("Dokumen berjaya dikemas kini!");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
 
   $("editInventoryForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -2441,8 +2481,11 @@ async function loadPlusData() {
                   <span class="tx-amount amt-jualan">${formatRM(tot)}</span>
                   ${dep > 0 ? `<div class="tx-meta">Baki: <strong>${formatRM(bal)}</strong></div>` : ""}
                 </div>
-                <div style="display:flex;gap:5px;">
+                <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+                  <button class="btn btn-secondary btn-sm" onclick="sendPlusDocWhatsApp(${d.id})">WhatsApp</button>
                   <button class="btn btn-secondary btn-sm" onclick="previewPlusDoc(${d.id})">Lihat</button>
+                  <button class="btn btn-secondary btn-sm" onclick="openEditPlusDoc(${d.id})">Edit</button>
+                  ${d.status !== "paid" ? `<button class="btn btn-accent btn-sm" onclick="markPlusDocPaid(${d.id})" title="Tanda Lunas / Bayar Penuh">Lunas</button>` : ""}
                   ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('documents', ${d.id})">Padam</button>` : ""}
                 </div>
               </div>
@@ -3191,6 +3234,110 @@ function buildPlusDocA4Html(doc) {
 </body>
 </html>`;
 }
+
+let editDocItemsCache = [];
+
+function renderEditDocItems() {
+  const el = $("editDocItemsList");
+  if (!el) return;
+  el.innerHTML = editDocItemsCache
+    .map(
+      (it, idx) => `
+      <div class="tx-item" style="padding:7px 10px;flex-direction:row;align-items:center;">
+        <span style="font-size:0.82rem;">${escapeHtml(it.name)} (x${it.qty}) — <strong>${formatRM(Number(it.qty) * Number(it.price))}</strong></span>
+        <button type="button" class="link-btn danger" onclick="editDocItemsCache.splice(${idx},1);renderEditDocItems();">Buang</button>
+      </div>`
+    )
+    .join("");
+}
+
+window.openEditPlusDoc = function (id) {
+  const d = plusDocsCache.find((x) => x.id === id);
+  if (!d) return;
+  $("editDocId").value = d.id;
+  $("editDocTitle").textContent = `Edit ${d.doc_no || "Dokumen"}`;
+  $("editDocType").value = d.doc_type || "invoice";
+  $("editDocStatus").value = d.status || "sent";
+  $("editDocCustomer").value = d.customer_name || "";
+  $("editDocPhone").value = d.customer_phone || "";
+  $("editDocDate").value = d.doc_date || todayStr();
+  $("editDocDeposit").value = Number(d.deposit_amount || 0).toFixed(2);
+  $("editDocNotes").value = d.notes || "";
+  editDocItemsCache = (d.items || []).map((it) => ({
+    name: it.name,
+    qty: Number(it.qty || 1),
+    price: Number(it.price || 0)
+  }));
+  renderEditDocItems();
+  $("editDocModal").classList.remove("hidden");
+};
+
+window.markPlusDocPaid = async function (id) {
+  const d = plusDocsCache.find((x) => x.id === id);
+  if (!d) return;
+  const tot = Number(d.total_amount || 0);
+  const dep = Number(d.deposit_amount || 0);
+  const bal = Math.max(0, tot - dep);
+  if (!confirm(`Sahkan pembayaran penuh (baki ${formatRM(bal)}) untuk ${d.doc_no}? Status akan bertukar ke LUNAS.`)) return;
+  try {
+    await apiFetch(`/api/plus/documents/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        status: "paid",
+        depositAmount: tot
+      })
+    });
+    await loadPlusData();
+    showToast(`${d.doc_no} ditanda LUNAS (Bayaran Penuh)!`);
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
+window.sendPlusDocWhatsApp = function (id) {
+  const d = plusDocsCache.find((x) => x.id === id);
+  if (!d) return;
+  const shopName = (currentUser?.shopName || "KiraKedai").toUpperCase();
+  const typeLabel = d.doc_type === "quotation" ? "QUOTATION" : d.doc_type === "receipt" ? "RESIT RASMI" : "INVOIS";
+  const tot = Number(d.total_amount || 0);
+  const dep = Math.max(0, Math.min(tot, Number(d.deposit_amount || 0)));
+  const bal = Math.max(0, tot - dep);
+  const isPaid = d.status === "paid" || bal <= 0;
+
+  const itemLines = (d.items || [])
+    .map((it, i) => `${i + 1}. ${it.name} (x${it.qty}) — ${formatRM(Number(it.qty) * Number(it.price))}`)
+    .join("\n");
+
+  const lines = [
+    `*${typeLabel} — ${shopName}*`,
+    currentUser?.shopPhone ? `Tel: ${currentUser.shopPhone}` : null,
+    `-------------------------`,
+    `*No. Dokumen:* ${d.doc_no}`,
+    `*Tarikh:* ${d.doc_date}`,
+    `*Kepada:* ${d.customer_name}`,
+    `*Status:* ${isPaid ? "LUNAS / PAID ✅" : "BELUM LUNAS"}`,
+    `-------------------------`,
+    itemLines,
+    `-------------------------`,
+    `• *Jumlah Bil:* ${formatRM(tot)}`,
+    dep > 0 && !isPaid ? `• *Deposit Dibayar:* ${formatRM(dep)}` : null,
+    `• *${isPaid ? "Baki Bayaran:" : "Baki Perlu Dibayar:"}* ${formatRM(isPaid ? 0 : bal)}`,
+    d.notes ? `• *Nota:* ${d.notes}` : null,
+    `-------------------------`,
+    `Terima kasih kerana berurusan dengan *${shopName}*.`
+  ].filter(Boolean);
+
+  let waPhone = String(d.customer_phone || "").trim();
+  if (waPhone.startsWith("+")) {
+    waPhone = waPhone.replace(/\D/g, "");
+  } else {
+    waPhone = waPhone.replace(/\D/g, "");
+    if (waPhone.startsWith("0")) waPhone = "60" + waPhone.slice(1);
+  }
+  const encoded = encodeURIComponent(lines.join("\n"));
+  const url = waPhone ? `https://wa.me/${waPhone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+  window.open(url, "_blank");
+};
 
 window.printPlusDoc = function (id) {
   const doc = plusDocsCache.find((d) => d.id === id);

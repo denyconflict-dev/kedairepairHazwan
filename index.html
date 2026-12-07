@@ -1055,6 +1055,71 @@
     </div>
   </div>
 
+  <!-- Modal: Edit Dokumen (Invois / Quotation / Resit Rasmi) -->
+  <div id="editDocModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="card-header">
+        <h3 id="editDocTitle">Edit Dokumen</h3>
+        <button id="btnCloseEditDoc" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="editDocForm">
+          <input type="hidden" id="editDocId" />
+          <div class="form-grid">
+            <div>
+              <label for="editDocType">Jenis Dokumen</label>
+              <select id="editDocType">
+                <option value="quotation">Quotation (Sebut Harga)</option>
+                <option value="invoice">Invois</option>
+                <option value="receipt">Resit Rasmi</option>
+              </select>
+            </div>
+            <div>
+              <label for="editDocStatus">Status Pembayaran</label>
+              <select id="editDocStatus">
+                <option value="draft">Draft</option>
+                <option value="sent">Belum Lunas (Sent)</option>
+                <option value="paid">Lunas / Selesai (Paid)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label for="editDocCustomer">Nama Pelanggan</label>
+              <input type="text" id="editDocCustomer" required />
+            </div>
+            <div>
+              <label for="editDocPhone">No. Telefon</label>
+              <input type="text" id="editDocPhone" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label for="editDocDate">Tarikh</label>
+              <input type="date" id="editDocDate" required />
+            </div>
+            <div>
+              <label for="editDocDeposit">Deposit Dibayar (RM)</label>
+              <input type="number" id="editDocDeposit" step="0.01" min="0" />
+            </div>
+          </div>
+          <label>Item Dokumen</label>
+          <div id="editDocItemsList" class="tx-list" style="margin-bottom:8px;"></div>
+          <div class="form-row" style="margin-bottom:8px;">
+            <input type="text" id="editDocNewName" placeholder="Tambah item baru" />
+            <input type="number" id="editDocNewQty" value="1" min="1" style="max-width:60px;" />
+            <input type="number" id="editDocNewPrice" step="0.01" min="0" placeholder="RM" class="input-price" />
+            <button type="button" id="btnAddEditDocItem" class="btn btn-secondary btn-sm">+</button>
+          </div>
+          <label for="editDocNotes">Nota / Terma</label>
+          <input type="text" id="editDocNotes" style="margin-bottom:12px;" />
+          <button type="submit" class="btn btn-primary full-width">Simpan Perubahan Dokumen</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Laporan Jualan Lengkap (Harian, Semasa & Bulanan) -->
   <div id="salesReportModal" class="modal hidden">
     <div class="modal-backdrop"></div>
@@ -1200,7 +1265,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261207i"></script>
+  <script src="app.js?v=20261207j"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

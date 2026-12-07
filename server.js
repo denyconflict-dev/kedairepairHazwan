@@ -1919,8 +1919,9 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
 
 app.put("/api/plus/documents/:id", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   const docId = Number(req.params.id);
-  const { status, customerName, customerPhone, items, depositAmount, notes } = req.body || {};
+  const { docType, docDate, status, customerName, customerPhone, items, depositAmount, notes } = req.body || {};
   if (!docId) return res.status(400).json({ error: "ID dokumen tidak sah." });
+  const validType = ["quotation", "invoice", "receipt"].includes(docType) ? docType : null;
   const validStatus = ["draft", "sent", "paid"].includes(status) ? status : null;
   let cleanItemsJson = null;
   let totalAmount = null;
@@ -1939,17 +1940,21 @@ app.put("/api/plus/documents/:id", ensureDb, requireAuth, requireActiveSubscript
   try {
     const r = await pool.query(
       `UPDATE documents
-       SET status = COALESCE($1, status),
-           customer_name = COALESCE($2, customer_name),
-           customer_phone = COALESCE($3, customer_phone),
-           items = COALESCE($4::jsonb, items),
-           total_amount = COALESCE($5, total_amount),
-           deposit_amount = COALESCE($6, deposit_amount),
-           notes = COALESCE($7, notes),
+       SET doc_type = COALESCE($1, doc_type),
+           doc_date = COALESCE($2::date, doc_date),
+           status = COALESCE($3, status),
+           customer_name = COALESCE($4, customer_name),
+           customer_phone = COALESCE($5, customer_phone),
+           items = COALESCE($6::jsonb, items),
+           total_amount = COALESCE($7, total_amount),
+           deposit_amount = COALESCE($8, deposit_amount),
+           notes = COALESCE($9, notes),
            updated_at = NOW()
-       WHERE id = $8 AND shop_id = $9 AND deleted_at IS NULL
+       WHERE id = $10 AND shop_id = $11 AND deleted_at IS NULL
        RETURNING id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, updated_at`,
       [
+        validType,
+        docDate || null,
         validStatus,
         customerName ? customerName.trim().slice(0, 150) : null,
         customerPhone !== undefined ? String(customerPhone).trim().slice(0, 40) : null,
