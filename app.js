@@ -2156,6 +2156,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderDocDraftItems();
   });
 
+  $("docDeposit")?.addEventListener("input", updateDocSummaryUI);
+
   $("docForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!docDraftItems.length) return showToast("Tambah sekurang-kurangnya 1 item.");
@@ -2168,6 +2170,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           customerName: $("docCustomer").value.trim(),
           customerPhone: $("docPhone").value.trim(),
           items: docDraftItems,
+          depositAmount: parseFloat($("docDeposit")?.value) || 0,
           notes: $("docNotes").value.trim()
         })
       });
@@ -2175,6 +2178,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       renderDocDraftItems();
       $("docForm").reset();
       $("docDate").value = todayStr();
+      updateDocSummaryUI();
       await loadPlusData();
       showToast("Dokumen berjaya dijana!");
     } catch (err) {
@@ -2232,6 +2236,15 @@ window.requestPlanUpgrade = async function (targetPlan) {
   }
 };
 
+function updateDocSummaryUI() {
+  const total = docDraftItems.reduce((s, it) => s + Number(it.qty || 1) * Number(it.price || 0), 0);
+  const deposit = Math.max(0, Math.min(total, parseFloat($("docDeposit")?.value) || 0));
+  const balance = Math.max(0, total - deposit);
+  if ($("docSumTotal")) $("docSumTotal").textContent = formatRM(total);
+  if ($("docSumDeposit")) $("docSumDeposit").textContent = formatRM(deposit);
+  if ($("docSumBalance")) $("docSumBalance").textContent = formatRM(balance);
+}
+
 function renderDocDraftItems() {
   const el = $("docDraftItems");
   if (!el) return;
@@ -2244,7 +2257,39 @@ function renderDocDraftItems() {
       </div>`
     )
     .join("");
+  updateDocSummaryUI();
 }
+
+window.createInvoiceFromJobsheet = function (id) {
+  const j = plusJobsheetsCache.find((x) => x.id === id);
+  if (!j) return;
+
+  // Tukar ke sub-tab Invois/Quote
+  document.querySelectorAll(".plus-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.plustab === "docs"));
+  document.querySelectorAll(".plus-subtab").forEach((p) => p.classList.add("hidden"));
+  $("plus-tab-docs")?.classList.remove("hidden");
+
+  if ($("docType")) $("docType").value = "invoice";
+  if ($("docDate")) $("docDate").value = todayStr();
+  if ($("docCustomer")) $("docCustomer").value = j.customer_name || "";
+  if ($("docPhone")) $("docPhone").value = j.customer_phone || "";
+  if ($("docDeposit")) $("docDeposit").value = Number(j.deposit_paid || 0) > 0 ? Number(j.deposit_paid).toFixed(2) : "";
+  if ($("docNotes")) $("docNotes").value = `Rujukan Jobsheet ${j.job_no || ""}`;
+
+  const deviceStr = [j.brand, j.device_model].filter(Boolean).join(" ").trim();
+  const svcDesc = [deviceStr, j.diagnosis || j.problem_desc].filter(Boolean).join(" — ");
+  docDraftItems = [];
+  if ($("docItemName")) $("docItemName").value = svcDesc || "Servis Baiki";
+  if ($("docItemQty")) $("docItemQty").value = "1";
+  if ($("docItemPrice")) {
+    const est = Number(j.final_cost > 0 ? j.final_cost : j.estimated_cost || 0);
+    $("docItemPrice").value = est > 0 ? est.toFixed(2) : "";
+    $("docItemPrice").focus();
+  }
+  renderDocDraftItems();
+  showToast(`Maklumat ${j.job_no} dimuatkan! Masukkan harga servis & tekan +.`);
+  $("plus-tab-docs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+};
 
 let plusJobsheetsCache = [];
 
@@ -2336,6 +2381,7 @@ function renderJobsheetsList(resetPage = false) {
                 <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
                   <button class="btn btn-secondary btn-sm" onclick="sendJobsheetWhatsApp(${j.id})" title="Hantar salinan ke WhatsApp pelanggan">💬 WhatsApp</button>
                   <button class="btn btn-secondary btn-sm" onclick="printJobsheet(${j.id})" title="Cetak Jobsheet A4">🖨️ Cetak</button>
+                  <button class="btn btn-primary btn-sm" onclick="createInvoiceFromJobsheet(${j.id})" title="Buat Invois dari Jobsheet">📄 Invois</button>
                   <button class="btn btn-secondary btn-sm" onclick="openEditJobsheet(${j.id})" title="Edit Jobsheet">✏️ Edit</button>
                   <select class="select-sm" onchange="updateJobsheetStatus(${j.id}, this.value)" style="padding:3px 6px;font-size:0.72rem;">
                     ${Object.entries(jsStatusLabels).map(([k, v]) => `<option value="${k}" ${j.status === k ? "selected" : ""}>${v}</option>`).join("")}
@@ -2380,22 +2426,28 @@ async function loadPlusData() {
     const docTypeLabels = { quotation: "QUOTATION", invoice: "INVOIS", receipt: "RESIT RASMI" };
     $("documentsList").innerHTML = documents.length
       ? documents
-          .map(
-            (d) => `
+          .map((d) => {
+            const tot = Number(d.total_amount || 0);
+            const dep = Number(d.deposit_amount || 0);
+            const bal = Math.max(0, tot - dep);
+            return `
             <div class="tx-item">
               <div class="tx-left">
                 <div class="tx-title">${escapeHtml(d.doc_no)} • ${escapeHtml(d.customer_name)}</div>
-                <div class="tx-meta">${d.doc_date} • ${docTypeLabels[d.doc_type] || d.doc_type} (${d.status.toUpperCase()})</div>
+                <div class="tx-meta">${d.doc_date} • ${docTypeLabels[d.doc_type] || d.doc_type} (${d.status.toUpperCase()})${dep > 0 ? ` • Deposit: ${formatRM(dep)}` : ""}</div>
               </div>
               <div class="tx-right">
-                <span class="tx-amount amt-jualan">${formatRM(d.total_amount)}</span>
+                <div style="text-align:right;">
+                  <span class="tx-amount amt-jualan">${formatRM(tot)}</span>
+                  ${dep > 0 ? `<div class="tx-meta">Baki: <strong>${formatRM(bal)}</strong></div>` : ""}
+                </div>
                 <div style="display:flex;gap:5px;">
-                  <button class="btn btn-secondary btn-sm" onclick="previewPlusDoc(${d.id})">👁️ Lihat</button>
-                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('documents', ${d.id})">🗑️</button>` : ""}
+                  <button class="btn btn-secondary btn-sm" onclick="previewPlusDoc(${d.id})">Lihat</button>
+                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('documents', ${d.id})">Padam</button>` : ""}
                 </div>
               </div>
-            </div>`
-          )
+            </div>`;
+          })
           .join("")
       : '<p class="empty-msg">Belum ada dokumen.</p>';
 
@@ -3014,7 +3066,9 @@ function buildPlusDocA4Html(doc) {
     .join("");
 
   const totalAmt = Number(doc.total_amount || 0);
-  const words = numberToRinggitWords(totalAmt);
+  const depositAmt = Math.max(0, Math.min(totalAmt, Number(doc.deposit_amount || 0)));
+  const balanceAmt = Math.max(0, totalAmt - depositAmt);
+  const words = numberToRinggitWords(balanceAmt);
   const defaultTerms = "1. Goods sold are neither returnable nor refundable.\n2. Please keep this document for warranty & future reference.";
   const termsHtml = escapeHtml(currentUser?.jobsheetTerms || defaultTerms).replace(/\r?\n/g, "<br/>");
 
@@ -3112,9 +3166,14 @@ function buildPlusDocA4Html(doc) {
         <span>Total Amount Due</span>
         <span>${totalAmt.toFixed(2)}</span>
       </div>
+      ${depositAmt > 0 ? `
+      <div class="total-due-row" style="font-weight:500;">
+        <span>Deposit Paid</span>
+        <span>- ${depositAmt.toFixed(2)}</span>
+      </div>` : ""}
       <div class="payable-box">
-        <span>Total Payable (RM)</span>
-        <strong>${totalAmt.toFixed(2)}</strong>
+        <span>${depositAmt > 0 ? "Balance Due (RM)" : "Total Payable (RM)"}</span>
+        <strong>${balanceAmt.toFixed(2)}</strong>
       </div>
     </div>
   </div>
@@ -3153,6 +3212,9 @@ window.previewPlusDoc = function (id) {
   const itemsHtml = (doc.items || [])
     .map((it) => `<tr><td style="padding:5px 0;">${escapeHtml(it.name)} (x${it.qty})</td><td style="text-align:right;">${formatRM(it.qty * it.price)}</td></tr>`)
     .join("");
+  const totalAmt = Number(doc.total_amount || 0);
+  const depositAmt = Math.max(0, Math.min(totalAmt, Number(doc.deposit_amount || 0)));
+  const balanceAmt = Math.max(0, totalAmt - depositAmt);
   $("docPreviewTitle").textContent = `${typeTitle} #${doc.doc_no}`;
   $("docPreviewBody").innerHTML = `
     <div style="font-size:0.86rem;line-height:1.5;">
@@ -3162,9 +3224,18 @@ window.previewPlusDoc = function (id) {
       <table style="width:100%;margin:10px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
         ${itemsHtml}
       </table>
-      <div style="display:flex;justify-content:space-between;font-size:1rem;">
-        <strong>JUMLAH BESAR</strong>
-        <strong>${formatRM(doc.total_amount)}</strong>
+      <div style="display:flex;justify-content:space-between;font-size:0.92rem;">
+        <span>Jumlah Bil</span>
+        <strong>${formatRM(totalAmt)}</strong>
+      </div>
+      ${depositAmt > 0 ? `
+      <div style="display:flex;justify-content:space-between;font-size:0.9rem;color:var(--shop);">
+        <span>Deposit Dibayar</span>
+        <strong>- ${formatRM(depositAmt)}</strong>
+      </div>` : ""}
+      <div style="display:flex;justify-content:space-between;font-size:1.05rem;margin-top:4px;padding-top:4px;border-top:1px solid var(--border);">
+        <strong>${depositAmt > 0 ? "BAKI PERLU DIBAYAR" : "JUMLAH BESAR"}</strong>
+        <strong style="color:var(--accent);">${formatRM(balanceAmt)}</strong>
       </div>
       ${doc.notes ? `<p class="hint" style="margin-top:8px;">Nota: ${escapeHtml(doc.notes)}</p>` : ""}
       <button type="button" class="btn btn-primary full-width" style="margin-top:12px;" onclick="printPlusDoc(${doc.id})">Cetak / Simpan PDF (A4)</button>

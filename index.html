@@ -640,9 +640,22 @@
                   <button type="button" id="btnAddDocItem" class="btn btn-secondary btn-sm">+</button>
                 </div>
                 <div id="docDraftItems" class="tx-list" style="margin-bottom:8px;"></div>
-                <label for="docNotes">Nota / Terma (Pilihan)</label>
-                <input type="text" id="docNotes" placeholder="cth: Waranti 3 bulan" style="margin-bottom:10px;" />
-                <button type="submit" class="btn btn-accent full-width">✅ Jana &amp; Simpan Dokumen</button>
+                <div class="form-grid" style="margin-bottom:8px;">
+                  <div>
+                    <label for="docDeposit">Deposit Dibayar (RM — Pilihan)</label>
+                    <input type="number" id="docDeposit" step="0.01" min="0" placeholder="0.00" />
+                  </div>
+                  <div>
+                    <label for="docNotes">Nota / Terma (Pilihan)</label>
+                    <input type="text" id="docNotes" placeholder="cth: Waranti 3 bulan" />
+                  </div>
+                </div>
+                <div id="docTotalSummary" class="total-bar" style="flex-direction:column;align-items:stretch;gap:4px;font-size:0.86rem;">
+                  <div style="display:flex;justify-content:space-between;"><span>Jumlah Bil:</span><strong id="docSumTotal" style="font-size:0.95rem;color:var(--text);">RM 0.00</strong></div>
+                  <div style="display:flex;justify-content:space-between;"><span>Deposit Dibayar:</span><strong id="docSumDeposit" style="font-size:0.95rem;color:var(--shop);">RM 0.00</strong></div>
+                  <div style="display:flex;justify-content:space-between;border-top:1px solid var(--glass-border);padding-top:4px;margin-top:2px;"><span>BAKI PERLU DIBAYAR:</span><strong id="docSumBalance" style="font-size:1.1rem;">RM 0.00</strong></div>
+                </div>
+                <button type="submit" class="btn btn-accent full-width">Jana &amp; Simpan Dokumen</button>
               </form>
             </div>
             <div class="card">
@@ -1187,7 +1200,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261207h"></script>
+  <script src="app.js?v=20261207i"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

@@ -189,6 +189,7 @@ CREATE TABLE IF NOT EXISTS documents (
   customer_phone VARCHAR(40) NOT NULL DEFAULT '',
   items JSONB NOT NULL DEFAULT '[]'::jsonb,
   total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  deposit_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
   notes TEXT NOT NULL DEFAULT '',
   status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'sent', 'paid')),
   doc_date DATE NOT NULL DEFAULT CURRENT_DATE,
@@ -197,6 +198,8 @@ CREATE TABLE IF NOT EXISTS documents (
   deleted_at TIMESTAMPTZ NULL,
   deleted_by INTEGER NULL REFERENCES users(id)
 );
+
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS deposit_amount NUMERIC(12, 2) NOT NULL DEFAULT 0;
 
 CREATE INDEX IF NOT EXISTS idx_sales_shop_active ON sales(shop_id, deleted_at, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_expenses_shop_active ON expenses(shop_id, deleted_at, created_at DESC);

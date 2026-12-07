@@ -1844,7 +1844,7 @@ app.delete("/api/plus/jobsheets/:id", ensureDb, requireAuth, requireOwner, requi
 app.get("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   try {
     const r = await pool.query(
-      `SELECT id, doc_type, doc_no, customer_name, customer_phone, items, total_amount,
+      `SELECT id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount,
               notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at, updated_at
        FROM documents
        WHERE shop_id = $1 AND deleted_at IS NULL
@@ -1859,7 +1859,7 @@ app.get("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription,
 });
 
 app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
-  const { docType, customerName, customerPhone, items, notes, status, docDate } = req.body || {};
+  const { docType, customerName, customerPhone, items, depositAmount, notes, status, docDate } = req.body || {};
   const validType = ["quotation", "invoice", "receipt"].includes(docType) ? docType : "invoice";
   if (!customerName || !customerName.trim()) {
     return res.status(400).json({ error: "Nama pelanggan diperlukan." });
@@ -1874,15 +1874,16 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
         .filter((it) => it.name)
     : [];
   const totalAmount = cleanItems.reduce((s, it) => s + it.qty * it.price, 0);
+  const cleanDeposit = Math.max(0, Math.min(totalAmount, Number(depositAmount || 0)));
   const prefix = validType === "quotation" ? "QT" : validType === "receipt" ? "RC" : "INV";
   const docNo = `${prefix}-${Date.now().toString().slice(-6)}`;
   const validStatus = ["draft", "sent", "paid"].includes(status) ? status : validType === "receipt" ? "paid" : "sent";
 
   try {
     const r = await pool.query(
-      `INSERT INTO documents (shop_id, user_id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, notes, status, doc_date)
-       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, COALESCE($11::date, CURRENT_DATE))
-       RETURNING id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at`,
+      `INSERT INTO documents (shop_id, user_id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, doc_date)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, COALESCE($12::date, CURRENT_DATE))
+       RETURNING id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at`,
       [
         req.session.shopId,
         req.session.userId,
@@ -1892,6 +1893,7 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
         (customerPhone || "").trim().slice(0, 40),
         JSON.stringify(cleanItems),
         totalAmount.toFixed(2),
+        cleanDeposit.toFixed(2),
         (notes || "").trim(),
         validStatus,
         docDate || null
@@ -1917,7 +1919,7 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
 
 app.put("/api/plus/documents/:id", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   const docId = Number(req.params.id);
-  const { status, customerName, customerPhone, items, notes } = req.body || {};
+  const { status, customerName, customerPhone, items, depositAmount, notes } = req.body || {};
   if (!docId) return res.status(400).json({ error: "ID dokumen tidak sah." });
   const validStatus = ["draft", "sent", "paid"].includes(status) ? status : null;
   let cleanItemsJson = null;
@@ -1933,6 +1935,7 @@ app.put("/api/plus/documents/:id", ensureDb, requireAuth, requireActiveSubscript
     cleanItemsJson = JSON.stringify(cleanItems);
     totalAmount = cleanItems.reduce((s, it) => s + it.qty * it.price, 0).toFixed(2);
   }
+  const cleanDeposit = depositAmount !== undefined ? Math.max(0, Number(depositAmount || 0)).toFixed(2) : null;
   try {
     const r = await pool.query(
       `UPDATE documents
@@ -1941,16 +1944,18 @@ app.put("/api/plus/documents/:id", ensureDb, requireAuth, requireActiveSubscript
            customer_phone = COALESCE($3, customer_phone),
            items = COALESCE($4::jsonb, items),
            total_amount = COALESCE($5, total_amount),
-           notes = COALESCE($6, notes),
+           deposit_amount = COALESCE($6, deposit_amount),
+           notes = COALESCE($7, notes),
            updated_at = NOW()
-       WHERE id = $7 AND shop_id = $8 AND deleted_at IS NULL
-       RETURNING id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, updated_at`,
+       WHERE id = $8 AND shop_id = $9 AND deleted_at IS NULL
+       RETURNING id, doc_type, doc_no, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, updated_at`,
       [
         validStatus,
         customerName ? customerName.trim().slice(0, 150) : null,
         customerPhone !== undefined ? String(customerPhone).trim().slice(0, 40) : null,
         cleanItemsJson,
         totalAmount,
+        cleanDeposit,
         notes !== undefined ? String(notes).trim() : null,
         docId,
         req.session.shopId
