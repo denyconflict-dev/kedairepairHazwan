@@ -663,8 +663,24 @@
                     <input type="number" id="docDeposit" step="0.01" min="0" placeholder="0.00" />
                   </div>
                   <div>
+                    <label for="docDepositMethod">Kaedah Bayaran Deposit</label>
+                    <select id="docDepositMethod">
+                      <option value="Tunai">💵 Cash (Tunai)</option>
+                      <option value="DuitNow QR">📱 DuitNow QR</option>
+                      <option value="Bank Transfer">🏦 Bank Transfer</option>
+                      <option value="Kad">💳 Kad Debit/Kredit</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-grid" style="margin-bottom:8px;">
+                  <div>
                     <label for="docNotes">Nota / Terma (Pilihan)</label>
                     <input type="text" id="docNotes" placeholder="cth: Waranti 3 bulan" />
+                  </div>
+                  <div style="display:flex;align-items:flex-end;padding-bottom:6px;">
+                    <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:0.82rem;">
+                      <input type="checkbox" id="docRecordDepositToSales" checked style="width:auto;" /> Rekod deposit terus ke Jualan Utama
+                    </label>
                   </div>
                 </div>
                 <div style="margin-bottom:10px;">
@@ -690,6 +706,7 @@
                 <h2>Senarai Dokumen</h2>
                 <select id="filterDocsType" class="select-sm">
                   <option value="all">Semua Dokumen</option>
+                  <option value="payments">Resit Bayaran Pelanggan (Deposit / Penuh)</option>
                   <option value="quotation">Quotation Sahaja</option>
                   <option value="unpaid_partial">Invois Belum Lunas / Separa</option>
                   <option value="paid">Invois Lunas (Paid)</option>
@@ -1366,7 +1383,7 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261207s"></script>
+  <script src="app.js?v=20261207t"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

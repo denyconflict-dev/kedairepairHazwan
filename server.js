@@ -1922,7 +1922,7 @@ app.get("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription,
 });
 
 app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
-  const { docType, customerName, customerPhone, items, depositAmount, paymentMethod, notes, status, docDate } = req.body || {};
+  const { docType, customerName, customerPhone, items, depositAmount, paymentMethod, recordToSales, notes, status, docDate } = req.body || {};
   const validType = ["quotation", "invoice", "receipt"].includes(docType) ? docType : "invoice";
   if (!customerName || !customerName.trim()) {
     return res.status(400).json({ error: "Nama pelanggan diperlukan." });
@@ -1978,11 +1978,27 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
     if (cleanDeposit > 0 && validType === "invoice") {
       const rcNo = await nextDocumentNumber(client, req.session.shopId, "RC");
       const payShareToken = crypto.randomBytes(12).toString("hex");
+      const methodLabel = (paymentMethod || "Tunai").trim();
       await client.query(
         `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, share_token, amount, payment_method, payment_date, notes)
          VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::date, CURRENT_DATE), $9)`,
-        [req.session.shopId, doc.id, req.session.userId, rcNo, payShareToken, cleanDeposit.toFixed(2), (paymentMethod || "Tunai").trim(), docDate || null, "Deposit awal"]
+        [req.session.shopId, doc.id, req.session.userId, rcNo, payShareToken, cleanDeposit.toFixed(2), methodLabel, docDate || null, "Deposit awal"]
       );
+      if (recordToSales !== false) {
+        await client.query(
+          `INSERT INTO sales (shop_id, user_id, customer_name, payment_method, amount, notes, sale_date)
+           VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE))`,
+          [
+            req.session.shopId,
+            req.session.userId,
+            customerName.trim().slice(0, 150),
+            methodLabel,
+            cleanDeposit.toFixed(2),
+            `Bayaran ${doc.doc_no} (${rcNo}) — Deposit awal`,
+            docDate || null
+          ]
+        );
+      }
     }
 
     await writeAuditLog(client, {

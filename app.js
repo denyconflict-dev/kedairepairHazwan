@@ -2357,16 +2357,21 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("docForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!docDraftItems.length) return showToast("Tambah sekurang-kurangnya 1 item.");
+    const docTypeVal = $("docType").value;
+    const depositVal = parseFloat($("docDeposit")?.value) || 0;
+    const recordDepositToSales = Boolean($("docRecordDepositToSales")?.checked ?? true);
     try {
       await apiFetch("/api/plus/documents", {
         method: "POST",
         body: JSON.stringify({
-          docType: $("docType").value,
+          docType: docTypeVal,
           docDate: $("docDate").value || todayStr(),
           customerName: $("docCustomer").value.trim(),
           customerPhone: $("docPhone").value.trim(),
           items: docDraftItems,
-          depositAmount: parseFloat($("docDeposit")?.value) || 0,
+          depositAmount: depositVal,
+          paymentMethod: $("docDepositMethod")?.value || "Tunai",
+          recordToSales: recordDepositToSales,
           notes: $("docNotes").value.trim()
         })
       });
@@ -2374,8 +2379,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       renderDocDraftItems();
       $("docForm").reset();
       $("docDate").value = todayStr();
+      if ($("docRecordDepositToSales")) $("docRecordDepositToSales").checked = true;
       updateDocSummaryUI();
       await loadPlusData();
+      if (depositVal > 0 && recordDepositToSales && docTypeVal === "invoice") {
+        await refreshTransactions();
+      }
       showToast("Dokumen berjaya dijana!");
     } catch (err) {
       showToast(err.message);
@@ -3416,6 +3425,38 @@ function renderDocumentsList() {
     paid: { label: "LUNAS", cls: "tag-jualan" }
   };
 
+  if (filter === "payments") {
+    const allPayments = [];
+    plusDocsCache.forEach((d) => {
+      (d.payments || []).forEach((p) => {
+        allPayments.push({ doc: d, p });
+      });
+    });
+    allPayments.sort((a, b) => String(b.p.created_at || b.p.payment_date || "").localeCompare(String(a.p.created_at || a.p.payment_date || "")));
+    el.innerHTML = allPayments.length
+      ? allPayments
+          .map(({ doc, p }) => `
+            <div class="tx-item">
+              <div class="tx-left">
+                <div class="tx-title">${escapeHtml(p.receipt_no)} • ${escapeHtml(doc.customer_name)}</div>
+                <div class="tx-meta">${p.payment_date} • Rujukan: <strong>${escapeHtml(doc.doc_no)}</strong> • ${escapeHtml(p.payment_method)}${p.notes ? ` • ${escapeHtml(p.notes)}` : ""}</div>
+                <div><span class="tag tag-jualan">RESIT BAYARAN</span></div>
+              </div>
+              <div class="tx-right">
+                <span class="tx-amount amt-jualan">${formatRM(p.amount)}</span>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+                  <button class="btn btn-primary btn-sm" onclick="previewPaymentReceipt(${doc.id}, ${p.id})">Lihat Resit</button>
+                  ${p.has_proof ? `<button class="btn btn-secondary btn-sm" onclick="viewPaymentProof(${p.id})">Lihat Slip</button>` : ""}
+                  <button class="btn btn-secondary btn-sm" onclick="printPaymentReceipt(${doc.id}, ${p.id})">Cetak</button>
+                  <button class="btn btn-secondary btn-sm" onclick="sendPaymentReceiptWhatsApp(${doc.id}, ${p.id})">WhatsApp</button>
+                </div>
+              </div>
+            </div>`)
+          .join("")
+      : '<p class="empty-msg">Belum ada resit bayaran direkod.</p>';
+    return;
+  }
+
   const filtered = plusDocsCache.filter((d) => {
     if (filter === "quotation") return d.doc_type === "quotation";
     if (filter === "unpaid_partial") return d.doc_type === "invoice" && d.status !== "paid";
@@ -3431,28 +3472,45 @@ function renderDocumentsList() {
           const dep = Number(d.deposit_amount || 0);
           const bal = Math.max(0, tot - dep);
           const st = statusMap[d.status] || { label: (d.status || "").toUpperCase(), cls: "tag-kedai" };
-          const payCount = Array.isArray(d.payments) ? d.payments.length : 0;
+          const payments = Array.isArray(d.payments) ? d.payments : [];
+          const payCount = payments.length;
+          const receiptsStrip = payCount > 0
+            ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:5px;">
+                ${payments.map((p) => `
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.78rem;background:var(--glass-subtle);padding:6px 8px;border-radius:8px;">
+                    <span>🧾 <strong>${escapeHtml(p.receipt_no)}</strong> • ${p.payment_date} (${escapeHtml(p.payment_method)}) — <strong>${formatRM(p.amount)}</strong>${p.notes ? ` <span style="color:var(--muted);">(${escapeHtml(p.notes)})</span>` : ""}</span>
+                    <span style="display:flex;gap:4px;flex-wrap:wrap;">
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="previewPaymentReceipt(${d.id}, ${p.id})">Lihat Resit</button>
+                      ${p.has_proof ? `<button type="button" class="btn btn-secondary btn-sm" onclick="viewPaymentProof(${p.id})">Slip</button>` : ""}
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="sendPaymentReceiptWhatsApp(${d.id}, ${p.id})">WA</button>
+                    </span>
+                  </div>`).join("")}
+              </div>`
+            : "";
           return `
-            <div class="tx-item">
-              <div class="tx-left">
-                <div class="tx-title">${escapeHtml(d.doc_no)} • ${escapeHtml(d.customer_name)}</div>
-                <div class="tx-meta">${d.doc_date} • ${docTypeLabels[d.doc_type] || d.doc_type}${dep > 0 ? ` • Dibayar: ${formatRM(dep)}` : ""}${payCount > 0 ? ` (${payCount} resit)` : ""}</div>
-                <div><span class="tag ${st.cls}">${st.label}</span></div>
-              </div>
-              <div class="tx-right">
-                <div style="text-align:right;">
-                  <span class="tx-amount amt-jualan">${formatRM(tot)}</span>
-                  ${d.doc_type === "invoice" && bal > 0 ? `<div class="tx-meta">Baki: <strong>${formatRM(bal)}</strong></div>` : ""}
+            <div class="tx-item" style="flex-direction:column;align-items:stretch;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+                <div class="tx-left">
+                  <div class="tx-title">${escapeHtml(d.doc_no)} • ${escapeHtml(d.customer_name)}</div>
+                  <div class="tx-meta">${d.doc_date} • ${docTypeLabels[d.doc_type] || d.doc_type}${dep > 0 ? ` • Dibayar: ${formatRM(dep)}` : ""}${payCount > 0 ? ` (${payCount} resit)` : ""}</div>
+                  <div><span class="tag ${st.cls}">${st.label}</span></div>
                 </div>
-                <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-                  ${d.doc_type === "quotation" && d.status !== "paid" ? `<button class="btn btn-primary btn-sm" onclick="convertQuotationToInvoice(${d.id})">Tukar ke Invois</button>` : ""}
-                  ${d.doc_type === "invoice" && bal > 0 ? `<button class="btn btn-accent btn-sm" onclick="openRecordPaymentModal(${d.id})">Rekod Bayaran</button>` : ""}
-                  <button class="btn btn-secondary btn-sm" onclick="sendPlusDocWhatsApp(${d.id})">WhatsApp</button>
-                  <button class="btn btn-secondary btn-sm" onclick="previewPlusDoc(${d.id})">Lihat</button>
-                  <button class="btn btn-secondary btn-sm" onclick="openEditPlusDoc(${d.id})">Edit</button>
-                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('documents', ${d.id})">Padam</button>` : ""}
+                <div class="tx-right">
+                  <div style="text-align:right;">
+                    <span class="tx-amount amt-jualan">${formatRM(tot)}</span>
+                    ${d.doc_type === "invoice" && bal > 0 ? `<div class="tx-meta">Baki: <strong>${formatRM(bal)}</strong></div>` : ""}
+                  </div>
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+                    ${d.doc_type === "quotation" && d.status !== "paid" ? `<button class="btn btn-primary btn-sm" onclick="convertQuotationToInvoice(${d.id})">Tukar ke Invois</button>` : ""}
+                    ${d.doc_type === "invoice" && bal > 0 ? `<button class="btn btn-accent btn-sm" onclick="openRecordPaymentModal(${d.id})">Rekod Bayaran</button>` : ""}
+                    <button class="btn btn-secondary btn-sm" onclick="sendPlusDocWhatsApp(${d.id})">WhatsApp</button>
+                    <button class="btn btn-secondary btn-sm" onclick="previewPlusDoc(${d.id})">Lihat</button>
+                    <button class="btn btn-secondary btn-sm" onclick="openEditPlusDoc(${d.id})">Edit</button>
+                    ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('documents', ${d.id})">Padam</button>` : ""}
+                  </div>
                 </div>
               </div>
+              ${receiptsStrip}
             </div>`;
         })
         .join("")
@@ -3791,6 +3849,44 @@ window.previewPlusDoc = function (id) {
     <div style="display:flex;gap:8px;margin-top:12px;">
       ${doc.doc_type === "invoice" && balanceAmt > 0 ? `<button type="button" class="btn btn-accent" style="flex:1;" onclick="$('docPreviewModal').classList.add('hidden');openRecordPaymentModal(${doc.id});">Rekod Bayaran / Lampir Slip</button>` : ""}
       <button type="button" class="btn btn-primary" style="flex:1;" onclick="printPlusDoc(${doc.id})">Cetak / Simpan PDF (A4)</button>
+    </div>
+  `;
+  $("docPreviewModal").classList.remove("hidden");
+};
+
+window.previewPaymentReceipt = function (docId, paymentId) {
+  const doc = plusDocsCache.find((d) => d.id === docId);
+  const p = doc?.payments?.find((x) => x.id === paymentId);
+  if (!doc || !p) return;
+  const tot = Number(doc.total_amount || 0);
+  const paid = Number(doc.deposit_amount || 0);
+  const bal = Math.max(0, tot - paid);
+  const receiptDoc = {
+    ...doc,
+    doc_type: "receipt",
+    doc_no: p.receipt_no,
+    doc_date: p.payment_date,
+    status: "paid",
+    items: [
+      {
+        name: `Bayaran untuk ${doc.doc_no} (${p.payment_method})${p.notes ? ` — ${p.notes}` : ""}`,
+        qty: 1,
+        price: Number(p.amount || 0)
+      }
+    ],
+    total_amount: Number(p.amount || 0),
+    deposit_amount: Number(p.amount || 0),
+    notes: `Rujukan Invois: ${doc.doc_no} | Jumlah Invois: ${formatRM(tot)} | Telah Dibayar: ${formatRM(paid)} | Baki: ${formatRM(bal)}`
+  };
+  $("docPreviewTitle").textContent = `RESIT BAYARAN #${p.receipt_no}`;
+  $("docPreviewBody").innerHTML = `
+    <div style="overflow-x:auto;">
+      ${buildDocPaperMarkup(receiptDoc)}
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+      ${p.has_proof ? `<button type="button" class="btn btn-secondary" style="flex:1;" onclick="viewPaymentProof(${p.id})">Lihat Slip</button>` : ""}
+      <button type="button" class="btn btn-secondary" style="flex:1;" onclick="sendPaymentReceiptWhatsApp(${doc.id}, ${p.id})">WhatsApp Resit</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="printPaymentReceipt(${doc.id}, ${p.id})">Cetak / Simpan PDF</button>
     </div>
   `;
   $("docPreviewModal").classList.remove("hidden");
