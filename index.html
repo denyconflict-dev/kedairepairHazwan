@@ -265,6 +265,17 @@
             <button id="btnCompleteSale" class="btn btn-primary btn-lg full-width">✅ Sahkan &amp; Rekod Jualan</button>
           </div>
         </div>
+
+        <div class="card hidden" id="posOrderQueueCard">
+          <div class="card-header" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div>
+              <h2 style="margin-bottom:2px;">🔥 Giliran Order Sedang Dibuat</h2>
+              <p class="hint" style="margin:0;font-size:0.75rem;">Susun order ikut giliran &amp; tekan <strong>Siap</strong> bila sudah diserahkan kepada pelanggan.</p>
+            </div>
+            <button type="button" id="btnClearOrderQueue" class="link-btn danger" style="font-size:0.78rem;">Kosongkan</button>
+          </div>
+          <div id="posOrderQueueList" class="tx-list"></div>
+        </div>
         </div>
       </section>
 
@@ -1318,6 +1329,20 @@
             <p class="hint" style="margin:6px 0 0;">Tekan <strong>Muat Templat</strong> hanya jika ingin ganti senarai menu dengan contoh templat. Untuk tambah atau ubah item menu, pergi ke tab <strong>POS</strong>.</p>
           </div>
 
+          <div style="background:var(--glass-subtle);border:1px solid var(--glass-border);border-radius:10px;padding:12px;">
+            <label for="settingThermalWidth">🖨️ Printer Resit Thermal &amp; Giliran Order (F&amp;B)</label>
+            <select id="settingThermalWidth" style="margin-bottom:8px;">
+              <option value="58mm">58mm (Printer Thermal Bluetooth Mini)</option>
+              <option value="80mm">80mm (Printer Thermal Kaunter)</option>
+            </select>
+            <label style="display:flex;align-items:center;gap:6px;margin:4px 0;cursor:pointer;font-size:0.82rem;font-weight:500;">
+              <input type="checkbox" id="settingThermalAutoPrint" style="width:auto;" /> Auto-cetak resit thermal selepas jualan POS
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;margin:4px 0 0;cursor:pointer;font-size:0.82rem;font-weight:500;">
+              <input type="checkbox" id="settingShowOrderQueue" checked style="width:auto;" /> Papar kotak Giliran Order (#01, #02...) di skrin POS
+            </label>
+          </div>
+
           <div style="display:flex;gap:8px;">
             <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="$('settingsModal').classList.add('hidden');switchView('pos');">Urus Menu di POS</button>
             <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" onclick="$('settingsModal').classList.add('hidden');openUpgradeModal();">Pelan &amp; Langganan</button>
@@ -1325,6 +1350,28 @@
         </div>
 
         <button id="btnSaveSettings" class="btn btn-primary btn-lg full-width">Simpan Tetapan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Jualan POS Berjaya + Cetak Resit Thermal / Tiket Dapur -->
+  <div id="posOrderDoneModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content" style="max-width:420px;">
+      <div class="card-header">
+        <h3>✅ Order Berjaya Direkod</h3>
+        <button id="btnClosePosOrderDone" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <div id="posOrderDoneSummary" style="margin-bottom:14px;"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <button type="button" id="btnPrintLastThermal" class="btn btn-primary full-width">🖨️ Cetak Resit</button>
+          <button type="button" id="btnPrintLastKitchen" class="btn btn-accent full-width">🍳 Tiket Dapur</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" id="btnPosNextOrder" class="btn btn-secondary full-width">➕ Order Baru</button>
+          <button type="button" id="btnPosGoDash" class="btn btn-secondary full-width">🏠 Ke Utama</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1397,7 +1444,7 @@
   <script src="db.js"></script>
   <script src="classifier.js"></script>
   <input type="file" id="attachPaymentProofInput" accept="image/*,application/pdf,.pdf" style="display:none;" />
-  <script src="app.js?v=20261208d"></script>
+  <script src="app.js?v=20261208e"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

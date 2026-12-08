@@ -393,14 +393,250 @@ function switchView(viewName) {
 }
 
 // --- Settings ---
+function getThermalSettings() {
+  const sid = currentUser?.shopId || "guest";
+  try {
+    const raw = JSON.parse(localStorage.getItem(`kr_thermal_cfg_${sid}`) || "{}");
+    return {
+      width: raw.width === "80mm" ? "80mm" : "58mm",
+      autoPrint: Boolean(raw.autoPrint),
+      showOrderQueue: raw.showOrderQueue !== false
+    };
+  } catch {
+    return { width: "58mm", autoPrint: false, showOrderQueue: true };
+  }
+}
+
+function saveThermalSettings(cfg) {
+  const sid = currentUser?.shopId || "guest";
+  localStorage.setItem(`kr_thermal_cfg_${sid}`, JSON.stringify({
+    width: cfg.width === "80mm" ? "80mm" : "58mm",
+    autoPrint: Boolean(cfg.autoPrint),
+    showOrderQueue: cfg.showOrderQueue !== false
+  }));
+}
+
+function getOrderQueueKey() {
+  const sid = currentUser?.shopId || "guest";
+  return `kr_pos_queue_${sid}_${todayStr()}`;
+}
+
+function getOrderQueue() {
+  try {
+    const list = JSON.parse(localStorage.getItem(getOrderQueueKey()) || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveOrderQueue(list) {
+  localStorage.setItem(getOrderQueueKey(), JSON.stringify(list));
+}
+
+function nextOrderQueueNo() {
+  const sid = currentUser?.shopId || "guest";
+  const seqKey = `kr_pos_seq_${sid}_${todayStr()}`;
+  const next = (parseInt(localStorage.getItem(seqKey) || "0", 10) || 0) + 1;
+  localStorage.setItem(seqKey, String(next));
+  return `#${String(next).padStart(2, "0")}`;
+}
+
+let lastCompletedPosOrder = null;
+
+function renderPosOrderQueue() {
+  const card = $("posOrderQueueCard");
+  const listEl = $("posOrderQueueList");
+  if (!card || !listEl) return;
+  const cfg = getThermalSettings();
+  const queue = getOrderQueue();
+  if (!cfg.showOrderQueue || !queue.length) {
+    card.classList.add("hidden");
+    listEl.innerHTML = "";
+    return;
+  }
+  card.classList.remove("hidden");
+  listEl.innerHTML = queue
+    .map((o) => {
+      const itemsSummary = Array.isArray(o.items) && o.items.length
+        ? o.items.map((it) => `<strong>${it.qty}x</strong> ${escapeHtml(it.name)}`).join(" • ")
+        : escapeHtml(o.notes || "");
+      return `
+        <div class="tx-item" style="align-items:flex-start;gap:10px;">
+          <div class="tx-left" style="flex:1;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              <span style="display:inline-block;background:var(--primary);color:#fff;font-weight:800;font-size:0.95rem;padding:2px 9px;border-radius:8px;letter-spacing:0.5px;">${escapeHtml(o.orderNo)}</span>
+              <strong style="font-size:0.95rem;">${escapeHtml(o.customerName)}</strong>
+              <span style="font-size:0.75rem;color:var(--muted);">🕒 ${escapeHtml(o.timeStr || "")} • ${escapeHtml(o.paymentMethod || "")}</span>
+            </div>
+            <div style="font-size:0.84rem;line-height:1.45;color:var(--text);">${itemsSummary}</div>
+          </div>
+          <div class="tx-right" style="align-items:flex-end;gap:5px;">
+            <span class="tx-amount amt-jualan" style="font-size:0.9rem;">${formatRM(o.amount)}</span>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="printQueueOrder('${escapeHtml(o.id)}', 'receipt')" title="Cetak Resit Thermal">🖨️ Resit</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="printQueueOrder('${escapeHtml(o.id)}', 'kitchen')" title="Cetak Tiket Dapur">🍳 Dapur</button>
+              <button type="button" class="btn btn-accent btn-sm" onclick="completeQueueOrder('${escapeHtml(o.id)}')">✅ Siap</button>
+            </div>
+          </div>
+        </div>`;
+    })
+    .join("");
+}
+
+window.completeQueueOrder = function (orderId) {
+  const queue = getOrderQueue().filter((o) => o.id !== orderId);
+  saveOrderQueue(queue);
+  renderPosOrderQueue();
+  showToast("Order ditanda siap!");
+};
+
+window.printQueueOrder = function (orderId, mode = "receipt") {
+  const o = getOrderQueue().find((x) => x.id === orderId);
+  if (o) window.printThermalReceipt(o, mode);
+};
+
+window.reprintSaleThermal = function (txId) {
+  const tx = transactions.find((t) => t.id === txId);
+  if (!tx) return;
+  const parsedItems = String(tx.notes || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const m = part.match(/^(.*)\s+x(\d+)$/i);
+      return m ? { name: m[1].trim(), qty: parseInt(m[2], 10) || 1, price: null } : { name: part, qty: 1, price: null };
+    });
+  window.printThermalReceipt({
+    orderNo: tx.dbId ? `#${tx.dbId}` : "#RESIT",
+    customerName: tx.merchant || "Pelanggan Walk-in",
+    paymentMethod: tx.paymentMethod || "Tunai",
+    amount: Number(tx.amount || 0),
+    dateStr: tx.date || todayStr(),
+    timeStr: "",
+    items: parsedItems.length ? parsedItems : [{ name: tx.notes || "Jualan POS", qty: 1, price: Number(tx.amount || 0) }]
+  }, "receipt");
+};
+
+window.printThermalReceipt = function (order, mode = "receipt") {
+  if (!order) return;
+  const cfg = getThermalSettings();
+  const is80 = cfg.width === "80mm";
+  const pageMm = is80 ? "80mm" : "58mm";
+  const bodyMm = is80 ? "72mm" : "50mm";
+  const isKitchen = mode === "kitchen";
+  const shopName = (currentUser?.shopName || "KiraKedai").toUpperCase();
+  const shopPhone = currentUser?.shopPhone || "";
+  const items = Array.isArray(order.items) ? order.items : [];
+
+  const itemsHtml = items
+    .map((it) => {
+      const qty = Number(it.qty || 1);
+      const hasPrice = it.price !== null && it.price !== undefined && !isNaN(Number(it.price));
+      const sub = hasPrice ? qty * Number(it.price) : null;
+      if (isKitchen) {
+        return `<div style="display:flex;gap:6px;padding:4px 0;border-bottom:1px dashed #999;font-size:${is80 ? "16px" : "14px"};font-weight:800;">
+          <span style="min-width:28px;">${qty}x</span>
+          <span style="flex:1;">${escapeHtml(it.name)}</span>
+        </div>`;
+      }
+      return `<div style="display:flex;justify-content:space-between;gap:6px;padding:2px 0;font-size:${is80 ? "12px" : "11px"};">
+        <span style="flex:1;">${qty}x ${escapeHtml(it.name)}</span>
+        ${sub !== null ? `<span style="white-space:nowrap;">${sub.toFixed(2)}</span>` : ""}
+      </div>`;
+    })
+    .join("");
+
+  const html = `<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${isKitchen ? "TIKET DAPUR" : "RESIT"} ${escapeHtml(order.orderNo || "")}</title>
+  <style>
+    @page { size: ${pageMm} auto; margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 10px; background: #f1f5f9; font-family: "Courier New", Courier, monospace; color: #000; }
+    .no-print { max-width: 320px; margin: 0 auto 10px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; font-family: system-ui, sans-serif; }
+    .no-print button { padding: 8px 12px; border-radius: 8px; border: none; background: #111; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
+    .no-print button.sec { background: #fff; color: #111; border: 1px solid #cbd5e1; }
+    .ticket { width: ${bodyMm}; margin: 0 auto; background: #fff; padding: 8px 6px; border: 1px dashed #cbd5e1; }
+    .center { text-align: center; }
+    .dash { border-top: 1px dashed #000; margin: 6px 0; }
+    .order-box { border: 2px solid #000; padding: 4px 6px; text-align: center; margin: 6px 0; }
+    .order-no { font-size: ${is80 ? "26px" : "22px"}; font-weight: 900; letter-spacing: 1px; line-height: 1.1; }
+    .cust-name { font-size: ${is80 ? "17px" : "15px"}; font-weight: 900; text-transform: uppercase; margin-top: 2px; word-break: break-word; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .no-print { display: none !important; }
+      .ticket { width: ${bodyMm}; border: none; padding: 2mm 1mm; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <button type="button" onclick="window.print()">🖨️ Cetak (${pageMm})</button>
+    <button type="button" class="sec" onclick="window.close()">Tutup</button>
+  </div>
+  <div class="ticket">
+    <div class="center">
+      <div style="font-size:${is80 ? "15px" : "13px"};font-weight:900;">${escapeHtml(shopName)}</div>
+      ${shopPhone && !isKitchen ? `<div style="font-size:10px;">Tel: ${escapeHtml(shopPhone)}</div>` : ""}
+      <div style="font-size:10px;margin-top:2px;">${isKitchen ? "*** TIKET DAPUR / ORDER ***" : "RESIT JUALAN"}</div>
+    </div>
+    <div class="order-box">
+      <div class="order-no">ORDER ${escapeHtml(order.orderNo || "#01")}</div>
+      <div class="cust-name">${escapeHtml(order.customerName || "WALK-IN")}</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:10px;">
+      <span>${escapeHtml(order.dateStr || todayStr())}</span>
+      <span>${escapeHtml(order.timeStr || "")}</span>
+    </div>
+    <div class="dash"></div>
+    <div>${itemsHtml}</div>
+    <div class="dash"></div>
+    ${!isKitchen ? `
+    <div style="display:flex;justify-content:space-between;font-size:${is80 ? "15px" : "13px"};font-weight:900;padding:2px 0;">
+      <span>JUMLAH</span>
+      <span>RM ${Number(order.amount || 0).toFixed(2)}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;">
+      <span>Bayaran:</span>
+      <span>${escapeHtml(order.paymentMethod || "Tunai")}</span>
+    </div>
+    <div class="dash"></div>
+    <div class="center" style="font-size:10px;margin-top:4px;">Terima kasih! Sila tunggu no. giliran anda dipanggil.</div>
+    ` : `
+    <div class="center" style="font-size:11px;font-weight:700;">Bayaran: ${escapeHtml(order.paymentMethod || "Tunai")}</div>
+    `}
+  </div>
+  <script>window.onload = function () { setTimeout(function () { window.print(); }, 250); };</script>
+</body>
+</html>`;
+
+  const win = window.open("", "_blank", "width=380,height=640");
+  if (!win) {
+    showToast("Sila benarkan pop-up pelayar untuk mencetak resit thermal.");
+    return;
+  }
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+};
+
 function loadSettings() {
   const shopName = currentUser?.shopName || "Jualan • Belian Kedai • Ambilan";
   const bizType = currentUser?.businessType || "custom";
   $("shopTitle").textContent = shopName;
   $("settingShopName").value = currentUser?.shopName || "";
   $("settingBizType").value = bizType;
+  const tCfg = getThermalSettings();
+  if ($("settingThermalWidth")) $("settingThermalWidth").value = tCfg.width;
+  if ($("settingThermalAutoPrint")) $("settingThermalAutoPrint").checked = tCfg.autoPrint;
+  if ($("settingShowOrderQueue")) $("settingShowOrderQueue").checked = tCfg.showOrderQueue;
   updateSubscriptionUI();
   renderSettingsPresetsList();
+  renderPosOrderQueue();
 }
 
 // --- Dashboard ---
@@ -509,6 +745,7 @@ function renderTxRow(tx) {
       <div class="tx-right">
         <span class="tx-amount amt-${tx.type}">${sign} ${formatRM(tx.amount)}</span>
         <div style="display:flex;gap:6px;">
+          ${tx.type === "jualan" ? `<button class="btn btn-secondary btn-sm" onclick="reprintSaleThermal('${tx.id}')" title="Cetak Resit Thermal">🖨️</button>` : ""}
           ${hasImg ? `<button class="btn btn-secondary btn-sm" onclick="viewReceipt('${tx.id}')">👁️ Resit</button>` : ""}
           ${tx.dbId ? `<button class="btn btn-secondary btn-sm" onclick="${editHandler}" title="Edit">✏️</button>` : ""}
           ${(!tx.dbId || (currentUser && currentUser.role === "owner")) ? `<button class="btn btn-secondary btn-sm" onclick="removeTx('${tx.id}')" title="Padam">🗑️</button>` : ""}
@@ -1172,6 +1409,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     const total = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
     const notes = cart.map((c) => `${c.name}${c.sku ? ` [${c.sku}]` : ""} x${c.qty}`).join(", ");
+    const custNameVal = $("customerName").value.trim() || "Pelanggan Walk-in";
+    const payMethodVal = $("paymentMethod").value;
+    const cartSnapshot = cart.map((c) => ({ name: c.name, qty: c.qty, price: c.price }));
     const inventoryDeductions = cart
       .filter((c) => c.inventoryId)
       .map((c) => ({ inventoryId: c.inventoryId, qty: c.qty }));
@@ -1179,8 +1419,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       const res = await apiFetch("/api/sales", {
         method: "POST",
         body: JSON.stringify({
-          customerName: $("customerName").value.trim() || "Pelanggan Walk-in",
-          paymentMethod: $("paymentMethod").value,
+          customerName: custNameVal,
+          paymentMethod: payMethodVal,
           amount: total,
           notes,
           saleDate: saleDateVal,
@@ -1191,17 +1431,70 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (inventoryDeductions.length > 0) {
         await loadPlusData();
       }
+      const orderNo = nextOrderQueueNo();
+      const nowObj = new Date();
+      const timeStr = `${String(nowObj.getHours()).padStart(2, "0")}:${String(nowObj.getMinutes()).padStart(2, "0")}`;
+      const orderObj = {
+        id: `ord_${Date.now()}`,
+        orderNo,
+        customerName: custNameVal,
+        paymentMethod: payMethodVal,
+        amount: total,
+        dateStr: saleDateVal,
+        timeStr,
+        items: cartSnapshot,
+        notes
+      };
+      lastCompletedPosOrder = orderObj;
+      if (saleDateVal === todayStr()) {
+        const qList = getOrderQueue();
+        qList.push(orderObj);
+        saveOrderQueue(qList);
+        renderPosOrderQueue();
+      }
       cart = [];
       $("customerName").value = "";
       if ($("posSaleDate")) $("posSaleDate").value = todayStr();
       renderCart();
       const deductedMsg = res.deductedItems?.length ? ` • Stok inventori ditolak automatik (${res.deductedItems.length} item)` : "";
       const dateMsg = saleDateVal !== todayStr() ? ` (Tarikh: ${saleDateVal})` : "";
-      showToast(`Jualan ${formatRM(total)} berjaya direkod${dateMsg}!${deductedMsg}`);
-      switchView("dashboard");
+      showToast(`Order ${orderNo} (${formatRM(total)}) direkod${dateMsg}!${deductedMsg}`);
+
+      const sumEl = $("posOrderDoneSummary");
+      if (sumEl) {
+        sumEl.innerHTML = `
+          <div style="display:inline-block;background:var(--primary);color:#fff;font-weight:800;font-size:1.5rem;padding:6px 18px;border-radius:12px;margin-bottom:8px;letter-spacing:1px;">ORDER ${escapeHtml(orderNo)}</div>
+          <div style="font-size:1.05rem;font-weight:700;">${escapeHtml(custNameVal)}</div>
+          <div style="font-size:0.85rem;color:var(--muted);margin-top:2px;">${formatRM(total)} • ${escapeHtml(payMethodVal)} • ${timeStr}</div>`;
+      }
+      $("posOrderDoneModal")?.classList.remove("hidden");
+      if (getThermalSettings().autoPrint) {
+        window.printThermalReceipt(orderObj, "receipt");
+      }
     } catch (err) {
       showToast(err.message);
     }
+  });
+
+  $("btnClosePosOrderDone")?.addEventListener("click", () => $("posOrderDoneModal")?.classList.add("hidden"));
+  $("btnPosNextOrder")?.addEventListener("click", () => {
+    $("posOrderDoneModal")?.classList.add("hidden");
+    $("customerName")?.focus();
+  });
+  $("btnPosGoDash")?.addEventListener("click", () => {
+    $("posOrderDoneModal")?.classList.add("hidden");
+    switchView("dashboard");
+  });
+  $("btnPrintLastThermal")?.addEventListener("click", () => {
+    if (lastCompletedPosOrder) window.printThermalReceipt(lastCompletedPosOrder, "receipt");
+  });
+  $("btnPrintLastKitchen")?.addEventListener("click", () => {
+    if (lastCompletedPosOrder) window.printThermalReceipt(lastCompletedPosOrder, "kitchen");
+  });
+  $("btnClearOrderQueue")?.addEventListener("click", () => {
+    if (!confirm("Kosongkan semua giliran order hari ini? (Rekod jualan tidak akan dipadam)")) return;
+    saveOrderQueue([]);
+    renderPosOrderQueue();
   });
 
   // Receipt / Camera events (Guna kamera asal telefon untuk gambar tajam)
@@ -1341,6 +1634,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       currentUser.shopName = shop.shopName;
       currentUser.businessType = shop.businessType;
       currentUser.menuItems = shop.menuItems;
+      saveThermalSettings({
+        width: $("settingThermalWidth")?.value || "58mm",
+        autoPrint: Boolean($("settingThermalAutoPrint")?.checked),
+        showOrderQueue: Boolean($("settingShowOrderQueue")?.checked ?? true)
+      });
       updateAuthUI();
       loadSettings();
       $("settingsModal").classList.add("hidden");
