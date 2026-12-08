@@ -1466,7 +1466,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnCloseEditJobsheet")?.addEventListener("click", () => $("editJobsheetModal").classList.add("hidden"));
   $("btnCloseEditInventory")?.addEventListener("click", () => $("editInventoryModal").classList.add("hidden"));
   $("btnCloseRecordPay")?.addEventListener("click", () => $("recordPaymentModal").classList.add("hidden"));
-  $("filterDocsType")?.addEventListener("change", renderDocumentsList);
+  $("filterDocsType")?.addEventListener("change", () => renderDocumentsList(true));
+  $("searchDocuments")?.addEventListener("input", () => renderDocumentsList(true));
 
   $("payProofInput")?.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
@@ -3450,10 +3451,36 @@ function buildPlusDocA4Html(doc) {
 </html>`;
 }
 
-function renderDocumentsList() {
+let docsCurrentPage = 1;
+const DOCS_PER_PAGE = 20;
+
+window.changeDocsPage = function (delta) {
+  docsCurrentPage = Math.max(1, docsCurrentPage + delta);
+  renderDocumentsList(false);
+};
+
+function renderDocsPager(totalCount) {
+  const pagerEl = $("documentsPager");
+  if (!pagerEl) return;
+  const totalPages = Math.max(1, Math.ceil(totalCount / DOCS_PER_PAGE));
+  if (totalCount > DOCS_PER_PAGE) {
+    pagerEl.classList.remove("hidden");
+    pagerEl.innerHTML = `
+      <button type="button" class="btn btn-secondary btn-sm" onclick="changeDocsPage(-1)" ${docsCurrentPage <= 1 ? "disabled" : ""}>← Sebelum</button>
+      <span style="color:var(--muted);">Halaman <strong>${docsCurrentPage}</strong> / ${totalPages} (${totalCount} rekod)</span>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="changeDocsPage(1)" ${docsCurrentPage >= totalPages ? "disabled" : ""}>Seterusnya →</button>`;
+  } else {
+    pagerEl.classList.add("hidden");
+    pagerEl.innerHTML = "";
+  }
+}
+
+function renderDocumentsList(resetPage = false) {
   const el = $("documentsList");
   if (!el) return;
+  if (resetPage) docsCurrentPage = 1;
   const filter = $("filterDocsType")?.value || "all";
+  const q = ($("searchDocuments")?.value || "").trim().toLowerCase();
   const docTypeLabels = { quotation: "QUOTATION", invoice: "INVOIS", receipt: "RESIT RASMI" };
   const statusMap = {
     draft: { label: "DRAFT", cls: "tag-kedai" },
@@ -3467,12 +3494,20 @@ function renderDocumentsList() {
     const allPayments = [];
     plusDocsCache.forEach((d) => {
       (d.payments || []).forEach((p) => {
+        if (q) {
+          const hay = `${p.receipt_no || ""} ${d.doc_no || ""} ${d.customer_name || ""} ${p.payment_method || ""} ${p.payment_date || ""} ${p.notes || ""}`.toLowerCase();
+          if (!hay.includes(q)) return;
+        }
         allPayments.push({ doc: d, p });
       });
     });
-    allPayments.sort((a, b) => String(b.p.created_at || b.p.payment_date || "").localeCompare(String(a.p.created_at || a.p.payment_date || "")));
-    el.innerHTML = allPayments.length
-      ? allPayments
+    allPayments.sort((a, b) => String(b.p.payment_date || b.p.created_at || "").localeCompare(String(a.p.payment_date || a.p.created_at || "")) || (b.p.id - a.p.id));
+    const totalPages = Math.max(1, Math.ceil(allPayments.length / DOCS_PER_PAGE));
+    if (docsCurrentPage > totalPages) docsCurrentPage = totalPages;
+    const startIdx = (docsCurrentPage - 1) * DOCS_PER_PAGE;
+    const pagePayments = allPayments.slice(startIdx, startIdx + DOCS_PER_PAGE);
+    el.innerHTML = pagePayments.length
+      ? pagePayments
           .map(({ doc, p }) => `
             <div class="tx-item">
               <div class="tx-left">
@@ -3490,20 +3525,29 @@ function renderDocumentsList() {
               </div>
             </div>`)
           .join("")
-      : '<p class="empty-msg">Belum ada resit bayaran direkod.</p>';
+      : '<p class="empty-msg">Belum ada resit bayaran ditemui.</p>';
+    renderDocsPager(allPayments.length);
     return;
   }
 
   const filtered = plusDocsCache.filter((d) => {
-    if (filter === "quotation") return d.doc_type === "quotation";
-    if (filter === "unpaid_partial") return d.doc_type === "invoice" && d.status !== "paid";
-    if (filter === "paid") return d.doc_type === "invoice" && d.status === "paid";
-    if (filter === "receipt") return d.doc_type === "receipt";
-    return true;
+    if (filter === "quotation" && d.doc_type !== "quotation") return false;
+    if (filter === "unpaid_partial" && !(d.doc_type === "invoice" && d.status !== "paid")) return false;
+    if (filter === "paid" && !(d.doc_type === "invoice" && d.status === "paid")) return false;
+    if (filter === "receipt" && d.doc_type !== "receipt") return false;
+    if (!q) return true;
+    const payNos = (d.payments || []).map((p) => p.receipt_no || "").join(" ");
+    const hay = `${d.doc_no || ""} ${d.customer_name || ""} ${d.customer_phone || ""} ${d.doc_date || ""} ${d.notes || ""} ${payNos}`.toLowerCase();
+    return hay.includes(q);
   });
 
-  el.innerHTML = filtered.length
-    ? filtered
+  const totalPages = Math.max(1, Math.ceil(filtered.length / DOCS_PER_PAGE));
+  if (docsCurrentPage > totalPages) docsCurrentPage = totalPages;
+  const startIdx = (docsCurrentPage - 1) * DOCS_PER_PAGE;
+  const pageDocs = filtered.slice(startIdx, startIdx + DOCS_PER_PAGE);
+
+  el.innerHTML = pageDocs.length
+    ? pageDocs
         .map((d) => {
           const tot = Number(d.total_amount || 0);
           const dep = Number(d.deposit_amount || 0);
@@ -3552,6 +3596,7 @@ function renderDocumentsList() {
         })
         .join("")
     : '<p class="empty-msg">Tiada dokumen ditemui.</p>';
+  renderDocsPager(filtered.length);
 }
 
 window.convertQuotationToInvoice = async function (id) {

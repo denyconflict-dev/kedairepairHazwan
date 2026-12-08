@@ -1879,7 +1879,7 @@ app.get("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription,
                 notes, status, to_char(doc_date, 'YYYY-MM-DD') AS doc_date, created_at, updated_at
          FROM documents
          WHERE shop_id = $1 AND deleted_at IS NULL
-         ORDER BY created_at DESC`,
+         ORDER BY doc_date DESC, id DESC`,
         [req.session.shopId]
       ),
       pool.query(
@@ -3144,7 +3144,189 @@ app.get("/receipt/:token", ensureDb, async (req, res) => {
   }
 });
 
+async function importNiagawanOkcsjb() {
+  const fs = require("fs");
+  const jsonPath = path.join(__dirname, "niagawan-okcsjb.json");
+  if (!fs.existsSync(jsonPath)) return;
+
+  const shopRes = await pool.query(
+    `SELECT id, name FROM shops
+     WHERE LOWER(REPLACE(name, ' ', '')) LIKE '%okcomputersolutionjb%'
+        OR LOWER(name) LIKE '%ok computer solution jb%'
+     ORDER BY id ASC LIMIT 1`
+  );
+  const shop = shopRes.rows[0];
+  if (!shop) {
+    console.log("[Niagawan Import] Kedai Ok Computer Solution JB tidak ditemui, langkau.");
+    return;
+  }
+
+  const userRes = await pool.query(
+    `SELECT id FROM users WHERE shop_id = $1 ORDER BY CASE WHEN role = 'owner' THEN 0 ELSE 1 END, id ASC LIMIT 1`,
+    [shop.id]
+  );
+  const userId = userRes.rows[0]?.id;
+  if (!userId) return;
+
+  const data = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
+  const invoices = Array.isArray(data.invoices) ? data.invoices : [];
+  const receipts = Array.isArray(data.receipts) ? data.receipts : [];
+
+  const [existingDocsRes, existingPaysRes, existingSalesRes] = await Promise.all([
+    pool.query(`SELECT id, doc_no FROM documents WHERE shop_id = $1`, [shop.id]),
+    pool.query(`SELECT receipt_no FROM document_payments WHERE shop_id = $1`, [shop.id]),
+    pool.query(`SELECT notes FROM sales WHERE shop_id = $1 AND deleted_at IS NULL AND notes LIKE '%(R2%'`, [shop.id])
+  ]);
+
+  const docMap = new Map();
+  existingDocsRes.rows.forEach((r) => docMap.set(r.doc_no, r.id));
+  const existingPaySet = new Set(existingPaysRes.rows.map((r) => r.receipt_no));
+  const existingSaleNotes = existingSalesRes.rows.map((r) => r.notes || "");
+
+  const needDocs = invoices.some((inv) => !docMap.has(inv.doc_no));
+  const needPays = receipts.some((rec) => !existingPaySet.has(rec.receipt_no));
+  if (!needDocs && !needPays) {
+    console.log(`[Niagawan Import] Semua rekod untuk ${shop.name} sudah sedia ada.`);
+    return;
+  }
+
+  const client = await pool.connect();
+  let addedDocs = 0;
+  let addedPays = 0;
+  let addedSales = 0;
+  try {
+    await client.query("BEGIN");
+
+    for (const inv of invoices) {
+      if (docMap.has(inv.doc_no)) continue;
+      const saleAmt = Number(inv.sale || inv.total_amount || 0);
+      const discAmt = Number(inv.discount || 0);
+      const totAmt = Number(inv.total_amount || 0);
+      const depAmt = Math.max(0, Number(inv.deposit_amount || 0));
+      const cleanRemark = String(inv.remark || "").replace(/\s+/g, " ").trim();
+      const items = [
+        {
+          name: cleanRemark ? `Servis / Jualan — ${cleanRemark.slice(0, 120)}` : `Servis / Jualan (Niagawan ${inv.doc_no})`,
+          qty: 1,
+          price: saleAmt
+        }
+      ];
+      if (discAmt > 0) {
+        items.push({ name: "Diskaun", qty: 1, price: -discAmt });
+      }
+      const noteParts = [cleanRemark, inv.by ? `Oleh: ${inv.by}` : "", "Import Niagawan"].filter(Boolean);
+      const tok = crypto.randomBytes(12).toString("hex");
+      const ins = await client.query(
+        `INSERT INTO documents (shop_id, user_id, doc_type, doc_no, share_token, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, doc_date)
+         VALUES ($1, $2, 'invoice', $3, $4, $5, '', $6::jsonb, $7, $8, $9, $10, COALESCE($11::date, CURRENT_DATE))
+         RETURNING id`,
+        [
+          shop.id,
+          userId,
+          inv.doc_no,
+          tok,
+          String(inv.customer_name || "Pelanggan").slice(0, 150),
+          JSON.stringify(items),
+          totAmt.toFixed(2),
+          depAmt.toFixed(2),
+          noteParts.join(" | "),
+          ["paid", "partial", "unpaid"].includes(inv.status) ? inv.status : "unpaid",
+          inv.doc_date || null
+        ]
+      );
+      docMap.set(inv.doc_no, ins.rows[0].id);
+      addedDocs++;
+    }
+
+    // Cipta rekod invois rujukan bagi resit 2026 yang merujuk invois 2025 (cth: S2500755)
+    const orphanByInv = new Map();
+    for (const rec of receipts) {
+      if (!docMap.has(rec.inv_no)) {
+        if (!orphanByInv.has(rec.inv_no)) orphanByInv.set(rec.inv_no, []);
+        orphanByInv.get(rec.inv_no).push(rec);
+      }
+    }
+    for (const [invNo, list] of orphanByInv.entries()) {
+      const sumAmt = list.reduce((s, r) => s + Number(r.amount || 0), 0);
+      const firstDate = list.map((r) => r.payment_date).filter(Boolean).sort()[0] || null;
+      const custName = list[0]?.customer_name || "Pelanggan";
+      const tok = crypto.randomBytes(12).toString("hex");
+      const ins = await client.query(
+        `INSERT INTO documents (shop_id, user_id, doc_type, doc_no, share_token, customer_name, customer_phone, items, total_amount, deposit_amount, notes, status, doc_date)
+         VALUES ($1, $2, 'invoice', $3, $4, $5, '', $6::jsonb, $7, $8, 'Invois 2025 (Import Niagawan)', 'paid', COALESCE($9::date, CURRENT_DATE))
+         RETURNING id`,
+        [
+          shop.id,
+          userId,
+          invNo,
+          tok,
+          String(custName).slice(0, 150),
+          JSON.stringify([{ name: `Servis / Jualan (Niagawan ${invNo})`, qty: 1, price: sumAmt }]),
+          sumAmt.toFixed(2),
+          sumAmt.toFixed(2),
+          firstDate
+        ]
+      );
+      docMap.set(invNo, ins.rows[0].id);
+      addedDocs++;
+    }
+
+    for (const rec of receipts) {
+      if (existingPaySet.has(rec.receipt_no)) continue;
+      const docId = docMap.get(rec.inv_no);
+      const amt = Number(rec.amount || 0);
+      if (!docId || amt <= 0) continue;
+      const tok = crypto.randomBytes(12).toString("hex");
+      const payNotes = [rec.bank_raw ? `Saluran: ${rec.bank_raw}` : "", rec.by ? `Oleh: ${rec.by}` : ""].filter(Boolean).join(" | ");
+      await client.query(
+        `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, share_token, amount, payment_method, payment_date, notes)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::date, CURRENT_DATE), $9)`,
+        [
+          shop.id,
+          docId,
+          userId,
+          rec.receipt_no,
+          tok,
+          amt.toFixed(2),
+          rec.payment_method || "Bank Transfer",
+          rec.payment_date || null,
+          payNotes
+        ]
+      );
+      existingPaySet.add(rec.receipt_no);
+      addedPays++;
+
+      const saleNote = `Bayaran ${rec.inv_no} (${rec.receipt_no})`;
+      if (!existingSaleNotes.some((n) => n.includes(rec.receipt_no))) {
+        await client.query(
+          `INSERT INTO sales (shop_id, user_id, customer_name, payment_method, amount, notes, sale_date)
+           VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE))`,
+          [
+            shop.id,
+            userId,
+            String(rec.customer_name || "Pelanggan").slice(0, 150),
+            rec.payment_method || "Bank Transfer",
+            amt.toFixed(2),
+            saleNote,
+            rec.payment_date || null
+          ]
+        );
+        addedSales++;
+      }
+    }
+
+    await client.query("COMMIT");
+    console.log(`[Niagawan Import] Selesai untuk ${shop.name}: +${addedDocs} invois, +${addedPays} resit, +${addedSales} jualan.`);
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("[Niagawan Import] Ralat:", err);
+  } finally {
+    client.release();
+  }
+}
+
 initDatabase()
+  .then(() => importNiagawanOkcsjb())
   .catch((err) => console.error("Ralat inisialisasi DB:", err))
   .finally(() => {
     app.listen(PORT, "0.0.0.0", () => {

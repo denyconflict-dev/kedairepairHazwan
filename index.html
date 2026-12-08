@@ -712,16 +712,20 @@
             <div class="card">
               <div class="card-header" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
                 <h2>Senarai Dokumen</h2>
-                <select id="filterDocsType" class="select-sm">
-                  <option value="all">Semua Dokumen</option>
-                  <option value="payments">Resit Bayaran Pelanggan (Deposit / Penuh)</option>
-                  <option value="quotation">Quotation Sahaja</option>
-                  <option value="unpaid_partial">Invois Belum Lunas / Separa</option>
-                  <option value="paid">Invois Lunas (Paid)</option>
-                  <option value="receipt">Resit Rasmi</option>
-                </select>
+                <div style="display:flex;gap:6px;flex:1;min-width:220px;justify-content:flex-end;flex-wrap:wrap;">
+                  <input type="search" id="searchDocuments" placeholder="🔍 Cari No. Invois, Resit, Nama..." style="flex:1;min-width:170px;padding:8px 11px;font-size:0.84rem;" />
+                  <select id="filterDocsType" class="select-sm">
+                    <option value="all">Semua Dokumen</option>
+                    <option value="payments">Resit Bayaran Pelanggan (Deposit / Penuh)</option>
+                    <option value="quotation">Quotation Sahaja</option>
+                    <option value="unpaid_partial">Invois Belum Lunas / Separa</option>
+                    <option value="paid">Invois Lunas (Paid)</option>
+                    <option value="receipt">Resit Rasmi</option>
+                  </select>
+                </div>
               </div>
               <div id="documentsList" class="tx-list"></div>
+              <div id="documentsPager" class="hidden" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:0.82rem;"></div>
             </div>
           </div>
 
@@ -1393,7 +1397,7 @@
   <script src="db.js"></script>
   <script src="classifier.js"></script>
   <input type="file" id="attachPaymentProofInput" accept="image/*,application/pdf,.pdf" style="display:none;" />
-  <script src="app.js?v=20261208a"></script>
+  <script src="app.js?v=20261208b"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";
