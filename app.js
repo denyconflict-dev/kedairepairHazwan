@@ -3000,6 +3000,7 @@ window.sendJobsheetWhatsApp = function (id) {
 window.printJobsheet = function (id) {
   const j = plusJobsheetsCache.find((x) => x.id === id);
   if (!j) return showToast("Jobsheet tidak ditemui.");
+  const jsStatusLabels = { diterima: "Diterima", dalam_proses: "Dalam Proses", siap: "Siap", diambil: "Sudah Diambil" };
   const acc = j.accessories && typeof j.accessories === "object" ? j.accessories : {};
   const badge = (ok) =>
     ok
@@ -3028,6 +3029,7 @@ window.printJobsheet = function (id) {
 
   const win = window.open("", "_blank", "width=850,height=1050");
   if (!win) return showToast("Sila benarkan pop-up pelayar untuk mencetak Jobsheet.");
+  win.document.open();
   win.document.write(`<!DOCTYPE html>
 <html lang="ms">
 <head>
@@ -3096,7 +3098,7 @@ window.printJobsheet = function (id) {
       <div class="sec-title">SERVICE DETAIL</div>
       <table class="kv">
         <tr><td class="lbl">Received</td><td class="sep">:</td><td>${dateFmt}${j.received_by ? ` / ${escapeHtml(j.received_by.toUpperCase())}` : ""}</td></tr>
-        <tr><td class="lbl">Status</td><td class="sep">:</td><td><strong>${escapeHtml((jsStatusLabels[j.status] || j.status).toUpperCase())}</strong></td></tr>
+        <tr><td class="lbl">Status</td><td class="sep">:</td><td><strong>${escapeHtml((jsStatusLabels[j.status] || j.status || "diterima").toUpperCase())}</strong></td></tr>
       </table>
     </div>
   </div>
