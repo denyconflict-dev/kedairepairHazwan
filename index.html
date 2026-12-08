@@ -684,10 +684,11 @@
                   </div>
                 </div>
                 <div style="margin-bottom:10px;">
-                  <label for="docDepositProofInput">Lampir Bukti / Slip Transfer Pelanggan (Gambar — Pilihan)</label>
-                  <input type="file" id="docDepositProofInput" accept="image/*" />
+                  <label for="docDepositProofInput">Lampir Bukti / Slip Transfer Pelanggan (Gambar / PDF — Pilihan)</label>
+                  <input type="file" id="docDepositProofInput" accept="image/*,application/pdf,.pdf" />
                   <div id="docDepositProofPreviewWrap" class="hidden" style="margin-top:6px;text-align:center;">
                     <img id="docDepositProofPreviewImg" alt="Slip Deposit" style="max-height:120px;border-radius:8px;border:1px solid var(--border);" />
+                    <div id="docDepositProofPdfBadge" class="hidden" style="font-size:0.8rem;font-weight:600;color:var(--primary);"></div>
                   </div>
                 </div>
                 <div style="margin-bottom:10px;">
@@ -1227,10 +1228,11 @@
           </select>
           <label for="payNotes">Nota Bayaran (cth: Deposit order barang / Baki)</label>
           <input type="text" id="payNotes" placeholder="cth: Deposit awal / Bayaran penuh" style="margin-bottom:10px;" />
-          <label for="payProofInput">Lampiran Slip / Resit Bayaran Pelanggan (Gambar — Pilihan)</label>
-          <input type="file" id="payProofInput" accept="image/*" style="margin-bottom:8px;" />
+          <label for="payProofInput">Lampiran Bukti / Slip Bayaran Pelanggan (Gambar / PDF — Pilihan)</label>
+          <input type="file" id="payProofInput" accept="image/*,application/pdf,.pdf" style="margin-bottom:8px;" />
           <div id="payProofPreviewWrap" class="hidden" style="margin-bottom:10px;text-align:center;">
             <img id="payProofPreviewImg" alt="Slip Bayaran" style="max-height:140px;border-radius:8px;border:1px solid var(--border);" />
+            <div id="payProofPdfBadge" class="hidden" style="font-size:0.8rem;font-weight:600;color:var(--primary);"></div>
           </div>
           <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;cursor:pointer;color:var(--text);">
             <input type="checkbox" id="payRecordToSales" checked style="width:auto;" />
@@ -1390,8 +1392,8 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <input type="file" id="attachPaymentProofInput" accept="image/*" style="display:none;" />
-  <script src="app.js?v=20261207u"></script>
+  <input type="file" id="attachPaymentProofInput" accept="image/*,application/pdf,.pdf" style="display:none;" />
+  <script src="app.js?v=20261207v"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

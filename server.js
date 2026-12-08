@@ -1921,9 +1921,17 @@ app.get("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription,
   }
 });
 
+function sanitizeProofDataUrl(val) {
+  if (typeof val !== "string") return null;
+  if (val.startsWith("data:image/") || val.startsWith("data:application/pdf")) {
+    return val.slice(0, 5500000);
+  }
+  return null;
+}
+
 app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   const { docType, customerName, customerPhone, items, depositAmount, paymentMethod, recordToSales, proofImage, notes, status, docDate } = req.body || {};
-  const cleanProof = typeof proofImage === "string" && proofImage.startsWith("data:image/") ? proofImage.slice(0, 2000000) : null;
+  const cleanProof = sanitizeProofDataUrl(proofImage);
   const validType = ["quotation", "invoice", "receipt"].includes(docType) ? docType : "invoice";
   if (!customerName || !customerName.trim()) {
     return res.status(400).json({ error: "Nama pelanggan diperlukan." });
@@ -2088,7 +2096,7 @@ app.post("/api/plus/documents/:id/payments", ensureDb, requireAuth, requireActiv
   if (!docId || isNaN(numAmount) || numAmount <= 0) {
     return res.status(400).json({ error: "Jumlah bayaran mesti lebih daripada RM 0." });
   }
-  const cleanProof = typeof proofImage === "string" && proofImage.startsWith("data:image/") ? proofImage.slice(0, 2000000) : null;
+  const cleanProof = sanitizeProofDataUrl(proofImage);
 
   const client = await pool.connect();
   try {
@@ -2199,7 +2207,7 @@ app.get("/api/plus/payments/:id/proof", ensureDb, requireAuth, requireActiveSubs
 app.put("/api/plus/payments/:id/proof", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   const payId = Number(req.params.id);
   const { proofImage } = req.body || {};
-  const cleanProof = typeof proofImage === "string" && proofImage.startsWith("data:image/") ? proofImage.slice(0, 2000000) : null;
+  const cleanProof = sanitizeProofDataUrl(proofImage);
   if (!payId || !cleanProof) {
     return res.status(400).json({ error: "Sila pilih gambar slip / bukti bayaran yang sah." });
   }

@@ -1468,16 +1468,25 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnCloseRecordPay")?.addEventListener("click", () => $("recordPaymentModal").classList.add("hidden"));
   $("filterDocsType")?.addEventListener("change", renderDocumentsList);
 
-  $("payProofInput")?.addEventListener("change", (e) => {
+  $("payProofInput")?.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      draftPayProofImage = await compressImage(reader.result, 1000, 0.78);
-      if ($("payProofPreviewImg")) $("payProofPreviewImg").src = draftPayProofImage;
+    try {
+      draftPayProofImage = await readProofFileAsDataUrl(file);
+      const isPdf = draftPayProofImage.startsWith("data:application/pdf");
+      if ($("payProofPreviewImg")) {
+        $("payProofPreviewImg").src = isPdf ? "" : draftPayProofImage;
+        $("payProofPreviewImg").classList.toggle("hidden", isPdf);
+      }
+      if ($("payProofPdfBadge")) {
+        $("payProofPdfBadge").textContent = isPdf ? `📄 PDF dipilih: ${file.name}` : "";
+        $("payProofPdfBadge").classList.toggle("hidden", !isPdf);
+      }
       $("payProofPreviewWrap")?.classList.remove("hidden");
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      showToast(err.message);
+      e.target.value = "";
+    }
   });
 
   $("recordPaymentForm")?.addEventListener("submit", async (e) => {
@@ -2355,16 +2364,25 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   let draftDocDepositProof = null;
-  $("docDepositProofInput")?.addEventListener("change", (e) => {
+  $("docDepositProofInput")?.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      draftDocDepositProof = await compressImage(reader.result, 1000, 0.78);
-      if ($("docDepositProofPreviewImg")) $("docDepositProofPreviewImg").src = draftDocDepositProof;
+    try {
+      draftDocDepositProof = await readProofFileAsDataUrl(file);
+      const isPdf = draftDocDepositProof.startsWith("data:application/pdf");
+      if ($("docDepositProofPreviewImg")) {
+        $("docDepositProofPreviewImg").src = isPdf ? "" : draftDocDepositProof;
+        $("docDepositProofPreviewImg").classList.toggle("hidden", isPdf);
+      }
+      if ($("docDepositProofPdfBadge")) {
+        $("docDepositProofPdfBadge").textContent = isPdf ? `📄 PDF dipilih: ${file.name}` : "";
+        $("docDepositProofPdfBadge").classList.toggle("hidden", !isPdf);
+      }
       $("docDepositProofPreviewWrap")?.classList.remove("hidden");
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      showToast(err.message);
+      e.target.value = "";
+    }
   });
 
   $("docForm")?.addEventListener("submit", async (e) => {
@@ -3462,8 +3480,8 @@ function renderDocumentsList() {
               <div class="tx-right">
                 <span class="tx-amount amt-jualan">${formatRM(p.amount)}</span>
                 <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-                  ${p.has_proof ? `<button class="btn btn-primary btn-sm" onclick="viewPaymentProof(${p.id})">🖼️ Lihat Slip</button>` : `<button class="btn btn-accent btn-sm" onclick="attachPaymentProof(${p.id}, ${doc.id})">📎 Lampir Slip</button>`}
-                  <button class="btn btn-secondary btn-sm" onclick="previewPaymentReceipt(${doc.id}, ${p.id})">Resit Kedai</button>
+                  ${p.has_proof ? `<button class="btn btn-primary btn-sm" onclick="viewPaymentProof(${p.id})">📄 Lihat Bukti</button>` : `<button class="btn btn-accent btn-sm" onclick="attachPaymentProof(${p.id}, ${doc.id})">📎 Lampir Bukti</button>`}
+                  <button class="btn btn-secondary btn-sm" onclick="previewPaymentReceipt(${doc.id}, ${p.id})">Resit</button>
                   <button class="btn btn-secondary btn-sm" onclick="sendPaymentReceiptWhatsApp(${doc.id}, ${p.id})">WA</button>
                 </div>
               </div>
@@ -3496,8 +3514,8 @@ function renderDocumentsList() {
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.78rem;background:var(--glass-subtle);padding:6px 8px;border-radius:8px;">
                     <span>🧾 <strong>${escapeHtml(p.receipt_no)}</strong> • ${p.payment_date} (${escapeHtml(p.payment_method)}) — <strong>${formatRM(p.amount)}</strong>${p.notes ? ` <span style="color:var(--muted);">(${escapeHtml(p.notes)})</span>` : ""}</span>
                     <span style="display:flex;gap:4px;flex-wrap:wrap;">
-                      ${p.has_proof ? `<button type="button" class="btn btn-primary btn-sm" onclick="viewPaymentProof(${p.id})">🖼️ Lihat Slip</button>` : `<button type="button" class="btn btn-accent btn-sm" onclick="attachPaymentProof(${p.id}, ${d.id})">📎 Lampir Slip</button>`}
-                      <button type="button" class="btn btn-secondary btn-sm" onclick="previewPaymentReceipt(${d.id}, ${p.id})">Resit Kedai</button>
+                      ${p.has_proof ? `<button type="button" class="btn btn-primary btn-sm" onclick="viewPaymentProof(${p.id})">📄 Lihat Bukti</button>` : `<button type="button" class="btn btn-accent btn-sm" onclick="attachPaymentProof(${p.id}, ${d.id})">📎 Lampir Bukti</button>`}
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="previewPaymentReceipt(${d.id}, ${p.id})">Resit</button>
                       <button type="button" class="btn btn-secondary btn-sm" onclick="sendPaymentReceiptWhatsApp(${d.id}, ${p.id})">WA</button>
                     </span>
                   </div>`).join("")}
@@ -3812,11 +3830,50 @@ function buildDocPaperMarkup(doc) {
   `;
 }
 
+function readProofFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+    if (isPdf && file.size > 4 * 1024 * 1024) {
+      reject(new Error("Fail PDF terlalu besar (maksimum 4MB)."));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Gagal membaca fail."));
+    reader.onload = async () => {
+      try {
+        resolve(isPdf ? reader.result : await compressImage(reader.result, 1000, 0.78));
+      } catch (err) {
+        reject(err);
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderProofPreviewHtml(dataUrl, filename = "bukti-bayaran") {
+  if (String(dataUrl || "").startsWith("data:application/pdf")) {
+    return `
+      <div style="text-align:center;">
+        <iframe src="${dataUrl}" style="width:100%;height:60vh;border:1px solid var(--border);border-radius:8px;background:#fff;"></iframe>
+        <div style="margin-top:8px;">
+          <a href="${dataUrl}" download="${escapeHtml(filename)}.pdf" class="btn btn-primary btn-sm">📄 Muat Turun / Buka PDF</a>
+        </div>
+      </div>`;
+  }
+  return `<img src="${dataUrl}" alt="Bukti Bayaran" style="max-width:100%;max-height:70vh;border-radius:8px;border:1px solid var(--border);" />`;
+}
+
 window.viewPaymentProof = async function (paymentId) {
   try {
     const { proofImage, receiptNo } = await apiFetch(`/api/plus/payments/${paymentId}/proof`);
-    $("modalTitle").textContent = `Slip Bukti Bayaran — ${receiptNo}`;
-    $("modalBody").innerHTML = `<img src="${proofImage}" alt="Slip Bukti Bayaran" style="width:100%;border-radius:10px;" />`;
+    $("modalTitle").textContent = `Bukti Bayaran Pelanggan — ${receiptNo}`;
+    $("modalBody").innerHTML = `
+      <div style="text-align:center;">
+        ${renderProofPreviewHtml(proofImage, `bukti-${receiptNo}`)}
+      </div>
+      <div style="margin-top:10px;text-align:right;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="$('receiptModal').classList.add('hidden');attachPaymentProof(${paymentId});">📎 Tukar Fail Bukti</button>
+      </div>`;
     $("receiptModal").classList.remove("hidden");
   } catch (err) {
     showToast(err.message);
@@ -3877,28 +3934,24 @@ window.attachPaymentProof = function (paymentId, docId = null) {
   if (!inp) return;
   pendingAttachProofTarget = { paymentId, docId };
   inp.value = "";
-  inp.onchange = () => {
+  inp.onchange = async () => {
     const file = inp.files?.[0];
     if (!file || !pendingAttachProofTarget) return;
     const target = pendingAttachProofTarget;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const compressed = await compressImage(reader.result, 1000, 0.78);
-        await apiFetch(`/api/plus/payments/${target.paymentId}/proof`, {
-          method: "PUT",
-          body: JSON.stringify({ proofImage: compressed })
-        });
-        await loadPlusData();
-        showToast("Bukti bayaran / slip pelanggan berjaya dilampirkan!");
-        if (target.docId && !$("docPreviewModal")?.classList.contains("hidden")) {
-          window.previewPaymentReceipt(target.docId, target.paymentId);
-        }
-      } catch (err) {
-        showToast(err.message);
+    try {
+      const dataUrl = await readProofFileAsDataUrl(file);
+      await apiFetch(`/api/plus/payments/${target.paymentId}/proof`, {
+        method: "PUT",
+        body: JSON.stringify({ proofImage: dataUrl })
+      });
+      await loadPlusData();
+      showToast("Bukti bayaran / slip pelanggan berjaya dilampirkan!");
+      if (target.docId && !$("docPreviewModal")?.classList.contains("hidden")) {
+        window.previewPaymentReceipt(target.docId, target.paymentId);
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      showToast(err.message);
+    }
   };
   inp.click();
 };
@@ -3949,10 +4002,10 @@ window.previewPaymentReceipt = async function (docId, paymentId) {
     try {
       const { proofImage } = await apiFetch(`/api/plus/payments/${p.id}/proof`);
       const wrap = $("paymentProofInlineImgWrap");
-      if (wrap) wrap.innerHTML = `<img src="${proofImage}" alt="Slip Bukti Bayaran" style="max-width:100%;max-height:360px;border-radius:8px;border:1px solid var(--border);" />`;
+      if (wrap) wrap.innerHTML = renderProofPreviewHtml(proofImage, `bukti-${p.receipt_no}`);
     } catch {
       const wrap = $("paymentProofInlineImgWrap");
-      if (wrap) wrap.innerHTML = `<span style="font-size:0.8rem;color:var(--danger);">Gagal memuatkan gambar slip.</span>`;
+      if (wrap) wrap.innerHTML = `<span style="font-size:0.8rem;color:var(--danger);">Gagal memuatkan fail bukti bayaran.</span>`;
     }
   }
 };
