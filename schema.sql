@@ -236,3 +236,22 @@ CREATE INDEX IF NOT EXISTS idx_audit_shop_time ON audit_log(shop_id, created_at 
 CREATE INDEX IF NOT EXISTS idx_inventory_shop_active ON inventory_items(shop_id, deleted_at, name);
 CREATE INDEX IF NOT EXISTS idx_jobsheets_shop_active ON jobsheets(shop_id, deleted_at, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_documents_shop_active ON documents(shop_id, deleted_at, created_at DESC);
+
+-- Segerakkan rekod deposit/bayaran invois lama yang belum dimasukkan ke jadual sales (elak duplikasi)
+INSERT INTO sales (shop_id, user_id, customer_name, payment_method, amount, notes, sale_date)
+SELECT dp.shop_id, dp.user_id, d.customer_name, dp.payment_method, dp.amount,
+       'Bayaran ' || d.doc_no || ' (' || dp.receipt_no || ')' || CASE WHEN dp.notes <> '' THEN ' — ' || dp.notes ELSE '' END,
+       dp.payment_date
+FROM document_payments dp
+JOIN documents d ON d.id = dp.document_id
+WHERE dp.deleted_at IS NULL
+  AND d.deleted_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM sales s
+    WHERE s.shop_id = dp.shop_id
+      AND s.deleted_at IS NULL
+      AND (
+        s.notes LIKE '%' || dp.receipt_no || '%'
+        OR (s.amount = dp.amount AND s.sale_date = dp.payment_date AND LOWER(TRIM(s.customer_name)) = LOWER(TRIM(d.customer_name)))
+      )
+  );
