@@ -1960,23 +1960,46 @@ document.addEventListener("DOMContentLoaded", async () => {
       wrap.innerHTML = '<p class="empty-msg" style="padding:8px;">Tiada item. Tekan "+ Tambah Baris" untuk tambah secara manual.</p>';
       return;
     }
-    wrap.innerHTML = invScanDraftItems
-      .map(
-        (it, idx) => `
+    let grandTotal = 0;
+    const rowsHtml = invScanDraftItems
+      .map((it, idx) => {
+        const qty = Math.max(1, parseInt(it.qty, 10) || 1);
+        const cost = Math.max(0, Number(it.costPrice || 0));
+        const lineTotal = qty * cost;
+        grandTotal += lineTotal;
+        return `
         <div style="background:var(--glass-subtle);border:1px solid var(--border);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;">
-          <div style="display:flex;gap:6px;">
-            <input type="text" value="${escapeHtml(it.sku)}" placeholder="SKU (Auto)" onchange="updateInvDraft(${idx}, 'sku', this.value)" style="max-width:115px;padding:6px 8px;font-size:0.78rem;font-family:monospace;" />
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="text" value="${escapeHtml(it.sku)}" placeholder="SKU (Auto)" onchange="updateInvDraft(${idx}, 'sku', this.value)" style="max-width:110px;padding:6px 8px;font-size:0.78rem;font-family:monospace;" />
             <input type="text" value="${escapeHtml(it.name)}" placeholder="Nama Barang" onchange="updateInvDraft(${idx}, 'name', this.value)" style="flex:1;padding:6px 8px;font-size:0.8rem;" />
             <button type="button" class="link-btn danger" onclick="removeInvDraft(${idx})" title="Buang baris">✕</button>
           </div>
-          <div style="display:grid;grid-template-columns:70px 1fr 1fr;gap:6px;">
-            <input type="number" value="${it.qty}" min="1" placeholder="Qty" onchange="updateInvDraft(${idx}, 'qty', this.value)" style="padding:6px 8px;font-size:0.78rem;" title="Kuantiti" />
-            <input type="number" value="${it.costPrice}" step="0.01" min="0" placeholder="Kos RM" onchange="updateInvDraft(${idx}, 'costPrice', this.value)" style="padding:6px 8px;font-size:0.78rem;" title="Harga Kos Seunit (RM)" />
-            <input type="number" value="${it.sellPrice}" step="0.01" min="0" placeholder="Jual RM" onchange="updateInvDraft(${idx}, 'sellPrice', this.value)" style="padding:6px 8px;font-size:0.78rem;" title="Harga Jual (RM)" />
+          <div style="display:grid;grid-template-columns:68px 1fr 1fr;gap:6px;">
+            <div>
+              <small style="display:block;font-size:0.68rem;color:var(--muted);">Kuantiti</small>
+              <input type="number" value="${qty}" min="1" placeholder="Qty" onchange="updateInvDraft(${idx}, 'qty', this.value)" style="padding:6px 8px;font-size:0.78rem;" />
+            </div>
+            <div>
+              <small style="display:block;font-size:0.68rem;color:var(--muted);">Harga Seunit (RM)</small>
+              <input type="number" value="${cost}" step="0.01" min="0" placeholder="Kos RM" onchange="updateInvDraft(${idx}, 'costPrice', this.value)" style="padding:6px 8px;font-size:0.78rem;" />
+            </div>
+            <div>
+              <small style="display:block;font-size:0.68rem;color:var(--muted);">Harga Jual (RM)</small>
+              <input type="number" value="${it.sellPrice}" step="0.01" min="0" placeholder="Jual RM" onchange="updateInvDraft(${idx}, 'sellPrice', this.value)" style="padding:6px 8px;font-size:0.78rem;" />
+            </div>
           </div>
-        </div>`
-      )
+          <div style="display:flex;justify-content:space-between;font-size:0.76rem;color:var(--muted);padding-top:2px;">
+            <span>Jumlah Baris (${qty} × ${formatRM(cost)}):</span>
+            <strong style="color:var(--text);">${formatRM(lineTotal)}</strong>
+          </div>
+        </div>`;
+      })
       .join("");
+    wrap.innerHTML = `${rowsHtml}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:var(--glass-subtle);border:1px solid var(--border);font-size:0.86rem;margin-top:4px;">
+        <span><strong>Jumlah Kos Invois (${invScanDraftItems.length} item):</strong></span>
+        <strong style="color:var(--shop);font-size:1rem;">${formatRM(grandTotal)}</strong>
+      </div>`;
   }
 
   window.updateInvDraft = function (idx, field, val) {
@@ -1985,6 +2008,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     else if (field === "costPrice" || field === "sellPrice") invScanDraftItems[idx][field] = Math.max(0, parseFloat(val) || 0);
     else if (field === "sku") invScanDraftItems[idx].sku = String(val || "").trim().toUpperCase();
     else invScanDraftItems[idx][field] = String(val || "").trim();
+    if (field === "qty" || field === "costPrice") renderInvScanDraftRows();
   };
 
   window.removeInvDraft = function (idx) {
@@ -1996,11 +2020,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     const badge = $("invScanBadge");
     if (badge) badge.textContent = "🤖 AI sedang baca invois...";
     try {
-      const compressed = await compressImage(rawDataUrl, 1600, 0.88);
+      const isPdf = String(rawDataUrl || "").startsWith("data:application/pdf");
+      const payloadDataUrl = isPdf ? rawDataUrl : await compressImage(rawDataUrl, 1800, 0.9);
       const userApiKey = localStorage.getItem("kr_gemini_key") || "";
       const res = await apiFetch("/api/plus/inventory/scan-invoice", {
         method: "POST",
-        body: JSON.stringify({ imageDataUrl: compressed, userApiKey })
+        body: JSON.stringify({ imageDataUrl: payloadDataUrl, userApiKey })
       });
       if ($("invScanSupplier")) $("invScanSupplier").value = res.supplier || "";
       if ($("invScanNo")) $("invScanNo").value = res.invoiceNo || "";
@@ -2018,33 +2043,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function processSupplierInvoiceFile(file) {
     if (!file) return;
-    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
-      const badge = $("invScanBadge");
-      if (badge) badge.textContent = "📄 Membaca PDF...";
-      try {
-        const buffer = await file.arrayBuffer();
-        if (window.pdfjsLib) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-          const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
-          const page = await pdf.getPage(1);
-          const viewport = page.getViewport({ scale: 2.0 });
-          const canvas = document.createElement("canvas");
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-          await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
-          await processSupplierInvoiceDataUrl(canvas.toDataURL("image/jpeg", 0.9));
-        } else {
-          showToast("PDF reader belum sedia. Sila muat naik gambar invois.");
-        }
-      } catch (err) {
-        if (badge) badge.textContent = "Gagal PDF";
-        showToast("Gagal menukar PDF invois. Sila cuba gambar JPG/PNG.");
-      }
-    } else {
-      const reader = new FileReader();
-      reader.onload = () => processSupplierInvoiceDataUrl(reader.result);
-      reader.readAsDataURL(file);
+    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+    if (isPdf && file.size > 4 * 1024 * 1024) {
+      showToast("Fail PDF terlalu besar (maksimum 4MB).");
+      return;
     }
+    const reader = new FileReader();
+    reader.onload = () => processSupplierInvoiceDataUrl(reader.result);
+    reader.readAsDataURL(file);
   }
 
   $("btnInvCamera")?.addEventListener("click", () => $("invCameraInput")?.click());

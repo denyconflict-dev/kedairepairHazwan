@@ -1043,6 +1043,93 @@ app.delete("/api/expenses/:id", ensureDb, requireAuth, requireOwner, async (req,
   }
 });
 
+let cachedWorkingGeminiModel = null;
+let cachedGeminiModelsList = { ts: 0, models: [] };
+
+async function discoverGeminiFlashModels(apiKey) {
+  if (Date.now() - cachedGeminiModelsList.ts < 3600000 && cachedGeminiModelsList.models.length) {
+    return cachedGeminiModelsList.models;
+  }
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+    if (!r.ok) return [];
+    const data = await r.json();
+    const list = (data.models || [])
+      .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+      .map((m) => String(m.name || "").replace(/^models\//, ""))
+      .filter((n) => /^gemini-/i.test(n) && !/embedding|tts|imagen|veo|audio|live|robotics|computer-use/i.test(n));
+    list.sort((a, b) => {
+      const aFlash = /flash/i.test(a) ? 0 : 1;
+      const bFlash = /flash/i.test(b) ? 0 : 1;
+      if (aFlash !== bFlash) return aFlash - bFlash;
+      return b.localeCompare(a);
+    });
+    cachedGeminiModelsList = { ts: Date.now(), models: list };
+    return list;
+  } catch {
+    return [];
+  }
+}
+
+async function callGeminiWithFallback(apiKey, payload) {
+  const candidates = [];
+  if (process.env.GEMINI_MODEL) candidates.push(process.env.GEMINI_MODEL.trim());
+  if (cachedWorkingGeminiModel) candidates.push(cachedWorkingGeminiModel);
+  candidates.push(
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+    "gemini-3-flash-preview",
+    "gemini-flash-latest"
+  );
+  const tried = new Set();
+  let lastStatus = 500;
+  let lastErrText = "";
+
+  const tryList = async (models) => {
+    for (const model of models) {
+      if (!model || tried.has(model)) continue;
+      tried.add(model);
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        cachedWorkingGeminiModel = model;
+        return { ok: true, model, data: await res.json() };
+      }
+      lastStatus = res.status;
+      try { lastErrText = (await res.text()).slice(0, 300); } catch {}
+      console.warn(`[Gemini] Model ${model} gagal (${res.status}): ${lastErrText}`);
+      if (res.status !== 404 && res.status !== 429 && res.status !== 503) {
+        return { ok: false, status: res.status, errorText: lastErrText };
+      }
+    }
+    return null;
+  };
+
+  let result = await tryList(candidates);
+  if (result) return result;
+
+  const discovered = await discoverGeminiFlashModels(apiKey);
+  if (discovered.length) {
+    result = await tryList(discovered);
+    if (result) return result;
+  }
+  return { ok: false, status: lastStatus, errorText: lastErrText };
+}
+
+function parseGeminiJsonText(rawText) {
+  const cleaned = String(rawText || "{}")
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+  return JSON.parse(cleaned || "{}");
+}
+
 // --- IMBASAN RESIT AI (GEMINI SERVER-SIDE + KUOTA 300/BULAN + AUTO FALLBACK OCR) ---
 app.post("/api/scan-receipt", ensureDb, requireAuth, requireActiveSubscription, async (req, res) => {
   const { imageDataUrl } = req.body || {};
@@ -1088,34 +1175,29 @@ Panduan pengkelasan:
 - "belian_kedai" + "operasi_kedai": bil utiliti, internet, sewa kedai, alat tulis.
 - "ambilan_peribadi": makanan/minuman peribadi, barang dapur rumah, petrol/tol peribadi, farmasi, atau perbelanjaan peribadi pemilik.`;
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const gemRes = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: mimeType, data: base64 } }
-            ]
-          }
-        ],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: "application/json"
+    const gemOut = await callGeminiWithFallback(apiKey, {
+      contents: [
+        {
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: mimeType, data: base64 } }
+          ]
         }
-      })
+      ],
+      generationConfig: {
+        temperature: 0.1,
+        responseMimeType: "application/json"
+      }
     });
 
-    if (!gemRes.ok) {
-      console.warn("Gemini API server error:", gemRes.status);
+    if (!gemOut.ok) {
+      console.warn("Gemini API server error:", gemOut.status);
       return res.json({ fallbackToOcr: true });
     }
 
-    const gemData = await gemRes.json();
+    const gemData = gemOut.data;
     const raw = gemData?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-    const parsed = JSON.parse(raw);
+    const parsed = parseGeminiJsonText(raw);
     const cleanAmt = parseFloat(String(parsed.amount ?? "").replace(/[^0-9.]/g, ""));
 
     await pool.query(
@@ -1305,10 +1387,10 @@ app.post("/api/plus/inventory/scan-invoice", ensureDb, requireAuth, requireActiv
     const base64 = imageDataUrl.split(",")[1];
     const mimeType = imageDataUrl.split(";")[0].split(":")[1] || "image/jpeg";
     const prompt = `Anda ialah pembantu inventori untuk sistem POS & kedai di Malaysia.
-Analisis gambar invois / bil pembekal (supplier invoice) ini dan ekstrak SEMUA baris barang/stok yang dibeli.
+Analisis gambar atau PDF invois / bil pembekal (supplier invoice) ini dengan teliti dan ekstrak SEMUA baris barang/stok yang dibeli.
 Pulangkan JSON SAHAJA (tanpa markdown) dengan format berikut:
 {
-  "supplier": "Nama pembekal / syarikat (ringkas, tanpa SSM/alamat)",
+  "supplier": "Nama syarikat pembekal / supplier (ringkas & jelas)",
   "invoiceNo": "Nombor invois / bil (kosong jika tiada)",
   "invoiceDate": "YYYY-MM-DD (tarikh invois, atau kosong jika tiada)",
   "totalAmount": 0.00,
@@ -1317,43 +1399,40 @@ Pulangkan JSON SAHAJA (tanpa markdown) dengan format berikut:
       "sku": "Kod produk / part number / item code pada invois jika ada (huruf besar, kosong jika tiada)",
       "name": "Nama barang / model / spesifikasi ringkas & jelas",
       "qty": 1,
-      "costPrice": 0.00
+      "costPrice": 0.00,
+      "lineTotal": 0.00
     }
   ]
 }
 Penting:
-- "costPrice" ialah HARGA SEUNIT (unit price), bukan jumlah keseluruhan baris. Jika hanya ada jumlah baris & qty > 1, bahagikan jumlah baris dengan qty.
-- Jangan masukkan baris cukai/SST/delivery/rounding sebagai item stok kecuali ia barang sebenar.
+- "supplier" mesti nama syarikat pembekal di kepala invois (bukan nama pelanggan/pembeli).
+- "costPrice" ialah HARGA SEUNIT (unit price). "lineTotal" ialah jumlah harga baris tersebut (qty * costPrice). Jika hanya ada jumlah baris & qty > 1, kira costPrice = lineTotal / qty.
+- Jangan masukkan baris cukai/SST/delivery/rounding/diskaun sebagai item stok kecuali ia barang sebenar.
 - Pastikan "qty" ialah nombor bulat >= 1.`;
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const gemRes = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: mimeType, data: base64 } }
-            ]
-          }
-        ],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: "application/json"
+    const gemOut = await callGeminiWithFallback(apiKey, {
+      contents: [
+        {
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: mimeType, data: base64 } }
+          ]
         }
-      })
+      ],
+      generationConfig: {
+        temperature: 0.1,
+        responseMimeType: "application/json"
+      }
     });
 
-    if (!gemRes.ok) {
-      console.warn("Gemini invoice scan error:", gemRes.status);
-      return res.status(502).json({ error: `Gagal membaca invois melalui AI (${gemRes.status}). Sila cuba gambar lebih jelas.` });
+    if (!gemOut.ok) {
+      console.warn("Gemini invoice scan error:", gemOut.status, gemOut.errorText);
+      return res.status(502).json({ error: `Gagal membaca invois melalui AI (${gemOut.status}). Sila cuba gambar/PDF lebih jelas.` });
     }
 
-    const gemData = await gemRes.json();
+    const gemData = gemOut.data;
     const raw = gemData?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-    const parsed = JSON.parse(raw);
+    const parsed = parseGeminiJsonText(raw);
 
     if (apiKey === serverKey) {
       await pool.query(
@@ -1368,8 +1447,10 @@ Penting:
     const rawItems = Array.isArray(parsed.items) ? parsed.items : [];
     const items = rawItems
       .map((it) => {
-        const cost = parseFloat(String(it?.costPrice ?? 0).replace(/[^0-9.]/g, "")) || 0;
         const qty = Math.max(1, parseInt(it?.qty, 10) || 1);
+        let cost = parseFloat(String(it?.costPrice ?? 0).replace(/[^0-9.]/g, "")) || 0;
+        const lineTotal = parseFloat(String(it?.lineTotal ?? 0).replace(/[^0-9.]/g, "")) || 0;
+        if (cost <= 0 && lineTotal > 0) cost = lineTotal / qty;
         const suggestedSell = cost > 0 ? Math.ceil(cost * 1.3) : 0;
         return {
           sku: String(it?.sku || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 40),
