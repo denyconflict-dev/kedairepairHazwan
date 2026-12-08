@@ -1988,10 +1988,11 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
       const rcNo = await nextDocumentNumber(client, req.session.shopId, "RC");
       const payShareToken = crypto.randomBytes(12).toString("hex");
       const methodLabel = (paymentMethod || "Tunai").trim();
+      const payNoteLabel = totalAmount > 0 && cleanDeposit >= totalAmount ? "Bayaran penuh" : "Deposit awal";
       await client.query(
         `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, share_token, amount, payment_method, payment_date, notes, proof_image)
          VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::date, CURRENT_DATE), $9, $10)`,
-        [req.session.shopId, doc.id, req.session.userId, rcNo, payShareToken, cleanDeposit.toFixed(2), methodLabel, docDate || null, "Deposit awal", cleanProof]
+        [req.session.shopId, doc.id, req.session.userId, rcNo, payShareToken, cleanDeposit.toFixed(2), methodLabel, docDate || null, payNoteLabel, cleanProof]
       );
       if (recordToSales !== false) {
         await client.query(
@@ -2003,7 +2004,7 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
             customerName.trim().slice(0, 150),
             methodLabel,
             cleanDeposit.toFixed(2),
-            `Bayaran ${doc.doc_no} (${rcNo}) — Deposit awal`,
+            `Bayaran ${doc.doc_no} (${rcNo}) — ${payNoteLabel}`,
             docDate || null
           ]
         );

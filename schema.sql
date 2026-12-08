@@ -238,6 +238,15 @@ CREATE INDEX IF NOT EXISTS idx_jobsheets_shop_active ON jobsheets(shop_id, delet
 CREATE INDEX IF NOT EXISTS idx_documents_shop_active ON documents(shop_id, deleted_at, created_at DESC);
 
 -- Segerakkan rekod deposit/bayaran invois lama yang belum dimasukkan ke jadual sales (elak duplikasi)
+UPDATE document_payments dp
+SET notes = 'Bayaran penuh'
+FROM documents d
+WHERE dp.document_id = d.id
+  AND dp.deleted_at IS NULL
+  AND dp.notes = 'Deposit awal'
+  AND dp.amount >= d.total_amount
+  AND d.total_amount > 0;
+
 INSERT INTO sales (shop_id, user_id, customer_name, payment_method, amount, notes, sale_date)
 SELECT dp.shop_id, dp.user_id, d.customer_name, dp.payment_method, dp.amount,
        'Bayaran ' || d.doc_no || ' (' || dp.receipt_no || ')' || CASE WHEN dp.notes <> '' THEN ' — ' || dp.notes ELSE '' END,
