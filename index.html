@@ -684,6 +684,13 @@
                   </div>
                 </div>
                 <div style="margin-bottom:10px;">
+                  <label for="docDepositProofInput">Lampir Bukti / Slip Transfer Pelanggan (Gambar — Pilihan)</label>
+                  <input type="file" id="docDepositProofInput" accept="image/*" />
+                  <div id="docDepositProofPreviewWrap" class="hidden" style="margin-top:6px;text-align:center;">
+                    <img id="docDepositProofPreviewImg" alt="Slip Deposit" style="max-height:120px;border-radius:8px;border:1px solid var(--border);" />
+                  </div>
+                </div>
+                <div style="margin-bottom:10px;">
                   <label>Pilihan Jaminan / Waranti (1 Klik)</label>
                   <div style="display:flex;flex-wrap:wrap;gap:6px;">
                     <button type="button" class="btn btn-secondary btn-sm doc-warranty-btn" data-target="docNotes" data-warranty="">Tiada</button>
@@ -1383,7 +1390,8 @@
 
   <script src="db.js"></script>
   <script src="classifier.js"></script>
-  <script src="app.js?v=20261207t"></script>
+  <input type="file" id="attachPaymentProofInput" accept="image/*" style="display:none;" />
+  <script src="app.js?v=20261207u"></script>
   <script>
     (function () {
       const saved = localStorage.getItem("kr_theme") || "light";

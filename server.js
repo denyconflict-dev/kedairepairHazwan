@@ -1922,7 +1922,8 @@ app.get("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription,
 });
 
 app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
-  const { docType, customerName, customerPhone, items, depositAmount, paymentMethod, recordToSales, notes, status, docDate } = req.body || {};
+  const { docType, customerName, customerPhone, items, depositAmount, paymentMethod, recordToSales, proofImage, notes, status, docDate } = req.body || {};
+  const cleanProof = typeof proofImage === "string" && proofImage.startsWith("data:image/") ? proofImage.slice(0, 2000000) : null;
   const validType = ["quotation", "invoice", "receipt"].includes(docType) ? docType : "invoice";
   if (!customerName || !customerName.trim()) {
     return res.status(400).json({ error: "Nama pelanggan diperlukan." });
@@ -1980,9 +1981,9 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
       const payShareToken = crypto.randomBytes(12).toString("hex");
       const methodLabel = (paymentMethod || "Tunai").trim();
       await client.query(
-        `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, share_token, amount, payment_method, payment_date, notes)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::date, CURRENT_DATE), $9)`,
-        [req.session.shopId, doc.id, req.session.userId, rcNo, payShareToken, cleanDeposit.toFixed(2), methodLabel, docDate || null, "Deposit awal"]
+        `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, share_token, amount, payment_method, payment_date, notes, proof_image)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::date, CURRENT_DATE), $9, $10)`,
+        [req.session.shopId, doc.id, req.session.userId, rcNo, payShareToken, cleanDeposit.toFixed(2), methodLabel, docDate || null, "Deposit awal", cleanProof]
       );
       if (recordToSales !== false) {
         await client.query(
@@ -2192,6 +2193,30 @@ app.get("/api/plus/payments/:id/proof", ensureDb, requireAuth, requireActiveSubs
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Gagal memuatkan slip bukti bayaran." });
+  }
+});
+
+app.put("/api/plus/payments/:id/proof", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const payId = Number(req.params.id);
+  const { proofImage } = req.body || {};
+  const cleanProof = typeof proofImage === "string" && proofImage.startsWith("data:image/") ? proofImage.slice(0, 2000000) : null;
+  if (!payId || !cleanProof) {
+    return res.status(400).json({ error: "Sila pilih gambar slip / bukti bayaran yang sah." });
+  }
+  try {
+    const r = await pool.query(
+      `UPDATE document_payments
+       SET proof_image = $1
+       WHERE id = $2 AND shop_id = $3 AND deleted_at IS NULL
+       RETURNING id, receipt_no`,
+      [cleanProof, payId, req.session.shopId]
+    );
+    const row = r.rows[0];
+    if (!row) return res.status(404).json({ error: "Rekod bayaran tidak ditemui." });
+    res.json({ ok: true, id: row.id, receiptNo: row.receipt_no, has_proof: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal menyimpan slip bukti bayaran." });
   }
 });
 

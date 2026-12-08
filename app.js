@@ -2354,6 +2354,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   });
 
+  let draftDocDepositProof = null;
+  $("docDepositProofInput")?.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      draftDocDepositProof = await compressImage(reader.result, 1000, 0.78);
+      if ($("docDepositProofPreviewImg")) $("docDepositProofPreviewImg").src = draftDocDepositProof;
+      $("docDepositProofPreviewWrap")?.classList.remove("hidden");
+    };
+    reader.readAsDataURL(file);
+  });
+
   $("docForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!docDraftItems.length) return showToast("Tambah sekurang-kurangnya 1 item.");
@@ -2372,10 +2385,14 @@ document.addEventListener("DOMContentLoaded", async () => {
           depositAmount: depositVal,
           paymentMethod: $("docDepositMethod")?.value || "Tunai",
           recordToSales: recordDepositToSales,
+          proofImage: draftDocDepositProof,
           notes: $("docNotes").value.trim()
         })
       });
       docDraftItems = [];
+      draftDocDepositProof = null;
+      if ($("docDepositProofInput")) $("docDepositProofInput").value = "";
+      $("docDepositProofPreviewWrap")?.classList.add("hidden");
       renderDocDraftItems();
       $("docForm").reset();
       $("docDate").value = todayStr();
@@ -3445,10 +3462,9 @@ function renderDocumentsList() {
               <div class="tx-right">
                 <span class="tx-amount amt-jualan">${formatRM(p.amount)}</span>
                 <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-                  <button class="btn btn-primary btn-sm" onclick="previewPaymentReceipt(${doc.id}, ${p.id})">Lihat Resit</button>
-                  ${p.has_proof ? `<button class="btn btn-secondary btn-sm" onclick="viewPaymentProof(${p.id})">Lihat Slip</button>` : ""}
-                  <button class="btn btn-secondary btn-sm" onclick="printPaymentReceipt(${doc.id}, ${p.id})">Cetak</button>
-                  <button class="btn btn-secondary btn-sm" onclick="sendPaymentReceiptWhatsApp(${doc.id}, ${p.id})">WhatsApp</button>
+                  ${p.has_proof ? `<button class="btn btn-primary btn-sm" onclick="viewPaymentProof(${p.id})">🖼️ Lihat Slip</button>` : `<button class="btn btn-accent btn-sm" onclick="attachPaymentProof(${p.id}, ${doc.id})">📎 Lampir Slip</button>`}
+                  <button class="btn btn-secondary btn-sm" onclick="previewPaymentReceipt(${doc.id}, ${p.id})">Resit Kedai</button>
+                  <button class="btn btn-secondary btn-sm" onclick="sendPaymentReceiptWhatsApp(${doc.id}, ${p.id})">WA</button>
                 </div>
               </div>
             </div>`)
@@ -3480,8 +3496,8 @@ function renderDocumentsList() {
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.78rem;background:var(--glass-subtle);padding:6px 8px;border-radius:8px;">
                     <span>🧾 <strong>${escapeHtml(p.receipt_no)}</strong> • ${p.payment_date} (${escapeHtml(p.payment_method)}) — <strong>${formatRM(p.amount)}</strong>${p.notes ? ` <span style="color:var(--muted);">(${escapeHtml(p.notes)})</span>` : ""}</span>
                     <span style="display:flex;gap:4px;flex-wrap:wrap;">
-                      <button type="button" class="btn btn-secondary btn-sm" onclick="previewPaymentReceipt(${d.id}, ${p.id})">Lihat Resit</button>
-                      ${p.has_proof ? `<button type="button" class="btn btn-secondary btn-sm" onclick="viewPaymentProof(${p.id})">Slip</button>` : ""}
+                      ${p.has_proof ? `<button type="button" class="btn btn-primary btn-sm" onclick="viewPaymentProof(${p.id})">🖼️ Lihat Slip</button>` : `<button type="button" class="btn btn-accent btn-sm" onclick="attachPaymentProof(${p.id}, ${d.id})">📎 Lampir Slip</button>`}
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="previewPaymentReceipt(${d.id}, ${p.id})">Resit Kedai</button>
                       <button type="button" class="btn btn-secondary btn-sm" onclick="sendPaymentReceiptWhatsApp(${d.id}, ${p.id})">WA</button>
                     </span>
                   </div>`).join("")}
@@ -3854,7 +3870,40 @@ window.previewPlusDoc = function (id) {
   $("docPreviewModal").classList.remove("hidden");
 };
 
-window.previewPaymentReceipt = function (docId, paymentId) {
+let pendingAttachProofTarget = null;
+
+window.attachPaymentProof = function (paymentId, docId = null) {
+  const inp = $("attachPaymentProofInput");
+  if (!inp) return;
+  pendingAttachProofTarget = { paymentId, docId };
+  inp.value = "";
+  inp.onchange = () => {
+    const file = inp.files?.[0];
+    if (!file || !pendingAttachProofTarget) return;
+    const target = pendingAttachProofTarget;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const compressed = await compressImage(reader.result, 1000, 0.78);
+        await apiFetch(`/api/plus/payments/${target.paymentId}/proof`, {
+          method: "PUT",
+          body: JSON.stringify({ proofImage: compressed })
+        });
+        await loadPlusData();
+        showToast("Bukti bayaran / slip pelanggan berjaya dilampirkan!");
+        if (target.docId && !$("docPreviewModal")?.classList.contains("hidden")) {
+          window.previewPaymentReceipt(target.docId, target.paymentId);
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+  inp.click();
+};
+
+window.previewPaymentReceipt = async function (docId, paymentId) {
   const doc = plusDocsCache.find((d) => d.id === docId);
   const p = doc?.payments?.find((x) => x.id === paymentId);
   if (!doc || !p) return;
@@ -3878,18 +3927,34 @@ window.previewPaymentReceipt = function (docId, paymentId) {
     deposit_amount: Number(p.amount || 0),
     notes: `Rujukan Invois: ${doc.doc_no} | Jumlah Invois: ${formatRM(tot)} | Telah Dibayar: ${formatRM(paid)} | Baki: ${formatRM(bal)}`
   };
-  $("docPreviewTitle").textContent = `RESIT BAYARAN #${p.receipt_no}`;
+  $("docPreviewTitle").textContent = `BUKTI BAYARAN & RESIT #${p.receipt_no}`;
   $("docPreviewBody").innerHTML = `
+    <div id="paymentProofInlineBox" style="margin-bottom:12px;padding:10px;border-radius:10px;background:var(--glass-subtle);border:1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+        <strong style="font-size:0.84rem;">🧾 Bukti Transaksi / Slip Pelanggan (${escapeHtml(p.payment_method)})</strong>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="attachPaymentProof(${p.id}, ${doc.id})">${p.has_proof ? "Tukar Slip" : "📎 Lampir Slip"}</button>
+      </div>
+      ${p.has_proof ? `<div id="paymentProofInlineImgWrap" style="text-align:center;"><span style="font-size:0.8rem;color:var(--muted);">Memuatkan gambar slip...</span></div>` : `<p style="margin:0;font-size:0.8rem;color:var(--muted);">Tiada slip transfer dilampirkan lagi. Tekan <strong>📎 Lampir Slip</strong> di atas untuk muat naik resit bank/DuitNow pelanggan.</p>`}
+    </div>
     <div style="overflow-x:auto;">
       ${buildDocPaperMarkup(receiptDoc)}
     </div>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-      ${p.has_proof ? `<button type="button" class="btn btn-secondary" style="flex:1;" onclick="viewPaymentProof(${p.id})">Lihat Slip</button>` : ""}
       <button type="button" class="btn btn-secondary" style="flex:1;" onclick="sendPaymentReceiptWhatsApp(${doc.id}, ${p.id})">WhatsApp Resit</button>
       <button type="button" class="btn btn-primary" style="flex:1;" onclick="printPaymentReceipt(${doc.id}, ${p.id})">Cetak / Simpan PDF</button>
     </div>
   `;
   $("docPreviewModal").classList.remove("hidden");
+  if (p.has_proof) {
+    try {
+      const { proofImage } = await apiFetch(`/api/plus/payments/${p.id}/proof`);
+      const wrap = $("paymentProofInlineImgWrap");
+      if (wrap) wrap.innerHTML = `<img src="${proofImage}" alt="Slip Bukti Bayaran" style="max-width:100%;max-height:360px;border-radius:8px;border:1px solid var(--border);" />`;
+    } catch {
+      const wrap = $("paymentProofInlineImgWrap");
+      if (wrap) wrap.innerHTML = `<span style="font-size:0.8rem;color:var(--danger);">Gagal memuatkan gambar slip.</span>`;
+    }
+  }
 };
 
 window.printPaymentReceipt = function (docId, paymentId) {
