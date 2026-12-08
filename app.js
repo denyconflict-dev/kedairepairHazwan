@@ -2391,6 +2391,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     const docTypeVal = $("docType").value;
     const depositVal = parseFloat($("docDeposit")?.value) || 0;
     const recordDepositToSales = Boolean($("docRecordDepositToSales")?.checked ?? true);
+    if (draftDocDepositProof && (docTypeVal !== "invoice" || depositVal <= 0)) {
+      return showToast("Bukti bayaran hanya disimpan untuk Invois yang ada Deposit Dibayar. Isi jumlah deposit atau buang lampiran.");
+    }
     try {
       await apiFetch("/api/plus/documents", {
         method: "POST",
@@ -3480,7 +3483,7 @@ function renderDocumentsList() {
               <div class="tx-right">
                 <span class="tx-amount amt-jualan">${formatRM(p.amount)}</span>
                 <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-                  ${p.has_proof ? `<button class="btn btn-primary btn-sm" onclick="viewPaymentProof(${p.id})">📄 Lihat Bukti</button>` : `<button class="btn btn-accent btn-sm" onclick="attachPaymentProof(${p.id}, ${doc.id})">📎 Lampir Bukti</button>`}
+                  <button class="btn ${p.has_proof ? "btn-primary" : "btn-secondary"} btn-sm" onclick="viewPaymentProof(${p.id}, ${p.has_proof ? "true" : "false"})">🧾 Bukti Bayaran${p.has_proof ? "" : " (tiada)"}</button>
                   <button class="btn btn-secondary btn-sm" onclick="previewPaymentReceipt(${doc.id}, ${p.id})">Resit</button>
                   <button class="btn btn-secondary btn-sm" onclick="sendPaymentReceiptWhatsApp(${doc.id}, ${p.id})">WA</button>
                 </div>
@@ -3514,7 +3517,7 @@ function renderDocumentsList() {
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.78rem;background:var(--glass-subtle);padding:6px 8px;border-radius:8px;">
                     <span>🧾 <strong>${escapeHtml(p.receipt_no)}</strong> • ${p.payment_date} (${escapeHtml(p.payment_method)}) — <strong>${formatRM(p.amount)}</strong>${p.notes ? ` <span style="color:var(--muted);">(${escapeHtml(p.notes)})</span>` : ""}</span>
                     <span style="display:flex;gap:4px;flex-wrap:wrap;">
-                      ${p.has_proof ? `<button type="button" class="btn btn-primary btn-sm" onclick="viewPaymentProof(${p.id})">📄 Lihat Bukti</button>` : `<button type="button" class="btn btn-accent btn-sm" onclick="attachPaymentProof(${p.id}, ${d.id})">📎 Lampir Bukti</button>`}
+                      <button type="button" class="btn ${p.has_proof ? "btn-primary" : "btn-secondary"} btn-sm" onclick="viewPaymentProof(${p.id}, ${p.has_proof ? "true" : "false"})">🧾 Bukti Bayaran${p.has_proof ? "" : " (tiada)"}</button>
                       <button type="button" class="btn btn-secondary btn-sm" onclick="previewPaymentReceipt(${d.id}, ${p.id})">Resit</button>
                       <button type="button" class="btn btn-secondary btn-sm" onclick="sendPaymentReceiptWhatsApp(${d.id}, ${p.id})">WA</button>
                     </span>
@@ -3863,8 +3866,32 @@ function renderProofPreviewHtml(dataUrl, filename = "bukti-bayaran") {
   return `<img src="${dataUrl}" alt="Bukti Bayaran" style="max-width:100%;max-height:70vh;border-radius:8px;border:1px solid var(--border);" />`;
 }
 
-window.viewPaymentProof = async function (paymentId) {
+window.viewPaymentProof = async function (paymentId, hasProof = true) {
+  const findPay = () => {
+    for (const d of plusDocsCache) {
+      const p = (d.payments || []).find((x) => x.id === paymentId);
+      if (p) return { d, p };
+    }
+    return null;
+  };
+  const found = findPay();
+  const receiptLabel = found?.p?.receipt_no || "";
+  if (!hasProof) {
+    $("modalTitle").textContent = `Bukti Bayaran Pelanggan — ${receiptLabel}`;
+    $("modalBody").innerHTML = `
+      <div style="text-align:center;padding:18px 8px;">
+        <div style="font-size:2rem;margin-bottom:6px;">📭</div>
+        <p style="margin:0 0 6px;font-weight:600;">Tiada fail bukti bayaran dimuat naik untuk ${escapeHtml(receiptLabel)}.</p>
+        <p style="margin:0 0 12px;font-size:0.82rem;color:var(--muted);">Bukti hanya disimpan jika fail dilampirkan di medan <strong>Lampir Bukti</strong> semasa buat invois (bersama deposit) atau semasa Rekod Bayaran.</p>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="$('receiptModal').classList.add('hidden');attachPaymentProof(${paymentId}, ${found?.d?.id || "null"});">📎 Muat Naik Bukti Sekarang</button>
+      </div>`;
+    $("receiptModal").classList.remove("hidden");
+    return;
+  }
   try {
+    $("modalTitle").textContent = `Bukti Bayaran Pelanggan — ${receiptLabel}`;
+    $("modalBody").innerHTML = `<p style="text-align:center;color:var(--muted);">Memuatkan fail bukti...</p>`;
+    $("receiptModal").classList.remove("hidden");
     const { proofImage, receiptNo } = await apiFetch(`/api/plus/payments/${paymentId}/proof`);
     $("modalTitle").textContent = `Bukti Bayaran Pelanggan — ${receiptNo}`;
     $("modalBody").innerHTML = `
@@ -3872,10 +3899,10 @@ window.viewPaymentProof = async function (paymentId) {
         ${renderProofPreviewHtml(proofImage, `bukti-${receiptNo}`)}
       </div>
       <div style="margin-top:10px;text-align:right;">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="$('receiptModal').classList.add('hidden');attachPaymentProof(${paymentId});">📎 Tukar Fail Bukti</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="$('receiptModal').classList.add('hidden');attachPaymentProof(${paymentId}, ${found?.d?.id || "null"});">Tukar Fail</button>
       </div>`;
-    $("receiptModal").classList.remove("hidden");
   } catch (err) {
+    $("receiptModal").classList.add("hidden");
     showToast(err.message);
   }
 };
