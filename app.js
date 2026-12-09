@@ -523,30 +523,117 @@ window.printThermalReceipt = function (order, mode = "receipt") {
   const cfg = getThermalSettings();
   const is80 = cfg.width === "80mm";
   const pageMm = is80 ? "80mm" : "58mm";
-  const bodyMm = is80 ? "72mm" : "50mm";
+  const bodyMm = is80 ? "72mm" : "48mm";
+  const W = is80 ? 44 : 32;
   const isKitchen = mode === "kitchen";
   const shopName = (currentUser?.shopName || "KiraKedai").toUpperCase();
-  const shopPhone = currentUser?.shopPhone || "";
+  const shopAddr = String(currentUser?.shopAddress || "").replace(/\r?\n/g, " ").trim();
+  const shopPhone = String(currentUser?.shopPhone || "").trim();
+  const cashierName = String(currentUser?.name || "Staff").trim();
   const items = Array.isArray(order.items) ? order.items : [];
 
-  const itemsHtml = items
-    .map((it) => {
-      const qty = Number(it.qty || 1);
-      const hasPrice = it.price !== null && it.price !== undefined && !isNaN(Number(it.price));
-      const sub = hasPrice ? qty * Number(it.price) : null;
-      if (isKitchen) {
-        return `<div style="display:flex;gap:6px;padding:4px 0;border-bottom:1px dashed #999;font-size:${is80 ? "16px" : "14px"};font-weight:800;">
-          <span style="min-width:28px;">${qty}x</span>
-          <span style="flex:1;">${escapeHtml(it.name)}</span>
-        </div>`;
-      }
-      return `<div style="display:flex;justify-content:space-between;gap:6px;padding:2px 0;font-size:${is80 ? "12px" : "11px"};">
-        <span style="flex:1;">${qty}x ${escapeHtml(it.name)}</span>
-        ${sub !== null ? `<span style="white-space:nowrap;">${sub.toFixed(2)}</span>` : ""}
-      </div>`;
-    })
-    .join("");
+  const padR = (s, n) => {
+    const str = String(s || "");
+    return str.length >= n ? str.slice(0, n) : str + " ".repeat(n - str.length);
+  };
+  const padL = (s, n) => {
+    const str = String(s || "");
+    return str.length >= n ? str.slice(0, n) : " ".repeat(n - str.length) + str;
+  };
+  const center = (s) => {
+    const str = String(s || "").trim();
+    if (str.length >= W) return wrapLine(str).join("\n");
+    const leftPad = Math.floor((W - str.length) / 2);
+    return " ".repeat(leftPad) + str;
+  };
+  const wrapLine = (s) => {
+    const words = String(s || "").trim().split(/\s+/);
+    const out = [];
+    let cur = "";
+    words.forEach((w) => {
+      if (!cur) cur = w;
+      else if (cur.length + 1 + w.length <= W) cur += " " + w;
+      else { out.push(cur); cur = w; }
+    });
+    if (cur) out.push(cur);
+    return out;
+  };
+  const row2 = (left, right) => {
+    const l = String(left || "");
+    const r = String(right || "");
+    const space = W - l.length - r.length;
+    if (space >= 1) return l + " ".repeat(space) + r;
+    return l.slice(0, Math.max(1, W - r.length - 1)) + " " + r;
+  };
+  const dash = "-".repeat(W);
+  const eq = "=".repeat(W);
 
+  const rawDate = String(order.dateStr || todayStr());
+  const dateDisplay = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+    ? `${rawDate.slice(8, 10)}/${rawDate.slice(5, 7)}/${rawDate.slice(0, 4)}`
+    : rawDate;
+  const dateTimeStr = [dateDisplay, order.timeStr || ""].filter(Boolean).join(" ");
+
+  const lines = [];
+  lines.push(center(shopName));
+  if (shopAddr && !isKitchen) {
+    wrapLine(shopAddr).forEach((ln) => lines.push(center(ln)));
+  }
+  if (shopPhone && !isKitchen) {
+    lines.push(center(`Tel: ${shopPhone}`));
+  }
+  lines.push(eq);
+  lines.push(center(isKitchen ? "TIKET DAPUR / ORDER" : "RESIT JUALAN"));
+  lines.push(dash);
+  lines.push(`Order #    : ${order.orderNo || "#01"}`);
+  lines.push(`Customer   : ${String(order.customerName || "WALK-IN").toUpperCase().slice(0, W - 13)}`);
+  lines.push(`Sales Date : ${dateTimeStr}`);
+  if (!isKitchen) {
+    lines.push(`Cashier    : ${cashierName.slice(0, W - 13)}`);
+  }
+  lines.push(dash);
+
+  let totalQty = 0;
+  items.forEach((it) => {
+    const qty = Number(it.qty || 1);
+    totalQty += qty;
+    const hasPrice = it.price !== null && it.price !== undefined && !isNaN(Number(it.price));
+    const unit = hasPrice ? Number(it.price).toFixed(2) : "";
+    const sub = hasPrice ? (qty * Number(it.price)).toFixed(2) : "";
+    const title = `${qty} X ${String(it.name || "").trim()}`;
+    if (isKitchen) {
+      wrapLine(title).forEach((ln) => lines.push(ln));
+    } else if (hasPrice) {
+      const rightCols = `${padL(unit, 8)} ${padL(sub, 8)}`;
+      const maxTitle = W - rightCols.length - 1;
+      if (title.length <= maxTitle) {
+        lines.push(padR(title, maxTitle + 1) + rightCols);
+      } else {
+        wrapLine(title).forEach((ln) => lines.push(ln));
+        lines.push(padL(rightCols, W));
+      }
+    } else {
+      wrapLine(title).forEach((ln) => lines.push(ln));
+    }
+  });
+
+  lines.push(dash);
+  lines.push(row2("Total Items:", String(totalQty)));
+  if (!isKitchen) {
+    lines.push(row2("TOTAL (RM):", Number(order.amount || 0).toFixed(2)));
+    lines.push(dash);
+    lines.push(row2("Payment:", order.paymentMethod || "Tunai"));
+    lines.push(eq);
+    wrapLine("Terima kasih! Sila tunggu no. giliran anda dipanggil.").forEach((ln) => lines.push(center(ln)));
+  } else {
+    lines.push(row2("Bayaran:", order.paymentMethod || "Tunai"));
+    lines.push(eq);
+  }
+  lines.push("");
+  lines.push("");
+  lines.push("");
+
+  const receiptText = lines.join("\n");
   const html = `<!DOCTYPE html>
 <html lang="ms">
 <head>
@@ -554,67 +641,43 @@ window.printThermalReceipt = function (order, mode = "receipt") {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${isKitchen ? "TIKET DAPUR" : "RESIT"} ${escapeHtml(order.orderNo || "")}</title>
   <style>
-    @page { size: ${pageMm} auto; margin: 0; }
+    @page { size: ${pageMm} auto; margin: 2mm 0 8mm 0; }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 10px; background: #f1f5f9; font-family: "Courier New", Courier, monospace; color: #000; }
-    .no-print { max-width: 320px; margin: 0 auto 10px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; font-family: system-ui, sans-serif; }
+    body { margin: 0; padding: 12px; background: #f1f5f9; font-family: system-ui, sans-serif; color: #000; }
+    .no-print { max-width: 340px; margin: 0 auto 10px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
     .no-print button { padding: 8px 12px; border-radius: 8px; border: none; background: #111; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
     .no-print button.sec { background: #fff; color: #111; border: 1px solid #cbd5e1; }
-    .ticket { width: ${bodyMm}; margin: 0 auto; background: #fff; padding: 8px 6px; border: 1px dashed #cbd5e1; }
-    .center { text-align: center; }
-    .dash { border-top: 1px dashed #000; margin: 6px 0; }
-    .order-box { border: 2px solid #000; padding: 4px 6px; text-align: center; margin: 6px 0; }
-    .order-no { font-size: ${is80 ? "26px" : "22px"}; font-weight: 900; letter-spacing: 1px; line-height: 1.1; }
-    .cust-name { font-size: ${is80 ? "17px" : "15px"}; font-weight: 900; text-transform: uppercase; margin-top: 2px; word-break: break-word; }
+    .ticket-wrap { width: ${bodyMm}; margin: 0 auto; background: #fff; padding: 8px 6px; border: 1px dashed #cbd5e1; }
+    pre.receipt-pre {
+      margin: 0;
+      font-family: "Courier New", Courier, monospace;
+      font-size: ${isKitchen ? (is80 ? "13px" : "11.5px") : (is80 ? "11.5px" : "10px")};
+      font-weight: ${isKitchen ? "700" : "600"};
+      line-height: 1.38;
+      white-space: pre;
+      color: #000;
+    }
     @media print {
-      body { background: #fff; padding: 0; }
+      body { background: #fff; padding: 0; margin: 0; }
       .no-print { display: none !important; }
-      .ticket { width: ${bodyMm}; border: none; padding: 2mm 1mm; margin: 0; }
+      .ticket-wrap { width: ${bodyMm}; border: none; padding: 0 1mm; margin: 0; }
     }
   </style>
 </head>
 <body>
   <div class="no-print">
     <button type="button" onclick="window.print()">Cetak (${pageMm})</button>
+    <button type="button" class="sec" onclick="navigator.clipboard && navigator.clipboard.writeText(document.getElementById('rcPre').textContent)">Salin Teks</button>
     <button type="button" class="sec" onclick="window.close()">Tutup</button>
   </div>
-  <div class="ticket">
-    <div class="center">
-      <div style="font-size:${is80 ? "15px" : "13px"};font-weight:900;">${escapeHtml(shopName)}</div>
-      ${shopPhone && !isKitchen ? `<div style="font-size:10px;">Tel: ${escapeHtml(shopPhone)}</div>` : ""}
-      <div style="font-size:10px;margin-top:2px;">${isKitchen ? "*** TIKET DAPUR / ORDER ***" : "RESIT JUALAN"}</div>
-    </div>
-    <div class="order-box">
-      <div class="order-no">ORDER ${escapeHtml(order.orderNo || "#01")}</div>
-      <div class="cust-name">${escapeHtml(order.customerName || "WALK-IN")}</div>
-    </div>
-    <div style="display:flex;justify-content:space-between;font-size:10px;">
-      <span>${escapeHtml(order.dateStr || todayStr())}</span>
-      <span>${escapeHtml(order.timeStr || "")}</span>
-    </div>
-    <div class="dash"></div>
-    <div>${itemsHtml}</div>
-    <div class="dash"></div>
-    ${!isKitchen ? `
-    <div style="display:flex;justify-content:space-between;font-size:${is80 ? "15px" : "13px"};font-weight:900;padding:2px 0;">
-      <span>JUMLAH</span>
-      <span>RM ${Number(order.amount || 0).toFixed(2)}</span>
-    </div>
-    <div style="display:flex;justify-content:space-between;font-size:11px;">
-      <span>Bayaran:</span>
-      <span>${escapeHtml(order.paymentMethod || "Tunai")}</span>
-    </div>
-    <div class="dash"></div>
-    <div class="center" style="font-size:10px;margin-top:4px;">Terima kasih! Sila tunggu no. giliran anda dipanggil.</div>
-    ` : `
-    <div class="center" style="font-size:11px;font-weight:700;">Bayaran: ${escapeHtml(order.paymentMethod || "Tunai")}</div>
-    `}
+  <div class="ticket-wrap">
+    <pre id="rcPre" class="receipt-pre">${escapeHtml(receiptText)}</pre>
   </div>
   <script>window.onload = function () { setTimeout(function () { window.print(); }, 250); };</script>
 </body>
 </html>`;
 
-  const win = window.open("", "_blank", "width=380,height=640");
+  const win = window.open("", "_blank", "width=380,height=660");
   if (!win) {
     showToast("Sila benarkan pop-up pelayar untuk mencetak resit thermal.");
     return;
