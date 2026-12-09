@@ -62,14 +62,54 @@
       <!-- Mod Penyelenggaraan (Maintenance Mode) -->
       <div class="card" style="margin-bottom:14px;">
         <div class="card-header" style="flex-wrap:wrap;gap:8px;">
-          <h2>🛠️ Mod Penyelenggaraan (Maintenance Mode)</h2>
-          <span id="maintBadge" class="plan-pill pro">🟢 SISTEM BERJALAN</span>
+          <h2>Mod Penyelenggaraan (Maintenance Mode)</h2>
+          <span id="maintBadge" class="plan-pill pro">SISTEM BERJALAN</span>
         </div>
         <p class="hint" style="margin-bottom:8px;">Apabila diaktifkan, semua pengguna akan menerima notifikasi penyelenggaraan dan tidak boleh menggunakan aplikasi sehingga anda nyahaktifkannya semula.</p>
         <div class="form-row" style="gap:8px;flex-wrap:wrap;">
           <input type="text" id="maintMessage" style="flex:1;min-width:220px;" placeholder="Mesej notifikasi kepada pengguna..." />
-          <button type="button" id="btnToggleMaint" class="btn btn-secondary btn-sm">🛠️ Aktifkan Maintenance</button>
+          <button type="button" id="btnToggleMaint" class="btn btn-secondary btn-sm">Aktifkan Maintenance</button>
         </div>
+      </div>
+
+      <!-- Storan Awan Cloudflare R2 & Migrasi Fail -->
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+          <h2>Storan Fail Cloudflare R2 &amp; Migrasi</h2>
+          <span id="r2Badge" class="plan-pill trial">FALLBACK POSTGRESQL</span>
+        </div>
+        <p class="hint" style="margin-bottom:10px;">
+          Semua fail muat naik baharu (resit perbelanjaan &amp; bukti bayaran PDF/gambar) akan disimpan terus ke Cloudflare R2 sebaik diaktifkan. Jika belum diaktifkan, sistem terus berjalan seperti biasa menggunakan PostgreSQL tanpa gangguan.
+        </p>
+        <div id="r2StatsBox" style="background:rgba(148,163,184,0.08);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:0.82rem;">
+          Memuatkan statistik storan...
+        </div>
+        <form id="r2ConfigForm" style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;">
+            <div>
+              <label for="r2AccountId">Cloudflare Account ID</label>
+              <input type="text" id="r2AccountId" placeholder="cth: 8f9a1b2c3d4e5f6a7b8c9d0e1f2a3b4c" />
+            </div>
+            <div>
+              <label for="r2BucketName">Nama Bucket R2</label>
+              <input type="text" id="r2BucketName" placeholder="cth: kirakedai-storage" />
+            </div>
+            <div>
+              <label for="r2AccessKeyId">R2 Access Key ID</label>
+              <input type="text" id="r2AccessKeyId" placeholder="Access Key ID token R2" />
+            </div>
+            <div>
+              <label for="r2SecretAccessKey">R2 Secret Access Key</label>
+              <input type="password" id="r2SecretAccessKey" placeholder="Biarkan kosong jika kekalkan kunci sedia ada" />
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px;">
+            <button type="submit" id="btnSaveR2" class="btn btn-primary btn-sm">Simpan &amp; Aktifkan R2</button>
+            <button type="button" id="btnTestR2" class="btn btn-secondary btn-sm">Uji Sambungan</button>
+            <button type="button" id="btnMigrateR2" class="btn btn-accent btn-sm">Pindahkan Fail Lama ke Cloudflare R2</button>
+            <span id="r2MigrateProgress" style="font-size:0.8rem;color:var(--muted);"></span>
+          </div>
+        </form>
       </div>
 
       <div id="statsGrid" class="admin-stats-grid" style="margin-bottom:14px;"></div>
@@ -238,6 +278,110 @@
       }
     });
 
+    async function renderR2Status() {
+      try {
+        const data = await api("/api/admin/r2-status");
+        const badge = $("r2Badge");
+        if (data.configured) {
+          badge.className = "plan-pill pro";
+          badge.textContent = data.source === "env" ? "AKTIF (RAILWAY ENV)" : "AKTIF (CLOUDFLARE R2)";
+        } else {
+          badge.className = "plan-pill trial";
+          badge.textContent = "FALLBACK POSTGRESQL";
+        }
+        if (data.config) {
+          $("r2AccountId").value = data.config.accountId || "";
+          $("r2BucketName").value = data.config.bucketName || "";
+          $("r2AccessKeyId").value = data.config.accessKeyId || "";
+          $("r2SecretAccessKey").value = "";
+          $("r2SecretAccessKey").placeholder = data.config.hasSecretKey
+            ? `Tersimpan (${data.config.maskedSecret}) — isi jika mahu tukar`
+            : "Masukkan Secret Access Key";
+          const isEnv = data.source === "env";
+          $("r2AccountId").disabled = isEnv;
+          $("r2BucketName").disabled = isEnv;
+          $("r2AccessKeyId").disabled = isEnv;
+          $("r2SecretAccessKey").disabled = isEnv;
+          $("btnSaveR2").disabled = isEnv;
+        }
+        const st = data.stats || {};
+        $("r2StatsBox").innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;">
+            <span>Fail dalam Cloudflare R2: <strong style="color:#10b981;">${st.totalR2Count || 0}</strong> (Resit: ${st.receiptsR2 || 0}, Bukti Bayaran: ${st.proofsR2 || 0})</span>
+            <span>Fail lama masih dalam PostgreSQL: <strong>${st.totalPgCount || 0}</strong> (${st.totalPgMb || 0} MB)</span>
+          </div>
+        `;
+        $("btnMigrateR2").disabled = !data.configured || !(st.totalPgCount > 0);
+      } catch (err) {
+        $("r2StatsBox").textContent = "Gagal membaca status R2: " + err.message;
+      }
+    }
+
+    $("r2ConfigForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("btnSaveR2");
+      btn.disabled = true;
+      btn.textContent = "Mengesahkan...";
+      try {
+        const res = await api("/api/admin/r2-config", {
+          method: "PUT",
+          body: JSON.stringify({
+            accountId: $("r2AccountId").value.trim(),
+            bucketName: $("r2BucketName").value.trim(),
+            accessKeyId: $("r2AccessKeyId").value.trim(),
+            secretAccessKey: $("r2SecretAccessKey").value.trim()
+          })
+        });
+        showToast(res.message || "Cloudflare R2 berjaya diaktifkan.");
+        await renderR2Status();
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Simpan & Aktifkan R2";
+      }
+    });
+
+    $("btnTestR2").addEventListener("click", async () => {
+      try {
+        const res = await api("/api/admin/r2-test", { method: "POST" });
+        showToast(res.message || "Sambungan R2 berjaya.");
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    $("btnMigrateR2").addEventListener("click", async () => {
+      if (!confirm("Pindahkan semua fail resit & bukti bayaran lama dari PostgreSQL ke Cloudflare R2 sekarang?\n\nSetiap fail akan disahkan saiznya dalam R2 terlebih dahulu sebelum dikemas kini dalam pangkalan data (tiada risiko kehilangan data).")) return;
+      const btn = $("btnMigrateR2");
+      const prog = $("r2MigrateProgress");
+      btn.disabled = true;
+      let totalMoved = 0;
+      try {
+        while (true) {
+          prog.textContent = `Memindahkan fail... (${totalMoved} selesai)`;
+          const res = await api("/api/admin/r2-migrate", {
+            method: "POST",
+            body: JSON.stringify({ batchSize: 20 })
+          });
+          totalMoved += Number(res.migratedTotal || 0);
+          await renderR2Status();
+          if (!res.remainingPg || res.migratedTotal === 0) {
+            prog.textContent = res.remainingPg === 0
+              ? `Selesai. Semua fail (${totalMoved} fail dipindahkan) kini berada di Cloudflare R2.`
+              : `Berhenti selepas ${totalMoved} fail dipindahkan (baki ${res.remainingPg} fail).`;
+            break;
+          }
+        }
+        showToast(`Migrasi selesai (${totalMoved} fail dipindahkan ke Cloudflare R2).`);
+      } catch (err) {
+        prog.textContent = "Ralat: " + err.message;
+        showToast(err.message);
+      } finally {
+        await renderR2Status();
+      }
+    });
+
     async function loadDashboard() {
       try {
         const [{ shops, summary }, { maintenance }] = await Promise.all([
@@ -246,6 +390,7 @@
         ]);
         allShops = shops;
         renderMaintenanceUI(maintenance);
+        renderR2Status();
         $("serverStatus").innerHTML = summary.geminiConfigured
           ? `✅ <strong>Gemini AI Server Aktif</strong> • Bulan Semasa: <strong>${summary.currentMonth}</strong> • Permintaan Naik Taraf Menunggu: <strong>${summary.upgradeRequests || 0}</strong>`
           : `⚠️ <strong>GEMINI_API_KEY belum ditetapkan di Railway.</strong>`;

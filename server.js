@@ -3,6 +3,7 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const { pool, initDatabase, writeAuditLog } = require("./db-pg");
 const crypto = require("crypto");
+const r2 = require("./r2");
 const {
   setSessionCookie,
   clearSessionCookie,
@@ -40,6 +41,68 @@ function ensureDb(req, res, next) {
     return res.status(503).json({ error: "Pangkalan data PostgreSQL (DATABASE_URL) belum dikonfigurasi." });
   }
   next();
+}
+
+let r2SettingsLoaded = false;
+async function loadR2SettingsFromDb(force = false) {
+  if (r2SettingsLoaded && !force) return;
+  if (!process.env.DATABASE_URL) return;
+  try {
+    const r = await pool.query(`SELECT value FROM system_settings WHERE key = 'r2_config' LIMIT 1`);
+    const val = r.rows[0]?.value;
+    if (val && typeof val === "object" && val.enabled !== false) {
+      r2.setDbR2Config(val);
+    } else {
+      r2.setDbR2Config(null);
+    }
+    r2SettingsLoaded = true;
+  } catch (err) {
+    console.warn("[R2] Gagal memuatkan konfigurasi R2 dari DB:", err.message);
+  }
+}
+
+async function storeMediaPayload(dataUrl, { shopId = 0, folder = "files", prefix = "file" } = {}) {
+  if (!dataUrl || typeof dataUrl !== "string") return null;
+  if (dataUrl.startsWith("r2:")) return dataUrl;
+  await loadR2SettingsFromDb();
+  if (!r2.isConfigured()) return dataUrl;
+  try {
+    const uploaded = await r2.uploadDataUrl(dataUrl, { shopId, folder, prefix });
+    if (uploaded && uploaded.ref) {
+      return uploaded.ref;
+    }
+  } catch (err) {
+    console.error("[R2 Fallback] Muat naik R2 gagal, simpan ke PostgreSQL supaya data selamat:", err.message);
+  }
+  return dataUrl;
+}
+
+async function streamStoredMedia(res, storedVal, fallbackMime = "image/jpeg", filenameBase = "dokumen") {
+  if (!storedVal || typeof storedVal !== "string") {
+    return res.status(404).send("Fail tidak ditemui.");
+  }
+  await loadR2SettingsFromDb();
+  if (storedVal.startsWith("r2:")) {
+    const objectKey = storedVal.slice(3);
+    const obj = await r2.getObject(objectKey);
+    if (!obj) return res.status(404).send("Fail tidak ditemui dalam storan awan.");
+    const mime = obj.contentType || fallbackMime;
+    const ext = mime === "application/pdf" ? "pdf" : mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
+    const safeName = String(filenameBase || "dokumen").replace(/[^a-zA-Z0-9._-]/g, "_");
+    res.setHeader("Content-Type", mime);
+    res.setHeader("Content-Disposition", `inline; filename="${safeName}.${ext}"`);
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    return res.send(obj.buffer);
+  }
+  const parsed = r2.parseDataUrl(storedVal);
+  if (!parsed) {
+    return res.status(404).send("Format fail tidak sah.");
+  }
+  const safeName = String(filenameBase || "dokumen").replace(/[^a-zA-Z0-9._-]/g, "_");
+  res.setHeader("Content-Type", parsed.mimeType || fallbackMime);
+  res.setHeader("Content-Disposition", `inline; filename="${safeName}.${parsed.ext}"`);
+  res.setHeader("Cache-Control", "private, max-age=3600");
+  return res.send(parsed.buffer);
 }
 
 function getCurrentYearMonth() {
@@ -977,6 +1040,26 @@ app.get("/api/expenses", ensureDb, requireAuth, async (req, res) => {
   }
 });
 
+app.get("/api/files/receipt/:id", ensureDb, requireAuth, async (req, res) => {
+  const expenseId = Number(req.params.id);
+  if (!expenseId) return res.status(400).send("ID perbelanjaan tidak sah.");
+  try {
+    const result = await pool.query(
+      `SELECT id, image_data, mime_type
+       FROM receipts
+       WHERE expense_id = $1 AND shop_id = $2 AND deleted_at IS NULL
+       ORDER BY id DESC LIMIT 1`,
+      [expenseId, req.session.shopId]
+    );
+    const receipt = result.rows[0];
+    if (!receipt || !receipt.image_data) return res.status(404).send("Gambar resit tidak ditemui.");
+    return await streamStoredMedia(res, receipt.image_data, receipt.mime_type || "image/jpeg", `resit-${expenseId}`);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).send("Gagal memuatkan fail resit.");
+  }
+});
+
 app.get("/api/expenses/:id/receipt", ensureDb, requireAuth, async (req, res) => {
   const expenseId = Number(req.params.id);
   if (!expenseId) return res.status(400).json({ error: "ID perbelanjaan tidak sah." });
@@ -990,6 +1073,16 @@ app.get("/api/expenses/:id/receipt", ensureDb, requireAuth, async (req, res) => 
     );
     const receipt = result.rows[0];
     if (!receipt) return res.status(404).json({ error: "Gambar resit tidak ditemui." });
+    if (String(receipt.image_data || "").startsWith("r2:")) {
+      const isPdf = receipt.mime_type === "application/pdf" || receipt.image_data.toLowerCase().endsWith(".pdf");
+      return res.json({
+        receipt: {
+          id: receipt.id,
+          mime_type: receipt.mime_type,
+          image_data: `/api/files/receipt/${expenseId}?type=${isPdf ? "pdf" : "img"}&r=${receipt.id}`
+        }
+      });
+    }
     res.json({ receipt });
   } catch (err) {
     console.error(err);
@@ -1003,6 +1096,22 @@ app.post("/api/expenses", ensureDb, requireAuth, requireActiveSubscription, asyn
   const numAmount = Number(amount);
   if (!merchant || isNaN(numAmount) || numAmount <= 0) {
     return res.status(400).json({ error: "Nama supplier/kedai dan jumlah RM yang sah diperlukan." });
+  }
+
+  let preparedReceiptRef = null;
+  let preparedReceiptMime = "image/jpeg";
+  if (
+    imageData &&
+    typeof imageData === "string" &&
+    (imageData.startsWith("data:image/") || imageData.startsWith("data:application/pdf"))
+  ) {
+    const mimeMatch = imageData.match(/^data:([a-zA-Z0-9.+/-]+);base64,/);
+    preparedReceiptMime = mimeMatch ? mimeMatch[1] : "image/jpeg";
+    preparedReceiptRef = await storeMediaPayload(imageData, {
+      shopId: req.session.shopId,
+      folder: "receipts",
+      prefix: "exp"
+    });
   }
 
   const client = await pool.connect();
@@ -1029,13 +1138,11 @@ app.post("/api/expenses", ensureDb, requireAuth, requireActiveSubscription, asyn
     const expense = expRes.rows[0];
 
     let hasReceipt = false;
-    if (imageData && typeof imageData === "string" && imageData.startsWith("data:image/")) {
-      const mimeMatch = imageData.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
-      const mimeType = mimeMatch ? mimeMatch[1] : "image/jpeg";
+    if (preparedReceiptRef) {
       await client.query(
         `INSERT INTO receipts (shop_id, expense_id, user_id, image_data, mime_type)
          VALUES ($1, $2, $3, $4, $5)`,
-        [req.session.shopId, expense.id, req.session.userId, imageData, mimeType]
+        [req.session.shopId, expense.id, req.session.userId, preparedReceiptRef, preparedReceiptMime]
       );
       hasReceipt = true;
     }
@@ -2164,11 +2271,15 @@ function sanitizeProofDataUrl(val) {
 
 app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   const { docType, customerName, customerPhone, items, depositAmount, paymentMethod, recordToSales, proofImage, notes, status, docDate } = req.body || {};
-  const cleanProof = sanitizeProofDataUrl(proofImage);
+  const rawProof = sanitizeProofDataUrl(proofImage);
   const validType = ["quotation", "invoice", "receipt"].includes(docType) ? docType : "invoice";
   if (!customerName || !customerName.trim()) {
     return res.status(400).json({ error: "Nama pelanggan diperlukan." });
   }
+  const cleanProof =
+    rawProof && validType === "invoice" && Number(depositAmount || 0) > 0
+      ? await storeMediaPayload(rawProof, { shopId: req.session.shopId, folder: "proofs", prefix: "dep" })
+      : null;
   const cleanItems = Array.isArray(items)
     ? items
         .map((it) => ({
@@ -2330,7 +2441,10 @@ app.post("/api/plus/documents/:id/payments", ensureDb, requireAuth, requireActiv
   if (!docId || isNaN(numAmount) || numAmount <= 0) {
     return res.status(400).json({ error: "Jumlah bayaran mesti lebih daripada RM 0." });
   }
-  const cleanProof = sanitizeProofDataUrl(proofImage);
+  const rawProof = sanitizeProofDataUrl(proofImage);
+  const cleanProof = rawProof
+    ? await storeMediaPayload(rawProof, { shopId: req.session.shopId, folder: "proofs", prefix: "pay" })
+    : null;
 
   const client = await pool.connect();
   try {
@@ -2419,6 +2533,25 @@ app.post("/api/plus/documents/:id/payments", ensureDb, requireAuth, requireActiv
   }
 });
 
+app.get("/api/files/proof/:id", ensureDb, requireAuth, async (req, res) => {
+  const payId = Number(req.params.id);
+  if (!payId) return res.status(400).send("ID bayaran tidak sah.");
+  try {
+    const r = await pool.query(
+      `SELECT id, receipt_no, proof_image
+       FROM document_payments
+       WHERE id = $1 AND shop_id = $2 AND deleted_at IS NULL`,
+      [payId, req.session.shopId]
+    );
+    const row = r.rows[0];
+    if (!row || !row.proof_image) return res.status(404).send("Slip bukti bayaran tidak ditemui.");
+    return await streamStoredMedia(res, row.proof_image, "image/jpeg", `bukti-${row.receipt_no || payId}`);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).send("Gagal memuatkan slip bukti bayaran.");
+  }
+});
+
 app.get("/api/plus/payments/:id/proof", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   const payId = Number(req.params.id);
   if (!payId) return res.status(400).json({ error: "ID bayaran tidak sah." });
@@ -2431,6 +2564,15 @@ app.get("/api/plus/payments/:id/proof", ensureDb, requireAuth, requireActiveSubs
     );
     const row = r.rows[0];
     if (!row || !row.proof_image) return res.status(404).json({ error: "Slip bukti bayaran tidak ditemui." });
+    if (String(row.proof_image).startsWith("r2:")) {
+      const isPdf = row.proof_image.toLowerCase().endsWith(".pdf");
+      const ver = encodeURIComponent(row.proof_image.slice(-20));
+      return res.json({
+        proofImage: `/api/files/proof/${payId}?type=${isPdf ? "pdf" : "img"}&v=${ver}`,
+        isPdf,
+        receiptNo: row.receipt_no
+      });
+    }
     res.json({ proofImage: row.proof_image, receiptNo: row.receipt_no });
   } catch (err) {
     console.error(err);
@@ -2441,20 +2583,38 @@ app.get("/api/plus/payments/:id/proof", ensureDb, requireAuth, requireActiveSubs
 app.put("/api/plus/payments/:id/proof", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
   const payId = Number(req.params.id);
   const { proofImage } = req.body || {};
-  const cleanProof = sanitizeProofDataUrl(proofImage);
-  if (!payId || !cleanProof) {
+  const rawProof = sanitizeProofDataUrl(proofImage);
+  if (!payId || !rawProof) {
     return res.status(400).json({ error: "Sila pilih gambar slip / bukti bayaran yang sah." });
   }
   try {
+    const prevRes = await pool.query(
+      `SELECT id, proof_image FROM document_payments WHERE id = $1 AND shop_id = $2 AND deleted_at IS NULL`,
+      [payId, req.session.shopId]
+    );
+    if (!prevRes.rows[0]) return res.status(404).json({ error: "Rekod bayaran tidak ditemui." });
+    const oldProof = prevRes.rows[0].proof_image;
+
+    const storedProof = await storeMediaPayload(rawProof, {
+      shopId: req.session.shopId,
+      folder: "proofs",
+      prefix: `pay_${payId}`
+    });
+
     const r = await pool.query(
       `UPDATE document_payments
        SET proof_image = $1
        WHERE id = $2 AND shop_id = $3 AND deleted_at IS NULL
        RETURNING id, receipt_no`,
-      [cleanProof, payId, req.session.shopId]
+      [storedProof, payId, req.session.shopId]
     );
     const row = r.rows[0];
     if (!row) return res.status(404).json({ error: "Rekod bayaran tidak ditemui." });
+
+    if (oldProof && oldProof.startsWith("r2:") && storedProof.startsWith("r2:") && oldProof !== storedProof) {
+      r2.deleteObject(oldProof.slice(3)).catch(() => {});
+    }
+
     res.json({ ok: true, id: row.id, receiptNo: row.receipt_no, has_proof: true });
   } catch (err) {
     console.error(err);
@@ -2782,6 +2942,235 @@ app.put("/api/admin/maintenance", ensureDb, requireSuperAdmin, async (req, res) 
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Gagal mengemas kini mod penyelenggaraan." });
+  }
+});
+
+// --- PENGURUSAN STORAN CLOUDFLARE R2 & MIGRASI TANPA HILANG DATA (SUPER ADMIN) ---
+app.get("/api/admin/r2-status", ensureDb, requireSuperAdmin, async (req, res) => {
+  try {
+    await loadR2SettingsFromDb(true);
+    const cfg = r2.getActiveConfig();
+    const [recStat, payStat] = await Promise.all([
+      pool.query(
+        `SELECT
+           COUNT(*) FILTER (WHERE image_data LIKE 'data:%')::int AS pg_count,
+           COUNT(*) FILTER (WHERE image_data LIKE 'r2:%')::int AS r2_count,
+           COALESCE(SUM(OCTET_LENGTH(image_data)) FILTER (WHERE image_data LIKE 'data:%'), 0)::bigint AS pg_bytes
+         FROM receipts WHERE deleted_at IS NULL`
+      ),
+      pool.query(
+        `SELECT
+           COUNT(*) FILTER (WHERE proof_image LIKE 'data:%')::int AS pg_count,
+           COUNT(*) FILTER (WHERE proof_image LIKE 'r2:%')::int AS r2_count,
+           COALESCE(SUM(OCTET_LENGTH(proof_image)) FILTER (WHERE proof_image LIKE 'data:%'), 0)::bigint AS pg_bytes
+         FROM document_payments WHERE deleted_at IS NULL AND proof_image IS NOT NULL AND proof_image <> ''`
+      )
+    ]);
+    const rRow = recStat.rows[0] || {};
+    const pRow = payStat.rows[0] || {};
+    const totalPgCount = Number(rRow.pg_count || 0) + Number(pRow.pg_count || 0);
+    const totalR2Count = Number(rRow.r2_count || 0) + Number(pRow.r2_count || 0);
+    const totalPgBytes = Number(rRow.pg_bytes || 0) + Number(pRow.pg_bytes || 0);
+
+    res.json({
+      configured: Boolean(cfg),
+      source: cfg ? cfg.source : "none",
+      config: cfg
+        ? {
+            accountId: cfg.accountId,
+            bucketName: cfg.bucketName,
+            accessKeyId: cfg.accessKeyId,
+            hasSecretKey: Boolean(cfg.secretAccessKey),
+            maskedSecret: cfg.secretAccessKey ? "••••••••" + cfg.secretAccessKey.slice(-4) : "",
+            endpoint: cfg.endpoint || ""
+          }
+        : null,
+      stats: {
+        receiptsPg: Number(rRow.pg_count || 0),
+        receiptsR2: Number(rRow.r2_count || 0),
+        proofsPg: Number(pRow.pg_count || 0),
+        proofsR2: Number(pRow.r2_count || 0),
+        totalPgCount,
+        totalR2Count,
+        totalPgMb: Number((totalPgBytes / (1024 * 1024)).toFixed(2))
+      }
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mendapatkan status storan Cloudflare R2." });
+  }
+});
+
+app.put("/api/admin/r2-config", ensureDb, requireSuperAdmin, async (req, res) => {
+  const { accountId, accessKeyId, secretAccessKey, bucketName, endpoint } = req.body || {};
+  const cleanAccountId = String(accountId || "").trim();
+  const cleanAccessKeyId = String(accessKeyId || "").trim();
+  const cleanBucketName = String(bucketName || "").trim();
+  const cleanEndpoint = String(endpoint || "").trim();
+  let cleanSecret = String(secretAccessKey || "").trim();
+
+  if (!cleanAccountId || !cleanAccessKeyId || !cleanBucketName) {
+    return res.status(400).json({ error: "Account ID, Access Key ID, dan Nama Bucket R2 diperlukan." });
+  }
+
+  try {
+    const existingRes = await pool.query(`SELECT value FROM system_settings WHERE key = 'r2_config' LIMIT 1`);
+    const prevCfg = existingRes.rows[0]?.value || null;
+    if (!cleanSecret && prevCfg?.secretAccessKey) {
+      cleanSecret = String(prevCfg.secretAccessKey).trim();
+    }
+    if (!cleanSecret) {
+      return res.status(400).json({ error: "Secret Access Key R2 diperlukan." });
+    }
+
+    const candidate = {
+      enabled: true,
+      accountId: cleanAccountId,
+      accessKeyId: cleanAccessKeyId,
+      secretAccessKey: cleanSecret,
+      bucketName: cleanBucketName,
+      endpoint: cleanEndpoint
+    };
+
+    // Uji sambungan ke bucket R2 dahulu sebelum simpan & aktifkan supaya sistem live tidak terganggu jika tersalah kunci
+    r2.setDbR2Config(candidate);
+    try {
+      await r2.testConnection();
+    } catch (testErr) {
+      r2.setDbR2Config(prevCfg && prevCfg.enabled !== false ? prevCfg : null);
+      return res.status(400).json({
+        error: `Pengesahan Cloudflare R2 gagal. Sila semak semula kunci & nama bucket: ${testErr.message}`
+      });
+    }
+
+    await pool.query(
+      `INSERT INTO system_settings (key, value, updated_at)
+       VALUES ('r2_config', $1::jsonb, NOW())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+      [JSON.stringify(candidate)]
+    );
+    r2SettingsLoaded = true;
+    res.json({ ok: true, message: "Sambungan Cloudflare R2 disahkan dan diaktifkan!" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal menyimpan konfigurasi Cloudflare R2." });
+  }
+});
+
+app.post("/api/admin/r2-test", ensureDb, requireSuperAdmin, async (req, res) => {
+  try {
+    await loadR2SettingsFromDb(true);
+    if (!r2.isConfigured()) {
+      return res.status(400).json({ error: "Cloudflare R2 belum dikonfigurasi." });
+    }
+    await r2.testConnection();
+    res.json({ ok: true, message: "Sambungan ke bucket Cloudflare R2 berjaya!" });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post("/api/admin/r2-migrate", ensureDb, requireSuperAdmin, async (req, res) => {
+  try {
+    await loadR2SettingsFromDb(true);
+    if (!r2.isConfigured()) {
+      return res.status(400).json({ error: "Sila lengkapkan & sahkan konfigurasi Cloudflare R2 terlebih dahulu." });
+    }
+    await r2.testConnection();
+
+    const batchLimit = Math.min(50, Math.max(5, Number(req.body?.batchSize) || 25));
+    let migratedReceipts = 0;
+    let migratedProofs = 0;
+    let failedCount = 0;
+
+    // 1. Pindahkan resit perbelanjaan (receipts.image_data)
+    const recRows = await pool.query(
+      `SELECT id, shop_id, expense_id, image_data
+       FROM receipts
+       WHERE deleted_at IS NULL AND image_data LIKE 'data:%'
+       ORDER BY id ASC
+       LIMIT $1`,
+      [batchLimit]
+    );
+
+    for (const row of recRows.rows) {
+      try {
+        const up = await r2.uploadDataUrl(row.image_data, {
+          shopId: row.shop_id,
+          folder: "receipts",
+          prefix: `exp_${row.expense_id || row.id}`
+        });
+        if (!up) {
+          failedCount++;
+          continue;
+        }
+        // Sahkan fail benar-benar wujud dengan saiz tepat di R2 sebelum gantikan rekod PostgreSQL
+        const head = await r2.headObject(up.key);
+        if (!head || head.contentLength !== up.size) {
+          failedCount++;
+          continue;
+        }
+        await pool.query(`UPDATE receipts SET image_data = $1 WHERE id = $2`, [up.ref, row.id]);
+        migratedReceipts++;
+      } catch (e) {
+        console.error(`[R2 Migrate] Gagal resit #${row.id}:`, e.message);
+        failedCount++;
+      }
+    }
+
+    // 2. Pindahkan bukti bayaran invois (document_payments.proof_image)
+    const remainingSlots = Math.max(0, batchLimit - recRows.rows.length);
+    if (remainingSlots > 0) {
+      const payRows = await pool.query(
+        `SELECT id, shop_id, proof_image
+         FROM document_payments
+         WHERE deleted_at IS NULL AND proof_image LIKE 'data:%'
+         ORDER BY id ASC
+         LIMIT $1`,
+        [remainingSlots]
+      );
+      for (const row of payRows.rows) {
+        try {
+          const up = await r2.uploadDataUrl(row.proof_image, {
+            shopId: row.shop_id,
+            folder: "proofs",
+            prefix: `pay_${row.id}`
+          });
+          if (!up) {
+            failedCount++;
+            continue;
+          }
+          const head = await r2.headObject(up.key);
+          if (!head || head.contentLength !== up.size) {
+            failedCount++;
+            continue;
+          }
+          await pool.query(`UPDATE document_payments SET proof_image = $1 WHERE id = $2`, [up.ref, row.id]);
+          migratedProofs++;
+        } catch (e) {
+          console.error(`[R2 Migrate] Gagal bukti bayaran #${row.id}:`, e.message);
+          failedCount++;
+        }
+      }
+    }
+
+    const [remRec, remPay] = await Promise.all([
+      pool.query(`SELECT COUNT(*)::int AS c FROM receipts WHERE deleted_at IS NULL AND image_data LIKE 'data:%'`),
+      pool.query(`SELECT COUNT(*)::int AS c FROM document_payments WHERE deleted_at IS NULL AND proof_image LIKE 'data:%'`)
+    ]);
+    const remainingPg = Number(remRec.rows[0]?.c || 0) + Number(remPay.rows[0]?.c || 0);
+
+    res.json({
+      ok: true,
+      migratedReceipts,
+      migratedProofs,
+      migratedTotal: migratedReceipts + migratedProofs,
+      failedCount,
+      remainingPg
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err.message || "Gagal menjalankan migrasi ke Cloudflare R2." });
   }
 });
 
@@ -3579,6 +3968,7 @@ async function importNiagawanOkcsjb() {
 }
 
 initDatabase()
+  .then(() => loadR2SettingsFromDb(true))
   .then(() => importNiagawanOkcsjb())
   .catch((err) => console.error("Ralat inisialisasi DB:", err))
   .finally(() => {

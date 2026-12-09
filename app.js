@@ -1314,8 +1314,11 @@ window.viewReceipt = async function (id) {
     }
   }
   $("modalTitle").textContent = `${tx.merchant || "Resit"} (${formatRM(tx.amount)})`;
+  const receiptPreviewHtml = imgSrc
+    ? renderProofPreviewHtml(imgSrc, `resit-${tx.dbId || tx.id}`)
+    : "";
   $("modalBody").innerHTML = `
-    ${imgSrc ? `<img src="${imgSrc}" alt="Gambar Resit" />` : ""}
+    ${receiptPreviewHtml}
     <p><strong>Kategori:</strong> ${getTypeLabel(tx.type)}</p>
     <p><strong>No. Invois / Resit:</strong> ${escapeHtml(tx.invoiceNo || "-")}</p>
     <p><strong>Tarikh:</strong> ${tx.date}</p>
@@ -4382,16 +4385,17 @@ function readProofFileAsDataUrl(file) {
 }
 
 function renderProofPreviewHtml(dataUrl, filename = "bukti-bayaran") {
-  if (String(dataUrl || "").startsWith("data:application/pdf")) {
+  const s = String(dataUrl || "");
+  if (s.startsWith("data:application/pdf") || /[?&]type=pdf\b/i.test(s)) {
     return `
       <div style="text-align:center;">
-        <iframe src="${dataUrl}" style="width:100%;height:60vh;border:1px solid var(--border);border-radius:8px;background:#fff;"></iframe>
+        <iframe src="${s}" style="width:100%;height:60vh;border:1px solid var(--border);border-radius:8px;background:#fff;"></iframe>
         <div style="margin-top:8px;">
-          <a href="${dataUrl}" download="${escapeHtml(filename)}.pdf" class="btn btn-primary btn-sm">Muat Turun / Buka PDF</a>
+          <a href="${s}" target="_blank" rel="noopener" download="${escapeHtml(filename)}.pdf" class="btn btn-primary btn-sm">Muat Turun / Buka PDF</a>
         </div>
       </div>`;
   }
-  return `<img src="${dataUrl}" alt="Bukti Bayaran" style="max-width:100%;max-height:70vh;border-radius:8px;border:1px solid var(--border);" />`;
+  return `<img src="${s}" alt="Bukti Bayaran" style="max-width:100%;max-height:70vh;border-radius:8px;border:1px solid var(--border);" />`;
 }
 
 window.viewPaymentProof = async function (paymentId, hasProof = true) {
