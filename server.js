@@ -2866,7 +2866,7 @@ app.get("/jobsheet/:token", ensureDb, async (req, res) => {
     const shopWaDigits = String(j.shop_phone || "").split("/")[0].trim().replace(/[^\d]/g, "");
     const shopWaNumber = shopWaDigits ? (shopWaDigits.startsWith("0") ? "60" + shopWaDigits.slice(1) : shopWaDigits) : "";
     const shopWaBtn = shopWaNumber
-      ? `<a href="https://wa.me/${shopWaNumber}?text=${encodeURIComponent(`Hi ${j.shop_name}, saya ingin bertanya mengenai Jobsheet ${j.job_no}.`)}" target="_blank" style="text-decoration:none;padding:9px 14px;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;font-size:0.85rem;">💬 WhatsApp Kedai</a>`
+      ? `<a href="https://wa.me/${shopWaNumber}?text=${encodeURIComponent(`Hi ${j.shop_name}, saya ingin bertanya mengenai Jobsheet ${j.job_no}.`)}" target="_blank" style="text-decoration:none;padding:9px 14px;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;font-size:0.85rem;">WhatsApp Kedai</a>`
       : "";
     const stepsHtml = statusOrder
       .map((key, idx) => {
@@ -2905,6 +2905,9 @@ app.get("/jobsheet/:token", ensureDb, async (req, res) => {
       : "";
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
     res.send(`<!DOCTYPE html>
 <html lang="ms">
 <head>
@@ -2967,14 +2970,14 @@ app.get("/jobsheet/:token", ensureDb, async (req, res) => {
       ${j.diagnosis ? `<div style="margin-top:6px;"><strong>Laporan Baiki:</strong> ${escHtmlServer(j.diagnosis)}</div>` : ""}
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:flex-end;">
-      <button type="button" onclick="window.location.reload()" style="padding:9px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;font-size:0.85rem;cursor:pointer;">🔄 Semak Status Terkini</button>
+      <button type="button" onclick="window.location.replace(window.location.pathname + '?t=' + Date.now())" style="padding:9px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;font-size:0.85rem;cursor:pointer;">Semak Status Terkini</button>
       ${shopWaBtn}
     </div>
   </div>
 
   <div class="toolbar">
-    <button type="button" id="btnDownloadPdf">📥 Muat Turun PDF</button>
-    <button type="button" class="sec" onclick="window.print()">🖨️ Cetak</button>
+    <button type="button" id="btnDownloadPdf">Muat Turun PDF</button>
+    <button type="button" class="sec" onclick="window.print()">Cetak</button>
   </div>
   <div id="jobsheetDoc" class="sheet">
     <div class="header">
@@ -3283,6 +3286,9 @@ app.get("/doc/:token", ensureDb, async (req, res) => {
       </div>`;
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
     res.send(renderPublicA4DocumentHtml({
       shop: d,
       docNo: d.doc_no,
@@ -3366,6 +3372,9 @@ app.get("/receipt/:token", ensureDb, async (req, res) => {
     ].filter(Boolean).join(" | ");
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
     res.send(renderPublicA4DocumentHtml({
       shop: p,
       docNo: p.receipt_no,
