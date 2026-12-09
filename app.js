@@ -631,7 +631,6 @@ window.printThermalReceipt = function (order, mode = "receipt") {
   }
   lines.push("");
   lines.push("");
-  lines.push(center("***"));
 
   const receiptText = lines.join("\n");
   const html = `<!DOCTYPE html>
@@ -651,7 +650,7 @@ window.printThermalReceipt = function (order, mode = "receipt") {
     pre.receipt-pre {
       margin: 0;
       font-family: "Courier New", Courier, monospace;
-      font-size: ${isKitchen ? (is80 ? "12px" : "10.5px") : (is80 ? "10.5px" : "9.5px")};
+      font-size: ${is80 ? "10.5px" : "9.5px"};
       font-weight: ${isKitchen ? "700" : "600"};
       line-height: 1.38;
       white-space: pre;
@@ -672,6 +671,7 @@ window.printThermalReceipt = function (order, mode = "receipt") {
   </div>
   <div class="ticket-wrap">
     <pre id="rcPre" class="receipt-pre">${escapeHtml(receiptText)}</pre>
+    <div style="height:10mm;">&nbsp;</div>
   </div>
   <script>window.onload = function () { setTimeout(function () { window.print(); }, 250); };</script>
 </body>
