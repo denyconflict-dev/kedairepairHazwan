@@ -3055,19 +3055,22 @@ window.changeJobsheetPage = function (delta) {
 
 const JS_STATUS_LABELS = {
   diterima: "Diterima",
-  dalam_proses: "Dalam Proses",
-  diagnose: "Diagnose",
-  proceed_repair: "Proceed Repair - Under Repairing",
-  waiting_stock: "Waiting For Stock",
-  waiting_customer: "Waiting For Customer Confirmation",
-  cannot_repair: "Item Cannot Repair",
-  testing_qc: "Under Testing & Quality Control",
-  siap: "Siap",
-  ready_pickup: "Ready For Pickup",
+  diagnose: "Dalam Pemeriksaan (Diagnose)",
+  waiting_customer: "Menunggu Pengesahan Pelanggan",
+  waiting_stock: "Menunggu Stok / Alat Ganti",
+  dalam_proses: "Sedang Dibaiki",
+  testing_qc: "Ujian & Kawalan Kualiti (QC)",
+  siap: "Siap - Sedia Diambil",
   diambil: "Sudah Diambil",
-  disposed: "Disposed",
-  case_closed: "Case Closed",
-  cancel_repair: "Cancel Repair"
+  cannot_repair: "Tidak Dapat Dibaiki",
+  cancel_repair: "Pembaikan Dibatalkan",
+  disposed: "Dilupuskan",
+  case_closed: "Kes Ditutup"
+};
+const JS_STATUS_FALLBACK = {
+  ...JS_STATUS_LABELS,
+  proceed_repair: "Sedang Dibaiki",
+  ready_pickup: "Siap - Sedia Diambil"
 };
 const ARCHIVED_JS_STATUSES = ["diambil", "disposed", "case_closed", "cancel_repair"];
 
@@ -3117,7 +3120,7 @@ function renderJobsheetsList(resetPage = false) {
               <div class="tx-left">
                 <div class="tx-title">${escapeHtml(j.job_no)} • ${escapeHtml(j.customer_name)}</div>
                 <div class="tx-meta">${[j.brand, j.device_model].filter(Boolean).map(escapeHtml).join(" ")}${j.customer_phone ? ` • ${escapeHtml(j.customer_phone)}` : ""}${j.serial_no ? ` • S/N: <strong>${escapeHtml(j.serial_no)}</strong>` : ""}${j.problem_desc ? ` • ${escapeHtml(j.problem_desc)}` : ""}</div>
-                <div><span class="tag tag-jualan">${jsStatusLabels[j.status] || j.status}</span></div>
+                <div><span class="tag tag-jualan">${JS_STATUS_FALLBACK[j.status] || j.status}</span></div>
               </div>
               <div class="tx-right">
                 <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
@@ -3410,7 +3413,7 @@ window.sendJobsheetWhatsApp = function (id) {
   const j = plusJobsheetsCache.find((x) => x.id === id);
   if (!j) return showToast("Jobsheet tidak ditemui.");
 
-  const jsStatusLabels = JS_STATUS_LABELS;
+  const jsStatusLabels = JS_STATUS_FALLBACK;
   const acc = j.accessories && typeof j.accessories === "object" ? j.accessories : {};
   const attachedList = [
     acc.adaptor ? "Adaptor" : null,
@@ -3477,7 +3480,7 @@ window.sendJobsheetWhatsApp = function (id) {
 window.printJobsheet = function (id) {
   const j = plusJobsheetsCache.find((x) => x.id === id);
   if (!j) return showToast("Jobsheet tidak ditemui.");
-  const jsStatusLabels = JS_STATUS_LABELS;
+  const jsStatusLabels = JS_STATUS_FALLBACK;
   const acc = j.accessories && typeof j.accessories === "object" ? j.accessories : {};
   const badge = (ok) =>
     ok

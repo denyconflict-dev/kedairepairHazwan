@@ -675,19 +675,17 @@
                     <label for="jsStatus">Status</label>
                     <select id="jsStatus">
                       <option value="diterima">Diterima</option>
-                      <option value="dalam_proses">Dalam Proses</option>
-                      <option value="diagnose">Diagnose</option>
-                      <option value="proceed_repair">Proceed Repair - Under Repairing</option>
-                      <option value="waiting_stock">Waiting For Stock</option>
-                      <option value="waiting_customer">Waiting For Customer Confirmation</option>
-                      <option value="cannot_repair">Item Cannot Repair</option>
-                      <option value="testing_qc">Under Testing &amp; Quality Control</option>
-                      <option value="siap">Siap</option>
-                      <option value="ready_pickup">Ready For Pickup</option>
+                      <option value="diagnose">Dalam Pemeriksaan (Diagnose)</option>
+                      <option value="waiting_customer">Menunggu Pengesahan Pelanggan</option>
+                      <option value="waiting_stock">Menunggu Stok / Alat Ganti</option>
+                      <option value="dalam_proses">Sedang Dibaiki</option>
+                      <option value="testing_qc">Ujian &amp; Kawalan Kualiti (QC)</option>
+                      <option value="siap">Siap - Sedia Diambil</option>
                       <option value="diambil">Sudah Diambil</option>
-                      <option value="disposed">Disposed</option>
-                      <option value="case_closed">Case Closed</option>
-                      <option value="cancel_repair">Cancel Repair</option>
+                      <option value="cannot_repair">Tidak Dapat Dibaiki</option>
+                      <option value="cancel_repair">Pembaikan Dibatalkan</option>
+                      <option value="disposed">Dilupuskan</option>
+                      <option value="case_closed">Kes Ditutup</option>
                     </select>
                   </div>
                 </div>
@@ -735,20 +733,18 @@
                     <option value="active" selected>Aktif Di Kedai</option>
                     <option value="all">Semua Status</option>
                     <option value="diterima">Diterima</option>
-                    <option value="dalam_proses">Dalam Proses</option>
-                    <option value="diagnose">Diagnose</option>
-                    <option value="proceed_repair">Proceed Repair - Under Repairing</option>
-                    <option value="waiting_stock">Waiting For Stock</option>
-                    <option value="waiting_customer">Waiting For Customer Confirmation</option>
-                    <option value="cannot_repair">Item Cannot Repair</option>
-                    <option value="testing_qc">Under Testing &amp; Quality Control</option>
-                    <option value="siap">Siap</option>
-                    <option value="ready_pickup">Ready For Pickup</option>
+                    <option value="diagnose">Dalam Pemeriksaan (Diagnose)</option>
+                    <option value="waiting_customer">Menunggu Pengesahan Pelanggan</option>
+                    <option value="waiting_stock">Menunggu Stok / Alat Ganti</option>
+                    <option value="dalam_proses">Sedang Dibaiki</option>
+                    <option value="testing_qc">Ujian &amp; Kawalan Kualiti (QC)</option>
+                    <option value="siap">Siap - Sedia Diambil</option>
+                    <option value="cannot_repair">Tidak Dapat Dibaiki</option>
                     <option value="archived">Arkib (Diambil / Tutup / Batal)</option>
                     <option value="diambil">Sudah Diambil</option>
-                    <option value="disposed">Disposed</option>
-                    <option value="case_closed">Case Closed</option>
-                    <option value="cancel_repair">Cancel Repair</option>
+                    <option value="cancel_repair">Pembaikan Dibatalkan</option>
+                    <option value="disposed">Dilupuskan</option>
+                    <option value="case_closed">Kes Ditutup</option>
                   </select>
                 </div>
               </div>
@@ -1268,19 +1264,17 @@
           <label for="editJsStatus">Status Jobsheet</label>
           <select id="editJsStatus" style="margin-bottom:12px;">
             <option value="diterima">Diterima</option>
-            <option value="dalam_proses">Dalam Proses</option>
-            <option value="diagnose">Diagnose</option>
-            <option value="proceed_repair">Proceed Repair - Under Repairing</option>
-            <option value="waiting_stock">Waiting For Stock</option>
-            <option value="waiting_customer">Waiting For Customer Confirmation</option>
-            <option value="cannot_repair">Item Cannot Repair</option>
-            <option value="testing_qc">Under Testing &amp; Quality Control</option>
-            <option value="siap">Siap</option>
-            <option value="ready_pickup">Ready For Pickup</option>
+            <option value="diagnose">Dalam Pemeriksaan (Diagnose)</option>
+            <option value="waiting_customer">Menunggu Pengesahan Pelanggan</option>
+            <option value="waiting_stock">Menunggu Stok / Alat Ganti</option>
+            <option value="dalam_proses">Sedang Dibaiki</option>
+            <option value="testing_qc">Ujian &amp; Kawalan Kualiti (QC)</option>
+            <option value="siap">Siap - Sedia Diambil</option>
             <option value="diambil">Sudah Diambil</option>
-            <option value="disposed">Disposed</option>
-            <option value="case_closed">Case Closed</option>
-            <option value="cancel_repair">Cancel Repair</option>
+            <option value="cannot_repair">Tidak Dapat Dibaiki</option>
+            <option value="cancel_repair">Pembaikan Dibatalkan</option>
+            <option value="disposed">Dilupuskan</option>
+            <option value="case_closed">Kes Ditutup</option>
           </select>
           <button type="submit" class="btn btn-primary full-width">Simpan Perubahan Jobsheet</button>
         </form>
@@ -1668,7 +1662,7 @@
   <script src="db.js"></script>
   <script src="classifier.js"></script>
   <input type="file" id="attachPaymentProofInput" accept="image/*,application/pdf,.pdf" style="display:none;" />
-  <script src="app.js?v=20261209g"></script>
+  <script src="app.js?v=20261209h"></script>
   <script src="animations.js?v=20261209e" defer></script>
   <script>
     (function () {

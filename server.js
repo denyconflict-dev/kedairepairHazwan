@@ -2836,19 +2836,19 @@ app.get("/jobsheet/:token", ensureDb, async (req, res) => {
     const statusOrder = ["diterima", "dalam_proses", "siap", "diambil"];
     const statusMeta = {
       diterima: { label: "Diterima", desc: "Peranti anda telah diterima dan didaftarkan di kedai.", color: "#2563eb", bg: "#dbeafe", stepIdx: 0 },
-      dalam_proses: { label: "Dalam Proses", desc: "Juruteknik kami sedang memeriksa / membaiki peranti anda.", color: "#d97706", bg: "#fef3c7", stepIdx: 1 },
-      diagnose: { label: "Diagnose", desc: "Peranti anda sedang dalam proses pemeriksaan (diagnose) oleh juruteknik.", color: "#d97706", bg: "#fef3c7", stepIdx: 1 },
-      proceed_repair: { label: "Proceed Repair - Under Repairing", desc: "Pembaikan sedang dijalankan oleh juruteknik kami.", color: "#d97706", bg: "#fef3c7", stepIdx: 1 },
-      waiting_stock: { label: "Waiting For Stock", desc: "Menunggu stok alat ganti tiba untuk meneruskan pembaikan.", color: "#7c3aed", bg: "#ede9fe", stepIdx: 1 },
-      waiting_customer: { label: "Waiting For Customer Confirmation", desc: "Menunggu pengesahan daripada pelanggan sebelum tindakan lanjut.", color: "#7c3aed", bg: "#ede9fe", stepIdx: 1 },
-      cannot_repair: { label: "Item Cannot Repair", desc: "Peranti tidak dapat dibaiki. Sila hubungi kedai untuk maklumat lanjut.", color: "#dc2626", bg: "#fee2e2", stepIdx: 3 },
-      testing_qc: { label: "Under Testing & Quality Control", desc: "Pembaikan selesai dan sedang menjalani ujian kualiti (QC).", color: "#0284c7", bg: "#e0f2fe", stepIdx: 1 },
-      siap: { label: "Siap Dibaiki", desc: "Peranti anda sudah siap! Sila datang ambil bersama salinan Jobsheet ini.", color: "#15803d", bg: "#dcfce7", stepIdx: 2 },
-      ready_pickup: { label: "Ready For Pickup", desc: "Peranti anda sudah siap dan sedia untuk diambil di kedai.", color: "#15803d", bg: "#dcfce7", stepIdx: 2 },
+      diagnose: { label: "Dalam Pemeriksaan (Diagnose)", desc: "Peranti anda sedang diperiksa oleh juruteknik untuk mengenal pasti punca masalah.", color: "#d97706", bg: "#fef3c7", stepIdx: 1 },
+      waiting_customer: { label: "Menunggu Pengesahan Pelanggan", desc: "Menunggu pengesahan daripada anda sebelum pembaikan diteruskan.", color: "#7c3aed", bg: "#ede9fe", stepIdx: 1 },
+      waiting_stock: { label: "Menunggu Stok / Alat Ganti", desc: "Menunggu stok alat ganti tiba untuk meneruskan pembaikan.", color: "#7c3aed", bg: "#ede9fe", stepIdx: 1 },
+      dalam_proses: { label: "Sedang Dibaiki", desc: "Juruteknik kami sedang membaiki peranti anda.", color: "#d97706", bg: "#fef3c7", stepIdx: 1 },
+      proceed_repair: { label: "Sedang Dibaiki", desc: "Juruteknik kami sedang membaiki peranti anda.", color: "#d97706", bg: "#fef3c7", stepIdx: 1 },
+      testing_qc: { label: "Ujian & Kawalan Kualiti (QC)", desc: "Pembaikan selesai dan sedang menjalani ujian kualiti (QC).", color: "#0284c7", bg: "#e0f2fe", stepIdx: 1 },
+      siap: { label: "Siap - Sedia Diambil", desc: "Peranti anda sudah siap! Sila datang ambil bersama salinan Jobsheet ini.", color: "#15803d", bg: "#dcfce7", stepIdx: 2 },
+      ready_pickup: { label: "Siap - Sedia Diambil", desc: "Peranti anda sudah siap dan sedia untuk diambil di kedai.", color: "#15803d", bg: "#dcfce7", stepIdx: 2 },
       diambil: { label: "Sudah Diambil", desc: "Peranti telah diserahkan kepada pelanggan. Terima kasih!", color: "#475569", bg: "#e2e8f0", stepIdx: 3 },
-      disposed: { label: "Disposed", desc: "Peranti telah dilupuskan mengikut rekod kedai.", color: "#475569", bg: "#e2e8f0", stepIdx: 3 },
-      case_closed: { label: "Case Closed", desc: "Kes pembaikan telah ditutup.", color: "#475569", bg: "#e2e8f0", stepIdx: 3 },
-      cancel_repair: { label: "Cancel Repair", desc: "Pembaikan telah dibatalkan.", color: "#dc2626", bg: "#fee2e2", stepIdx: 3 }
+      cannot_repair: { label: "Tidak Dapat Dibaiki", desc: "Peranti tidak dapat dibaiki. Sila hubungi kedai untuk maklumat lanjut.", color: "#dc2626", bg: "#fee2e2", stepIdx: 3 },
+      cancel_repair: { label: "Pembaikan Dibatalkan", desc: "Pembaikan telah dibatalkan.", color: "#dc2626", bg: "#fee2e2", stepIdx: 3 },
+      disposed: { label: "Dilupuskan", desc: "Peranti telah dilupuskan mengikut rekod kedai.", color: "#475569", bg: "#e2e8f0", stepIdx: 3 },
+      case_closed: { label: "Kes Ditutup", desc: "Kes pembaikan telah ditutup.", color: "#475569", bg: "#e2e8f0", stepIdx: 3 }
     };
     const stepLabels = { diterima: "Diterima", dalam_proses: "Dalam Proses", siap: "Siap", diambil: "Selesai / Diambil" };
     const curStatus = statusMeta[j.status] ? j.status : "diterima";
