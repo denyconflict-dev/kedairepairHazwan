@@ -11,13 +11,44 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css?v=20261207e" />
+  <link rel="stylesheet" href="styles.css?v=20261209e" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- Tesseract.js untuk bacaan resit OCR gambar secara percuma di pelayar -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
   <!-- PDF.js untuk bacaan resit format PDF secara automatik -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <!-- Lenis Smooth Scroll, GSAP + ScrollTrigger & Motion -->
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/motion@11.15.0/dist/motion.js" defer></script>
 </head>
 <body>
+  <!-- Splash Screen (< 3 saat) -->
+  <div id="splashScreen" class="splash-screen" aria-hidden="true">
+    <div class="splash-inner">
+      <div class="splash-logo-wrap">
+        <img src="icons/icon-192.png" alt="KiraKedai" class="splash-logo" />
+      </div>
+      <h2 class="splash-brand">Kira<span>Kedai</span></h2>
+      <p class="splash-tagline">POS &bull; Resit &bull; Invois</p>
+      <div class="splash-bar"><div class="splash-bar-fill" id="splashBarFill"></div></div>
+    </div>
+  </div>
+  <script>
+    setTimeout(function () {
+      var s = document.getElementById("splashScreen");
+      if (s && s.dataset.done !== "1") { s.dataset.done = "1"; s.style.display = "none"; }
+    }, 2600);
+  </script>
+
+  <!-- Lapisan Parallax Latar Belakang -->
+  <div class="parallax-bg" aria-hidden="true">
+    <div class="parallax-orb parallax-orb-1"></div>
+    <div class="parallax-orb parallax-orb-2"></div>
+  </div>
+
   <div class="app-shell">
     <!-- Header -->
     <header class="topbar">
@@ -32,7 +63,7 @@
       </div>
       <div class="topbar-actions">
         <button id="btnAccount" class="btn btn-secondary btn-sm">Log Masuk</button>
-        <button id="btnThemeToggle" class="icon-btn" title="Tukar Mod (Default / Gelap)" aria-label="Tukar Mod">🌙</button>
+        <button id="btnThemeToggle" class="icon-btn" title="Tukar Mod (Default / Gelap)" aria-label="Tukar Mod"></button>
         <button id="btnSettings" class="icon-btn" title="Tetapan Kedai" aria-label="Tetapan">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
@@ -44,67 +75,93 @@
 
     <!-- Main Content Views -->
     <main class="main-content">
-      <!-- 1. DASHBOARD -->
+      <!-- 1. DASHBOARD (Fintech Bento Home) -->
       <section id="view-dashboard" class="view active">
-        <div class="period-bar">
-          <span class="period-label">Ringkasan Kewangan</span>
-          <select id="dashPeriod" class="select-sm">
-            <option value="today">Hari Ini</option>
-            <option value="month" selected>Bulan Ini</option>
-            <option value="all">Semua Masa</option>
-          </select>
+        <div class="bento-hero-card">
+          <div class="bento-hero-top">
+            <span class="period-label bento-hero-title">Ringkasan Kewangan</span>
+            <select id="dashPeriod" class="select-sm bento-period-select">
+              <option value="today">Hari Ini</option>
+              <option value="month" selected>Bulan Ini</option>
+              <option value="all">Semua Masa</option>
+            </select>
+          </div>
+
+          <div class="bento-hero-balance">
+            <span id="kpiProfitLabel" class="bento-balance-label">Untung Kedai (Jualan - Belian)</span>
+            <strong id="kpiProfit" class="bento-balance-value">RM 0.00</strong>
+            <span id="kpiNetAfterDraw" class="bento-balance-pill">Baki tunai: RM 0.00</span>
+          </div>
+
+          <div class="cashflow-bar-wrap" aria-hidden="true">
+            <div class="cashflow-bar-track">
+              <div id="heroInBar" class="cashflow-bar-in" style="width:50%;"></div>
+              <div id="heroOutBar" class="cashflow-bar-out" style="width:0%;"></div>
+            </div>
+          </div>
+
+          <div class="bento-hero-stats">
+            <div class="bento-stat-tile kpi-sales">
+              <div class="bento-stat-head"><span class="dot dot-in"></span><span id="kpiSalesLabel">Jumlah Jualan (Masuk)</span></div>
+              <strong id="kpiSales">RM 0.00</strong>
+              <small id="kpiSalesCount">0 transaksi</small>
+            </div>
+            <div id="kpiShopCard" class="bento-stat-tile kpi-shop">
+              <div class="bento-stat-head"><span class="dot dot-shop"></span><span>Belian Kedai (Kos)</span></div>
+              <strong id="kpiShop">RM 0.00</strong>
+              <small id="kpiShopCount">0 resit</small>
+            </div>
+            <div class="bento-stat-tile kpi-personal">
+              <div class="bento-stat-head"><span class="dot dot-out"></span><span id="kpiPersonalLabel">Ambilan Peribadi</span></div>
+              <strong id="kpiPersonal">RM 0.00</strong>
+              <small id="kpiPersonalCount">0 resit</small>
+            </div>
+          </div>
         </div>
 
-        <div class="kpi-grid">
-          <div class="kpi-card kpi-sales">
-            <span id="kpiSalesLabel" class="kpi-label">Jumlah Jualan (Masuk)</span>
-            <strong id="kpiSales" class="kpi-value">RM 0.00</strong>
-            <span id="kpiSalesCount" class="kpi-sub">0 transaksi</span>
-          </div>
-          <div id="kpiShopCard" class="kpi-card kpi-shop">
-            <span class="kpi-label">Belian Kedai (Kos)</span>
-            <strong id="kpiShop" class="kpi-value">RM 0.00</strong>
-            <span id="kpiShopCount" class="kpi-sub">0 resit</span>
-          </div>
-          <div class="kpi-card kpi-personal">
-            <span id="kpiPersonalLabel" class="kpi-label">Ambilan Peribadi</span>
-            <strong id="kpiPersonal" class="kpi-value">RM 0.00</strong>
-            <span id="kpiPersonalCount" class="kpi-sub">0 resit</span>
-          </div>
-          <div class="kpi-card kpi-profit">
-            <span id="kpiProfitLabel" class="kpi-label">Untung Kedai (Jualan - Belian)</span>
-            <strong id="kpiProfit" class="kpi-value">RM 0.00</strong>
-            <span id="kpiNetAfterDraw" class="kpi-sub">Baki tunai: RM 0.00</span>
-          </div>
-        </div>
-
-        <div class="quick-actions">
-          <button class="btn btn-primary" data-goto="pos" id="btnQuickPos">➕ Rekod Jualan POS</button>
-          <button class="btn btn-accent" data-goto="receipt">📷 Muat Naik Resit</button>
+        <div class="quick-actions-bento">
+          <button class="bento-action-btn bento-action-primary" data-goto="pos" id="btnQuickPosWrap">
+            <span class="bento-action-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </span>
+            <span class="bento-action-text">
+              <strong id="btnQuickPos">Rekod Jualan POS</strong>
+              <small>Catat tunai / jualan masuk</small>
+            </span>
+          </button>
+          <button class="bento-action-btn bento-action-accent" data-goto="receipt">
+            <span class="bento-action-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+            </span>
+            <span class="bento-action-text">
+              <strong>Muat Naik Resit</strong>
+              <small>Imbas kamera atau fail PDF</small>
+            </span>
+          </button>
         </div>
 
         <div class="card" id="channelBreakdownCard">
           <div class="card-header" style="flex-wrap:wrap;gap:8px;">
-            <h2>📊 Pecahan Jualan (6 Saluran)</h2>
+            <h2>Pecahan Jualan (6 Saluran)</h2>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" id="btnToggleManualChannels" class="btn btn-primary btn-sm">✍️ Isi Manual</button>
-              <button type="button" id="btnShowFullSalesReport" class="btn btn-secondary btn-sm">📄 Laporan</button>
-              <button type="button" id="btnCopyDailyReport" class="btn btn-secondary btn-sm">📋 Salin</button>
+              <button type="button" id="btnToggleManualChannels" class="btn btn-primary btn-sm">Isi Manual</button>
+              <button type="button" id="btnShowFullSalesReport" class="btn btn-secondary btn-sm">Laporan</button>
+              <button type="button" id="btnCopyDailyReport" class="btn btn-secondary btn-sm">Salin</button>
             </div>
           </div>
 
           <!-- Ringkasan pantas Harian / Semasa / Bulanan -->
           <div id="salesPeriodSummary" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
             <div class="kpi-card" style="padding:10px;border-left:4px solid #10b981;">
-              <span class="kpi-label" style="font-size:0.72rem;">📅 Harian (Hari Ini)</span>
+              <span class="kpi-label" style="font-size:0.72rem;">Harian (Hari Ini)</span>
               <strong id="sumDailySales" class="kpi-value" style="font-size:1rem;">RM 0.00</strong>
             </div>
             <div class="kpi-card" style="padding:10px;border-left:4px solid #3b82f6;">
-              <span class="kpi-label" style="font-size:0.72rem;">⚡ Semasa (Dipilih)</span>
+              <span class="kpi-label" style="font-size:0.72rem;">Semasa (Dipilih)</span>
               <strong id="sumCurrentSales" class="kpi-value" style="font-size:1rem;">RM 0.00</strong>
             </div>
             <div class="kpi-card" style="padding:10px;border-left:4px solid #8b5cf6;">
-              <span class="kpi-label" style="font-size:0.72rem;">🗓️ Bulanan (Bulan Ini)</span>
+              <span class="kpi-label" style="font-size:0.72rem;">Bulanan (Bulan Ini)</span>
               <strong id="sumMonthlySales" class="kpi-value" style="font-size:1rem;">RM 0.00</strong>
             </div>
           </div>
@@ -112,7 +169,7 @@
           <!-- Borang Isi Manual 6 Pecahan Jualan -->
           <div id="manualChannelFormWrap" class="hidden" style="background:var(--glass-subtle);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <strong style="font-size:0.9rem;">✍️ Masuk Amaun Manual 6 Pecahan Jualan</strong>
+              <strong style="font-size:0.9rem;">Masuk Amaun Manual 6 Pecahan Jualan</strong>
               <button type="button" id="btnCloseManualChannels" class="link-btn">Tutup</button>
             </div>
             <form id="manualChannelForm">
@@ -128,31 +185,31 @@
               </div>
               <div class="form-grid" style="margin-bottom:8px;">
                 <div>
-                  <label for="mcTunai">💵 Cash (Tunai) RM</label>
+                  <label for="mcTunai">Cash (Tunai) RM</label>
                   <input type="number" id="mcTunai" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
                 </div>
                 <div>
-                  <label for="mcDuitNow">📱 DuitNow QR RM</label>
+                  <label for="mcDuitNow">DuitNow QR RM</label>
                   <input type="number" id="mcDuitNow" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
                 </div>
               </div>
               <div class="form-grid" style="margin-bottom:8px;">
                 <div>
-                  <label for="mcGrabFood">🟢 GrabFood RM</label>
+                  <label for="mcGrabFood">GrabFood RM</label>
                   <input type="number" id="mcGrabFood" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
                 </div>
                 <div>
-                  <label for="mcFoodpanda">🩷 Foodpanda RM</label>
+                  <label for="mcFoodpanda">Foodpanda RM</label>
                   <input type="number" id="mcFoodpanda" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
                 </div>
               </div>
               <div class="form-grid" style="margin-bottom:10px;">
                 <div>
-                  <label for="mcShopeeFood">🟠 ShopeeFood RM</label>
+                  <label for="mcShopeeFood">ShopeeFood RM</label>
                   <input type="number" id="mcShopeeFood" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
                 </div>
                 <div>
-                  <label for="mcTransfer">🏦 Transfer / Kad RM</label>
+                  <label for="mcTransfer">Transfer / Kad RM</label>
                   <input type="number" id="mcTransfer" class="mc-amount-input" step="0.01" min="0" placeholder="0.00" />
                 </div>
               </div>
@@ -160,11 +217,21 @@
                 <span>JUMLAH INPUT INI</span>
                 <strong id="mcInputTotal">RM 0.00</strong>
               </div>
-              <button type="submit" class="btn btn-primary full-width">💾 Simpan Pecahan &amp; Keluarkan Laporan</button>
+              <button type="submit" class="btn btn-primary full-width">Simpan Pecahan &amp; Keluarkan Laporan</button>
             </form>
           </div>
 
           <div id="channelBreakdown" class="kpi-grid" style="margin-bottom:0;"></div>
+        </div>
+
+        <div class="card" id="dashRecentCard">
+          <div class="card-header">
+            <h2>Aktiviti Terkini</h2>
+            <button type="button" class="btn btn-secondary btn-sm" data-goto="records">Lihat Semua →</button>
+          </div>
+          <div id="dashRecentList" class="tx-list">
+            <p class="empty-msg">Belum ada transaksi. Mula rekod jualan atau imbas resit!</p>
+          </div>
         </div>
       </section>
 
@@ -173,8 +240,8 @@
         <!-- Level 1 (Percuma): Catat Duit Masuk Ringkas -->
         <div id="simpleIncomeCard" class="card hidden">
           <div class="card-header">
-            <h2>💵 Catat Duit Masuk (Level 1)</h2>
-            <button type="button" class="btn btn-primary btn-sm" onclick="openUpgradeModal()">💎 Naik Taraf POS</button>
+            <h2>Catat Duit Masuk (Level 1)</h2>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openUpgradeModal()">Naik Taraf POS</button>
           </div>
           <p class="hint">Pelan Percuma (Personal / Suri Rumah): Catat duit masuk dengan pantas. Untuk menu POS, 6 saluran jualan &amp; akaun staff, naik taraf ke <strong>Level 2 (SME)</strong>.</p>
           <form id="simpleIncomeForm">
@@ -192,14 +259,14 @@
             </div>
             <label for="simpleIncNotes">Nota (Pilihan)</label>
             <input type="text" id="simpleIncNotes" placeholder="cth: Transfer bank" style="margin-bottom:12px;" />
-            <button type="submit" class="btn btn-accent full-width">✅ Simpan Duit Masuk</button>
+            <button type="submit" class="btn btn-accent full-width">Simpan Duit Masuk</button>
           </form>
         </div>
 
         <div id="posFullWrap">
         <div id="posBarcodeCard" class="card hidden">
           <div class="card-header" style="margin-bottom:8px;">
-            <h2>🔫 Imbas Barcode SKU (Inventori)</h2>
+            <h2>Imbas Barcode SKU (Inventori)</h2>
             <span id="posBarcodeStatus" style="font-size:0.75rem;color:var(--muted);">Imbas label barang → auto harga &amp; tolak stok</span>
           </div>
           <div class="form-row">
@@ -211,7 +278,7 @@
         <div class="card">
           <div class="card-header">
             <h2>Menu / Servis Pantas</h2>
-            <button type="button" class="link-btn" onclick="document.getElementById('btnSettings').click()">✏️ Ubah Menu</button>
+            <button type="button" class="link-btn" onclick="document.getElementById('btnSettings').click()">Ubah Menu</button>
           </div>
           <div id="presetGrid" class="preset-grid"></div>
         </div>
@@ -243,13 +310,13 @@
               <div>
                 <label for="paymentMethod">Kaedah / Saluran Bayaran</label>
                 <select id="paymentMethod">
-                  <option value="Tunai">💵 Cash (Tunai)</option>
-                  <option value="DuitNow QR">📱 DuitNow QR</option>
-                  <option value="GrabFood">🟢 GrabFood</option>
-                  <option value="Foodpanda">🩷 Foodpanda</option>
-                  <option value="ShopeeFood">🟠 ShopeeFood</option>
-                  <option value="Bank Transfer">🏦 Bank Transfer</option>
-                  <option value="Kad">💳 Kad Debit/Kredit</option>
+                  <option value="Tunai">Cash (Tunai)</option>
+                  <option value="DuitNow QR">DuitNow QR</option>
+                  <option value="GrabFood">GrabFood</option>
+                  <option value="Foodpanda">Foodpanda</option>
+                  <option value="ShopeeFood">ShopeeFood</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="Kad">Kad Debit/Kredit</option>
                 </select>
               </div>
               <div>
@@ -262,14 +329,14 @@
               <span>JUMLAH BAYARAN</span>
               <strong id="cartTotal">RM 0.00</strong>
             </div>
-            <button id="btnCompleteSale" class="btn btn-primary btn-lg full-width">✅ Sahkan &amp; Rekod Jualan</button>
+            <button id="btnCompleteSale" class="btn btn-primary btn-lg full-width">Sahkan &amp; Rekod Jualan</button>
           </div>
         </div>
 
         <div class="card hidden" id="posOrderQueueCard">
           <div class="card-header" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
             <div>
-              <h2 style="margin-bottom:2px;">🔥 Giliran Order Sedang Dibuat</h2>
+              <h2 style="margin-bottom:2px;">Giliran Order Sedang Dibuat</h2>
               <p class="hint" style="margin:0;font-size:0.75rem;">Susun order ikut giliran &amp; tekan <strong>Siap</strong> bila sudah diserahkan kepada pelanggan.</p>
             </div>
             <button type="button" id="btnClearOrderQueue" class="link-btn danger" style="font-size:0.78rem;">Kosongkan</button>
@@ -282,7 +349,7 @@
       <!-- 3. IMBAS / MUAT NAIK RESIT (DUIT KELUAR) -->
       <section id="view-receipt" class="view">
         <div class="card permission-card">
-          <h2>📷 Muat Naik / Ambil Gambar Resit</h2>
+          <h2>Muat Naik / Ambil Gambar Resit</h2>
           <p class="hint">
             Tak perlu simpan kertas resit! Gambar resit disimpan terus dalam telefon/pelayar dan sistem akan kesan automatik sama ada ia <strong>Belian Kedai</strong> atau <strong>Ambilan Peribadi</strong>.
           </p>
@@ -292,15 +359,15 @@
           </div>
 
           <div class="upload-actions">
-            <button type="button" id="btnRequestCamera" class="btn btn-primary">📸 Tangkap Gambar Resit</button>
+            <button type="button" id="btnRequestCamera" class="btn btn-primary">Tangkap Gambar Resit</button>
             <button type="button" id="btnPickFile" class="btn btn-secondary">
-              🖼️ Pilih Gambar / PDF
+              Pilih Gambar / PDF
             </button>
             <input type="file" id="cameraReceiptInput" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;" />
             <input type="file" id="fileReceiptInput" accept="image/*,application/pdf,.pdf" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;" />
           </div>
           <button type="button" id="btnManualNoReceipt" class="btn btn-accent full-width" style="margin-top: 10px;">
-            ✍️ Isi Manual (Tanpa Resit — cth: Makan Tepi Jalan)
+            Isi Manual (Tanpa Resit — cth: Makan Tepi Jalan)
           </button>
         </div>
 
@@ -318,12 +385,12 @@
           <div id="manualQuickFill" class="hidden" style="margin-bottom: 12px;">
             <label>Isian Pantas Tanpa Resit (Pilihan)</label>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="ambilan_peribadi" data-merchant="Gerai / Restoran" data-notes="Makan / Minum">🍜 Makan / Minum</button>
-              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="ambilan_peribadi" data-merchant="Stesen Minyak" data-notes="Petrol / Tol">⛽ Petrol / Tol</button>
-              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-personal hidden" data-cat="ambilan_peribadi" data-merchant="Pasaraya" data-notes="Barang dapur / harian">🛒 Barang Dapur</button>
-              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-personal hidden" data-cat="ambilan_peribadi" data-merchant="Bil Utiliti" data-notes="Bil api / air / internet">⚡ Bil / Utiliti</button>
-              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-shop" data-cat="belian_kedai" data-sub="stok_parts" data-merchant="Belian Tunai" data-notes="Alat ganti / barang kedai">🔩 Barang Kedai</button>
-              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-shop" data-cat="belian_kedai" data-sub="pos_sub_repair" data-merchant="Kurier / Runner" data-notes="Kos pos sub-repair motherboard">🚚 Postage Tunai</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="ambilan_peribadi" data-merchant="Gerai / Restoran" data-notes="Makan / Minum">Makan / Minum</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="ambilan_peribadi" data-merchant="Stesen Minyak" data-notes="Petrol / Tol">Petrol / Tol</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-personal hidden" data-cat="ambilan_peribadi" data-merchant="Pasaraya" data-notes="Barang dapur / harian">Barang Dapur</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-personal hidden" data-cat="ambilan_peribadi" data-merchant="Bil Utiliti" data-notes="Bil api / air / internet">Bil / Utiliti</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-shop" data-cat="belian_kedai" data-sub="stok_parts" data-merchant="Belian Tunai" data-notes="Alat ganti / barang kedai">Barang Kedai</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-shop" data-cat="belian_kedai" data-sub="pos_sub_repair" data-merchant="Kurier / Runner" data-notes="Kos pos sub-repair motherboard">Postage Tunai</button>
             </div>
           </div>
 
@@ -334,11 +401,11 @@
               <label>Jenis Duit Keluar (Pengkelasan Pintar)</label>
               <div class="category-toggle">
                 <button type="button" class="cat-btn active" data-cat="belian_kedai">
-                  🏪 Belian Kedai
+                  Belian Kedai
                   <small>Stok, alat ganti, bil kedai</small>
                 </button>
                 <button type="button" class="cat-btn" data-cat="ambilan_peribadi">
-                  👤 Ambilan Peribadi
+                  Ambilan Peribadi
                   <small>Kegunaan sendiri / keluarga</small>
                 </button>
               </div>
@@ -348,10 +415,10 @@
             <div id="subCategoryWrap" style="margin-bottom: 10px;">
               <label for="recSubCategory">Sub-Kategori Kedai (Padanan Niagawan)</label>
               <select id="recSubCategory">
-                <option value="stok_parts">🔩 Stok &amp; Alat Ganti (Belian / Kos Jualan)</option>
-                <option value="pos_sub_repair">🚚 Pos / Kurier Sub-Repair Motherboard (Kos Jualan / Pos &amp; Kurier)</option>
-                <option value="upah_sub_repair">🔧 Upah Sub-Repair Supplier (Kos Sub-Kontrak)</option>
-                <option value="operasi_kedai">⚡ Bil Utiliti, Sewa &amp; Operasi Kedai (Perbelanjaan)</option>
+                <option value="stok_parts">Stok &amp; Alat Ganti (Belian / Kos Jualan)</option>
+                <option value="pos_sub_repair">Pos / Kurier Sub-Repair Motherboard (Kos Jualan / Pos &amp; Kurier)</option>
+                <option value="upah_sub_repair">Upah Sub-Repair Supplier (Kos Sub-Kontrak)</option>
+                <option value="operasi_kedai">Bil Utiliti, Sewa &amp; Operasi Kedai (Perbelanjaan)</option>
               </select>
             </div>
 
@@ -393,7 +460,7 @@
             </div>
 
             <div class="form-actions">
-              <button type="submit" class="btn btn-primary btn-lg full-width">💾 Simpan Rekod &amp; Gambar Resit</button>
+              <button type="submit" class="btn btn-primary btn-lg full-width">Simpan Rekod &amp; Gambar Resit</button>
             </div>
           </form>
         </div>
@@ -403,7 +470,7 @@
       <section id="view-recent" class="view">
         <div class="card">
           <div class="card-header">
-            <h2>🕒 Transaksi Terkini</h2>
+            <h2>Transaksi Terkini</h2>
             <button class="link-btn" data-goto="records">Lihat Semua →</button>
           </div>
           <div id="recentList" class="tx-list">
@@ -415,9 +482,12 @@
       <!-- 5. REKOD & EKSPORT (UNTUK NIAGAWAN) -->
       <section id="view-records" class="view">
         <div class="card">
-          <div class="card-header">
+          <div class="card-header" style="flex-wrap:wrap;gap:8px;">
             <h2>Semua Rekod &amp; Arkib Resit</h2>
-            <button id="btnExportCSV" class="btn btn-secondary btn-sm">📥 Eksport CSV</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" data-goto="recent">Terkini</button>
+              <button id="btnExportCSV" class="btn btn-secondary btn-sm">Eksport CSV</button>
+            </div>
           </div>
           <div class="filter-bar">
             <select id="filterType">
@@ -434,17 +504,59 @@
         </div>
       </section>
 
-      <!-- 6. LEVEL 3: KIRAKEDAI PLUS+ (JOBSHEET, INVOIS/RESIT/QUOTATION, INVENTORI) -->
+      <!-- 6. LEVEL 3: KIRAKEDAI PLUS+ (SPOTIFY-STYLE HUB) -->
       <section id="view-plus" class="view">
-        <div id="plusLockedCard" class="card hidden">
-          <h2>🚀 KiraKedai Plus+ (Level 3)</h2>
-          <p class="hint">Fungsi <strong>Jobsheet, Invois, Resit Rasmi, Quotation &amp; Inventori</strong> tersedia khas untuk pelanggan <strong>Level 3 (KiraKedai Plus+)</strong>.</p>
-          <button type="button" class="btn btn-primary full-width" onclick="openUpgradeModal()">💎 Lihat Pelan &amp; Naik Taraf ke Plus+</button>
+        <div id="plusLockedCard" class="spotify-plus-showcase hidden">
+          <div class="spotify-hero">
+            <span class="spotify-pill-badge">LEVEL 3 &bull; PRO BISNES</span>
+            <h2 class="spotify-hero-title">KiraKedai Plus+</h2>
+            <p class="spotify-hero-sub">Satu sistem lengkap untuk urus Jobsheet servis, Invois, Resit Rasmi, Quotation &amp; Inventori AI dalam satu tempat.</p>
+            <button type="button" class="spotify-cta-btn" onclick="openUpgradeModal()">
+              <span>Lihat Pelan &amp; Naik Taraf</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </div>
+
+          <div class="spotify-section-head">
+            <h3>Terokai Fungsi Plus+</h3>
+            <span>4 modul utama</span>
+          </div>
+
+          <div class="spotify-tile-grid">
+            <div class="spotify-tile sp-tile-blue" onclick="openUpgradeModal()">
+              <div class="spotify-tile-tag">SERVIS</div>
+              <strong>Jobsheet &amp; Status</strong>
+              <small>Rekod kerosakan, aksesori &amp; pautan semakan pelanggan.</small>
+              <svg class="spotify-tile-bg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            </div>
+            <div class="spotify-tile sp-tile-green" onclick="openUpgradeModal()">
+              <div class="spotify-tile-tag">BIL &amp; AKAUN</div>
+              <strong>Invois, Quote &amp; Resit</strong>
+              <small>Deposit, bayaran separa, jaminan &amp; PDF A4 automatik.</small>
+              <svg class="spotify-tile-bg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+            </div>
+            <div class="spotify-tile sp-tile-amber" onclick="openUpgradeModal()">
+              <div class="spotify-tile-tag">AI STOK</div>
+              <strong>Inventori &amp; SKU</strong>
+              <small>Imbas invois pembekal guna AI &amp; tolak stok automatik.</small>
+              <svg class="spotify-tile-bg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            </div>
+            <div class="spotify-tile sp-tile-purple" onclick="openUpgradeModal()">
+              <div class="spotify-tile-tag">KONGSI</div>
+              <strong>WhatsApp &amp; PDF</strong>
+              <small>Hantar pautan bil &amp; bukti bayaran pelanggan 1 klik.</small>
+              <svg class="spotify-tile-bg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            </div>
+          </div>
         </div>
 
         <div id="plusMainWrap" class="hidden">
-          <div class="card" style="padding:8px;">
-            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
+          <div class="spotify-hub-bar">
+            <div class="spotify-hub-head">
+              <span class="spotify-pill-badge">PLUS+ AKTIF</span>
+              <h2>Ruang Kerja Pro</h2>
+            </div>
+            <div class="spotify-hub-tabs">
               <button type="button" class="cat-btn active plus-tab-btn" data-plustab="jobsheet">Jobsheet</button>
               <button type="button" class="cat-btn plus-tab-btn" data-plustab="docs">Invois/Quote</button>
               <button type="button" class="cat-btn plus-tab-btn" data-plustab="inventory">Inventori</button>
@@ -456,8 +568,8 @@
             <!-- Profil & Logo Kedai untuk Cetakan Jobsheet (Level 3) -->
             <div class="card">
               <div class="card-header" style="flex-wrap:wrap;gap:8px;">
-                <h2>🏢 Profil &amp; Logo Jobsheet Kedai</h2>
-                <button type="button" id="btnToggleShopBranding" class="btn btn-secondary btn-sm">⚙️ Tetapkan Logo / Alamat / Terma</button>
+                <h2>Profil &amp; Logo Jobsheet Kedai</h2>
+                <button type="button" id="btnToggleShopBranding" class="btn btn-secondary btn-sm">Tetapkan Logo / Alamat / Terma</button>
               </div>
               <p class="hint" id="shopBrandingSummary" style="margin-bottom:0;">Muat naik logo kedai, alamat, no. telefon, emel dan terma &amp; syarat servis anda untuk dipaparkan pada cetakan Jobsheet A4.</p>
 
@@ -466,7 +578,7 @@
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
                   <img id="jsProfileLogoPreview" alt="Pratonton Logo" class="hidden" style="width:64px;height:64px;object-fit:contain;border:1px solid var(--border);border-radius:10px;background:#fff;padding:4px;" />
                   <input type="file" id="jsProfileLogoInput" accept="image/*" style="flex:1;min-width:180px;" />
-                  <button type="button" id="btnRemoveShopLogo" class="btn btn-secondary btn-sm hidden">🗑️ Buang Logo</button>
+                  <button type="button" id="btnRemoveShopLogo" class="btn btn-secondary btn-sm hidden">Buang Logo</button>
                 </div>
 
                 <label for="jsProfileAddress">Alamat Kedai</label>
@@ -490,16 +602,16 @@
 
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
                   <label for="jsProfileTerms" style="margin:0;">Terma &amp; Syarat Servis (Service Term &amp; Condition)</label>
-                  <button type="button" id="btnFillDefaultTerms" class="link-btn" style="font-size:0.78rem;">📋 Isi Contoh Terma</button>
+                  <button type="button" id="btnFillDefaultTerms" class="link-btn" style="font-size:0.78rem;">Isi Contoh Terma</button>
                 </div>
                 <textarea id="jsProfileTerms" rows="5" placeholder="Tulis terma &amp; syarat kedai anda di sini (1 baris = 1 syarat)..." style="margin-bottom:10px;font-size:0.82rem;"></textarea>
 
-                <button type="submit" class="btn btn-primary full-width">💾 Simpan Profil &amp; Logo Jobsheet</button>
+                <button type="submit" class="btn btn-primary full-width">Simpan Profil &amp; Logo Jobsheet</button>
               </form>
             </div>
 
             <div class="card">
-              <h2>📋 Tambah Jobsheet Baru</h2>
+              <h2>Tambah Jobsheet Baru</h2>
               <form id="jobsheetForm">
                 <div class="form-grid">
                   <div>
@@ -510,24 +622,24 @@
                     <label for="jsPhone">No. Telefon (WhatsApp)</label>
                     <div class="form-row" style="gap:6px;">
                       <select id="jsPhoneCode" style="width:105px;flex-shrink:0;padding:11px 6px;font-size:0.84rem;">
-                        <option value="+60" selected>🇲🇾 +60</option>
-                        <option value="+65">🇸🇬 +65</option>
-                        <option value="+673">🇧🇳 +673</option>
-                        <option value="+62">🇮🇩 +62</option>
-                        <option value="+66">🇹🇭 +66</option>
-                        <option value="+44">🇬🇧 +44</option>
-                        <option value="+49">🇩🇪 +49</option>
-                        <option value="+33">🇫🇷 +33</option>
-                        <option value="+31">🇳🇱 +31</option>
-                        <option value="+39">🇮🇹 +39</option>
-                        <option value="+34">🇪🇸 +34</option>
-                        <option value="+41">🇨🇭 +41</option>
-                        <option value="+46">🇸🇪 +46</option>
-                        <option value="+61">🇦🇺 +61</option>
-                        <option value="+1">🇺🇸 +1</option>
-                        <option value="+91">🇮🇳 +91</option>
-                        <option value="+86">🇨🇳 +86</option>
-                        <option value="+81">🇯🇵 +81</option>
+                        <option value="+60" selected>+60</option>
+                        <option value="+65">+65</option>
+                        <option value="+673">+673</option>
+                        <option value="+62">+62</option>
+                        <option value="+66">+66</option>
+                        <option value="+44">+44</option>
+                        <option value="+49">+49</option>
+                        <option value="+33">+33</option>
+                        <option value="+31">+31</option>
+                        <option value="+39">+39</option>
+                        <option value="+34">+34</option>
+                        <option value="+41">+41</option>
+                        <option value="+46">+46</option>
+                        <option value="+61">+61</option>
+                        <option value="+1">+1</option>
+                        <option value="+91">+91</option>
+                        <option value="+86">+86</option>
+                        <option value="+81">+81</option>
                         <option value="">Lain (+)</option>
                       </select>
                       <input type="text" id="jsPhone" placeholder="1x-xxxxxxx" style="flex:1;" />
@@ -573,12 +685,12 @@
                 <!-- Serial Number dengan sokongan USB / Bluetooth Barcode Scanner -->
                 <div style="background:var(--glass-subtle);border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:10px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">
-                    <label for="jsSerial" style="margin:0;">🏷️ No. Siri (S/N) — Sokong Barcode Scanner</label>
+                    <label for="jsSerial" style="margin:0;">No. Siri (S/N) — Sokong Barcode Scanner</label>
                     <span id="snScanStatus" style="font-size:0.74rem;color:var(--muted);">Klik kotak S/N &amp; imbas barcode</span>
                   </div>
                   <div class="form-row">
                     <input type="text" id="jsSerial" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Imbas barcode S/N laptop atau taip..." style="font-family:monospace;font-weight:700;letter-spacing:0.5px;" />
-                    <button type="button" id="btnFocusBarcodeSN" class="btn btn-secondary btn-sm" style="white-space:nowrap;">🔫 Imbas S/N</button>
+                    <button type="button" id="btnFocusBarcodeSN" class="btn btn-secondary btn-sm" style="white-space:nowrap;">Imbas S/N</button>
                   </div>
                 </div>
 
@@ -601,14 +713,14 @@
                 <input type="text" id="jsProblem" placeholder="cth: CANNOT ON / Skrin pecah" style="margin-bottom:8px;" />
                 <label for="jsDiagnosis">Laporan Baiki (Repair Report — Pilihan)</label>
                 <input type="text" id="jsDiagnosis" placeholder="cth: Tukar IC power / Servis kipas" style="margin-bottom:10px;" />
-                <button type="submit" class="btn btn-primary full-width">💾 Simpan Jobsheet</button>
+                <button type="submit" class="btn btn-primary full-width">Simpan Jobsheet</button>
               </form>
             </div>
             <div class="card">
               <div class="card-header" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
                 <h2>Senarai Jobsheet</h2>
                 <div style="display:flex;gap:6px;flex:1;min-width:220px;justify-content:flex-end;flex-wrap:wrap;">
-                  <input type="search" id="searchJobsheets" placeholder="🔍 Cari No. Jobsheet, No. Tel, Nama, S/N..." style="flex:1;min-width:170px;padding:8px 11px;font-size:0.84rem;" />
+                  <input type="search" id="searchJobsheets" placeholder="Cari No. Jobsheet, No. Tel, Nama, S/N..." style="flex:1;min-width:170px;padding:8px 11px;font-size:0.84rem;" />
                   <select id="filterJobsheetStatus" class="select-sm" style="padding:8px 10px;font-size:0.82rem;">
                     <option value="active" selected>Aktif Di Kedai</option>
                     <option value="all">Semua Status</option>
@@ -627,7 +739,7 @@
           <!-- Sub-tab: Invois / Resit / Quotation -->
           <div id="plus-tab-docs" class="plus-subtab hidden">
             <div class="card">
-              <h2>📄 Cipta Quotation / Invois / Resit Rasmi</h2>
+              <h2>Cipta Quotation / Invois / Resit Rasmi</h2>
               <form id="docForm">
                 <div class="form-grid">
                   <div>
@@ -676,10 +788,10 @@
                   <div>
                     <label for="docDepositMethod">Kaedah Bayaran Deposit</label>
                     <select id="docDepositMethod">
-                      <option value="Tunai">💵 Cash (Tunai)</option>
-                      <option value="DuitNow QR">📱 DuitNow QR</option>
-                      <option value="Bank Transfer">🏦 Bank Transfer</option>
-                      <option value="Kad">💳 Kad Debit/Kredit</option>
+                      <option value="Tunai">Cash (Tunai)</option>
+                      <option value="DuitNow QR">DuitNow QR</option>
+                      <option value="Bank Transfer">Bank Transfer</option>
+                      <option value="Kad">Kad Debit/Kredit</option>
                     </select>
                   </div>
                 </div>
@@ -724,7 +836,7 @@
               <div class="card-header" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
                 <h2>Senarai Dokumen</h2>
                 <div style="display:flex;gap:6px;flex:1;min-width:220px;justify-content:flex-end;flex-wrap:wrap;">
-                  <input type="search" id="searchDocuments" placeholder="🔍 Cari No. Invois, Resit, Nama..." style="flex:1;min-width:170px;padding:8px 11px;font-size:0.84rem;" />
+                  <input type="search" id="searchDocuments" placeholder="Cari No. Invois, Resit, Nama..." style="flex:1;min-width:170px;padding:8px 11px;font-size:0.84rem;" />
                   <select id="filterDocsType" class="select-sm">
                     <option value="all">Semua Dokumen</option>
                     <option value="payments">Resit Bayaran Pelanggan (Deposit / Penuh)</option>
@@ -745,13 +857,13 @@
             <!-- Imbas Invois Supplier dengan AI (Auto-Detect Stok & SKU) -->
             <div class="card">
               <div class="card-header" style="flex-wrap:wrap;gap:8px;">
-                <h2>🤖 Imbas Invois Supplier (AI Auto-Stok)</h2>
+                <h2>Imbas Invois Supplier (AI Auto-Stok)</h2>
                 <span id="invScanBadge" class="badge">AI Gemini</span>
               </div>
               <p class="hint" style="margin-bottom:10px;">Tangkap gambar atau muat naik PDF invois pembekal — AI akan kesan semua barang, kuantiti, harga kos &amp; jana kod SKU secara automatik.</p>
               <div class="upload-actions">
-                <button type="button" id="btnInvCamera" class="btn btn-primary">📸 Tangkap Invois</button>
-                <button type="button" id="btnInvFile" class="btn btn-secondary">🖼️ Pilih Gambar / PDF</button>
+                <button type="button" id="btnInvCamera" class="btn btn-primary">Tangkap Invois</button>
+                <button type="button" id="btnInvFile" class="btn btn-secondary">Pilih Gambar / PDF</button>
                 <input type="file" id="invCameraInput" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;" />
                 <input type="file" id="invFileInput" accept="image/*,application/pdf,.pdf" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;" />
               </div>
@@ -782,13 +894,13 @@
                 </div>
                 <div style="display:flex;gap:8px;">
                   <button type="button" id="btnCancelInvScan" class="btn btn-secondary" style="flex:1;">Batal</button>
-                  <button type="button" id="btnConfirmInvScan" class="btn btn-accent" style="flex:2;">✅ Sahkan &amp; Masuk Stok</button>
+                  <button type="button" id="btnConfirmInvScan" class="btn btn-accent" style="flex:2;">Sahkan &amp; Masuk Stok</button>
                 </div>
               </div>
             </div>
 
             <div class="card">
-              <h2>📦 Tambah Stok Manual</h2>
+              <h2>Tambah Stok Manual</h2>
               <form id="inventoryForm">
                 <div class="form-grid">
                   <div>
@@ -799,7 +911,7 @@
                     <label for="invSku">Kod / SKU (Auto Jana Pintar)</label>
                     <div class="form-row" style="gap:6px;">
                       <input type="text" id="invSku" placeholder="cth: KIP-ACE-001" style="font-family:monospace;font-weight:700;" />
-                      <button type="button" id="btnGenSmartSku" class="btn btn-secondary btn-sm" title="Jana semula SKU pintar">🔄</button>
+                      <button type="button" id="btnGenSmartSku" class="btn btn-secondary btn-sm" title="Jana semula SKU pintar"></button>
                     </div>
                   </div>
                 </div>
@@ -823,13 +935,13 @@
                     <input type="number" id="invSell" step="0.01" min="0" placeholder="0.00" />
                   </div>
                 </div>
-                <button type="submit" class="btn btn-primary full-width">💾 Simpan Barang Inventori</button>
+                <button type="submit" class="btn btn-primary full-width">Simpan Barang Inventori</button>
               </form>
             </div>
             <div class="card">
               <div class="card-header" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
                 <h2>Senarai Inventori</h2>
-                <input type="search" id="searchInventory" placeholder="🔍 Cari SKU atau nama barang..." style="max-width:250px;padding:8px 11px;font-size:0.84rem;" />
+                <input type="search" id="searchInventory" placeholder="Cari SKU atau nama barang..." style="max-width:250px;padding:8px 11px;font-size:0.84rem;" />
               </div>
               <div id="inventoryList" class="tx-list"></div>
             </div>
@@ -838,7 +950,7 @@
       </section>
     </main>
 
-    <!-- Bottom Navigation (Mobile-first) -->
+    <!-- Bottom Navigation (Mobile-first with Exact Center Action Button) -->
     <nav class="bottom-nav">
       <button class="nav-btn active" data-goto="dashboard">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
@@ -848,17 +960,15 @@
         <svg viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>
         <small id="navPosLabel">POS</small>
       </button>
-      <button class="nav-btn" data-goto="receipt">
-        <svg viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-        <small>Resit</small>
+      <button class="nav-btn nav-btn-center" data-goto="receipt" aria-label="Imbas Resit">
+        <span class="center-fab-circle">
+          <svg viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+        </span>
+        <small>Imbas</small>
       </button>
       <button class="nav-btn" data-goto="plus" id="navPlusBtn">
         <svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
         <small>Plus+</small>
-      </button>
-      <button class="nav-btn" data-goto="recent">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
-        <small>Terkini</small>
       </button>
       <button class="nav-btn" data-goto="records">
         <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
@@ -867,46 +977,111 @@
     </nav>
   </div>
 
-  <!-- Modal: Akaun & Login -->
+  <!-- Modal: Akaun & Login (Modern Animated Auth UI) -->
   <div id="authModal" class="modal hidden">
     <div class="modal-backdrop"></div>
-    <div class="modal-content">
-      <div class="card-header">
-        <h3 id="authModalTitle">🔐 Akaun KiraKedai</h3>
-        <button id="btnCloseAuth" class="icon-btn">✕</button>
+    <div class="modal-content auth-modal-card">
+      <div class="auth-hero">
+        <div class="auth-hero-brand">
+          <img src="icons/icon-192.png" alt="KiraKedai" class="auth-hero-logo" />
+          <div>
+            <h3 id="authModalTitle" style="margin:0;font-size:1.1rem;font-weight:800;letter-spacing:-0.02em;">Akaun KiraKedai</h3>
+            <p class="auth-hero-sub" id="authHeroSub">Urus jualan, resit &amp; invois dalam satu tempat</p>
+          </div>
+        </div>
+        <button id="btnCloseAuth" class="icon-btn" aria-label="Tutup">✕</button>
       </div>
       <div class="modal-body">
         <!-- Jika belum log masuk -->
         <div id="authGuestPane">
-          <div class="category-toggle" style="margin-bottom:12px;">
-            <button type="button" class="cat-btn active" id="tabLogin">Log Masuk</button>
-            <button type="button" class="cat-btn" id="tabRegister">Daftar Kedai / Peribadi</button>
+          <div id="googleAuthBox" class="google-auth-box">
+            <div id="googleBtnRendered" class="google-btn-rendered hidden"></div>
+            <button type="button" id="btnGoogleSignIn" class="google-signin-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+              <span>Teruskan dengan Akaun Google</span>
+            </button>
           </div>
-          <form id="loginForm">
-            <label for="loginEmail">Emel</label>
-            <input type="email" id="loginEmail" required placeholder="nama@emel.com" style="margin-bottom:8px;" />
-            <label for="loginPassword">Kata Laluan</label>
-            <input type="password" id="loginPassword" required placeholder="••••••" style="margin-bottom:12px;" />
-            <button type="submit" class="btn btn-primary full-width">Log Masuk</button>
-          </form>
-          <form id="registerForm" class="hidden">
-            <label for="regShopName">Nama Kedai (Pilihan — kosongkan jika Personal)</label>
-            <input type="text" id="regShopName" placeholder="Kosongkan jika untuk kegunaan peribadi" style="margin-bottom:8px;" />
-            <div id="regBizTypeWrap" class="hidden">
-              <label for="regBizType">Jenis Perniagaan</label>
-              <select id="regBizType" style="margin-bottom:8px;">
-                <option value="custom" selected>🏪 Perniagaan Lain / Custom Sendiri</option>
-                <option value="takoyaki">🍽️ F&amp;B</option>
-                <option value="computer">💻 Kedai Repair Komputer</option>
-              </select>
+
+          <div class="auth-divider"><span>atau guna emel berdaftar</span></div>
+
+          <div class="auth-pill-tabs" id="authPillTabs">
+            <span class="auth-pill-indicator" id="authPillIndicator"></span>
+            <button type="button" class="cat-btn active" id="tabLogin">Log Masuk</button>
+            <button type="button" class="cat-btn" id="tabRegister">Daftar Baru</button>
+          </div>
+
+          <form id="loginForm" class="auth-form-panel">
+            <div class="auth-field">
+              <label for="loginEmail">Emel</label>
+              <div class="auth-input-wrap">
+                <span class="auth-input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+                <input type="email" id="loginEmail" required placeholder="nama@emel.com" autocomplete="email" />
+              </div>
             </div>
-            <label for="regName">Nama Anda</label>
-            <input type="text" id="regName" required placeholder="cth: Hazwan" style="margin-bottom:8px;" />
-            <label for="regEmail">Emel</label>
-            <input type="email" id="regEmail" required placeholder="nama@emel.com" style="margin-bottom:8px;" />
-            <label for="regPassword">Kata Laluan (min 6 aksara)</label>
-            <input type="password" id="regPassword" required minlength="6" placeholder="••••••" style="margin-bottom:12px;" />
-            <button type="submit" class="btn btn-accent full-width">Daftar Akaun &amp; Log Masuk</button>
+            <div class="auth-field">
+              <label for="loginPassword">Kata Laluan</label>
+              <div class="auth-input-wrap">
+                <span class="auth-input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                <input type="password" id="loginPassword" required placeholder="Masukkan kata laluan" autocomplete="current-password" />
+                <button type="button" class="auth-eye-btn" data-toggle-pwd="loginPassword" aria-label="Tunjuk kata laluan"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg full-width auth-submit-btn">Log Masuk Sekarang →</button>
+          </form>
+
+          <form id="registerForm" class="auth-form-panel hidden">
+            <div class="auth-mode-cards">
+              <button type="button" class="auth-mode-card active" id="btnAuthModeShop">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-5h14l2 5"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21v-6h6v6"/></svg>
+                <strong>Kedai / Bisnes</strong>
+              </button>
+              <button type="button" class="auth-mode-card" id="btnAuthModePersonal">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <strong>Peribadi</strong>
+              </button>
+            </div>
+
+            <div id="regShopFieldsGroup">
+              <div class="auth-field">
+                <label for="regShopName">Nama Kedai</label>
+                <div class="auth-input-wrap">
+                  <span class="auth-input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-5h14l2 5"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/></svg></span>
+                  <input type="text" id="regShopName" placeholder="cth: Ok Computer Solution JB" />
+                </div>
+              </div>
+              <div id="regBizTypeWrap" class="hidden auth-field">
+                <label for="regBizType">Jenis Perniagaan</label>
+                <select id="regBizType">
+                  <option value="custom" selected>Perniagaan Lain / Custom Sendiri</option>
+                  <option value="takoyaki">F&amp;B / Makanan &amp; Minuman</option>
+                  <option value="computer">Kedai Repair Komputer</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="auth-field">
+              <label for="regName">Nama Anda</label>
+              <div class="auth-input-wrap">
+                <span class="auth-input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                <input type="text" id="regName" required placeholder="cth: Hazwan" />
+              </div>
+            </div>
+            <div class="auth-field">
+              <label for="regEmail">Emel</label>
+              <div class="auth-input-wrap">
+                <span class="auth-input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+                <input type="email" id="regEmail" required placeholder="nama@emel.com" />
+              </div>
+            </div>
+            <div class="auth-field">
+              <label for="regPassword">Kata Laluan (min 6 aksara)</label>
+              <div class="auth-input-wrap">
+                <span class="auth-input-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                <input type="password" id="regPassword" required minlength="6" placeholder="Minimum 6 aksara" />
+                <button type="button" class="auth-eye-btn" data-toggle-pwd="regPassword" aria-label="Tunjuk kata laluan"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-accent btn-lg full-width auth-submit-btn">Daftar Akaun &amp; Mula →</button>
           </form>
         </div>
 
@@ -915,7 +1090,7 @@
           <p id="authUserInfo" style="margin-bottom:12px;font-size:0.9rem;"></p>
 
           <div id="ownerTools" class="hidden" style="border-top:1px solid var(--border);padding-top:12px;margin-top:8px;">
-            <h4 style="margin-bottom:8px;font-size:0.9rem;">➕ Tambah Akaun Staff (Owner Sahaja)</h4>
+            <h4 style="margin-bottom:8px;font-size:0.9rem;">Tambah Akaun Staff (Owner Sahaja)</h4>
             <form id="addStaffForm">
               <input type="text" id="staffName" required placeholder="Nama Staff" style="margin-bottom:6px;" />
               <input type="email" id="staffEmail" required placeholder="staff@kedai.com" style="margin-bottom:6px;" />
@@ -925,7 +1100,7 @@
           </div>
 
           <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px;display:flex;gap:8px;">
-            <button type="button" id="btnViewAudit" class="btn btn-secondary btn-sm" style="flex:1;">📜 Audit Log</button>
+            <button type="button" id="btnViewAudit" class="btn btn-secondary btn-sm" style="flex:1;">Audit Log</button>
             <button type="button" id="btnLogout" class="btn btn-secondary btn-sm" style="flex:1;color:#f87171;">Log Keluar</button>
           </div>
           <div id="auditLogBox" class="hidden" style="margin-top:10px;max-height:200px;overflow-y:auto;font-size:0.75rem;background:var(--bg);padding:8px;border-radius:8px;"></div>
@@ -939,7 +1114,7 @@
     <div class="modal-backdrop"></div>
     <div class="modal-content">
       <div class="card-header">
-        <h3>✏️ Edit Rekod Jualan</h3>
+        <h3>Edit Rekod Jualan</h3>
         <button id="btnCloseEditSale" class="icon-btn">✕</button>
       </div>
       <div class="modal-body">
@@ -951,13 +1126,13 @@
           <input type="number" id="editSaleAmount" step="0.01" min="0.01" required style="margin-bottom:8px;" />
           <label for="editSalePayment">Kaedah / Saluran Bayaran</label>
           <select id="editSalePayment" style="margin-bottom:8px;">
-            <option value="Tunai">💵 Cash (Tunai)</option>
-            <option value="DuitNow QR">📱 DuitNow QR</option>
-            <option value="GrabFood">🟢 GrabFood</option>
-            <option value="Foodpanda">🩷 Foodpanda</option>
-            <option value="ShopeeFood">🟠 ShopeeFood</option>
-            <option value="Bank Transfer">🏦 Bank Transfer</option>
-            <option value="Kad">💳 Kad Debit/Kredit</option>
+            <option value="Tunai">Cash (Tunai)</option>
+            <option value="DuitNow QR">DuitNow QR</option>
+            <option value="GrabFood">GrabFood</option>
+            <option value="Foodpanda">Foodpanda</option>
+            <option value="ShopeeFood">ShopeeFood</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Kad">Kad Debit/Kredit</option>
           </select>
           <label for="editSaleNotes">Butiran / Item</label>
           <input type="text" id="editSaleNotes" style="margin-bottom:12px;" />
@@ -972,7 +1147,7 @@
     <div class="modal-backdrop"></div>
     <div class="modal-content">
       <div class="card-header">
-        <h3>✏️ Edit Rekod Duit Keluar</h3>
+        <h3>Edit Rekod Duit Keluar</h3>
         <button id="btnCloseEditExpense" class="icon-btn">✕</button>
       </div>
       <div class="modal-body">
@@ -981,17 +1156,17 @@
           <div id="editExpCatWrap">
             <label for="editExpCat">Kategori</label>
             <select id="editExpCat" style="margin-bottom:8px;">
-              <option value="belian_kedai">🏪 Belian Kedai</option>
-              <option value="ambilan_peribadi">👤 Ambilan Peribadi</option>
+              <option value="belian_kedai">Belian Kedai</option>
+              <option value="ambilan_peribadi">Ambilan Peribadi</option>
             </select>
           </div>
           <div id="editExpSubWrap" style="margin-bottom:8px;">
             <label for="editExpSub">Sub-Kategori Kedai</label>
             <select id="editExpSub">
-              <option value="stok_parts">🔩 Stok &amp; Alat Ganti</option>
-              <option value="pos_sub_repair">🚚 Pos / Kurier Sub-Repair Motherboard</option>
-              <option value="upah_sub_repair">🔧 Upah Sub-Repair Supplier</option>
-              <option value="operasi_kedai">⚡ Bil Utiliti, Sewa &amp; Operasi</option>
+              <option value="stok_parts">Stok &amp; Alat Ganti</option>
+              <option value="pos_sub_repair">Pos / Kurier Sub-Repair Motherboard</option>
+              <option value="upah_sub_repair">Upah Sub-Repair Supplier</option>
+              <option value="operasi_kedai">Bil Utiliti, Sewa &amp; Operasi</option>
             </select>
           </div>
           <label id="editExpMerchantLabel" for="editExpMerchant">Nama Supplier / Kedai</label>
@@ -1017,7 +1192,7 @@
     <div class="modal-backdrop"></div>
     <div class="modal-content">
       <div class="card-header">
-        <h3 id="editJsModalTitle">✏️ Edit Jobsheet</h3>
+        <h3 id="editJsModalTitle">Edit Jobsheet</h3>
         <button id="btnCloseEditJobsheet" class="icon-btn">✕</button>
       </div>
       <div class="modal-body">
@@ -1076,7 +1251,7 @@
             <option value="siap">Siap</option>
             <option value="diambil">Sudah Diambil</option>
           </select>
-          <button type="submit" class="btn btn-primary full-width">💾 Simpan Perubahan Jobsheet</button>
+          <button type="submit" class="btn btn-primary full-width">Simpan Perubahan Jobsheet</button>
         </form>
       </div>
     </div>
@@ -1087,7 +1262,7 @@
     <div class="modal-backdrop"></div>
     <div class="modal-content">
       <div class="card-header">
-        <h3>✏️ Edit Barang Inventori</h3>
+        <h3>Edit Barang Inventori</h3>
         <button id="btnCloseEditInventory" class="icon-btn">✕</button>
       </div>
       <div class="modal-body">
@@ -1125,7 +1300,7 @@
               <input type="number" id="editInvSell" step="0.01" min="0" />
             </div>
           </div>
-          <button type="submit" class="btn btn-primary full-width" style="margin-top:8px;">💾 Simpan Perubahan Inventori</button>
+          <button type="submit" class="btn btn-primary full-width" style="margin-top:8px;">Simpan Perubahan Inventori</button>
         </form>
       </div>
     </div>
@@ -1264,14 +1439,14 @@
     <div class="modal-backdrop"></div>
     <div class="modal-content">
       <div class="card-header">
-        <h3>📊 Laporan Jualan</h3>
+        <h3>Laporan Jualan</h3>
         <button id="btnCloseSalesReport" class="icon-btn">✕</button>
       </div>
       <div class="modal-body">
         <div id="salesReportBody" style="font-size:0.88rem;line-height:1.5;"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
-          <button type="button" id="btnCopyFullSalesReport" class="btn btn-secondary full-width">📋 Salin</button>
-          <button type="button" id="btnSendSalesReportWa" class="btn btn-primary full-width">💬 Hantar WhatsApp</button>
+          <button type="button" id="btnCopyFullSalesReport" class="btn btn-secondary full-width">Salin</button>
+          <button type="button" id="btnSendSalesReportWa" class="btn btn-primary full-width">Hantar WhatsApp</button>
         </div>
       </div>
     </div>
@@ -1330,7 +1505,7 @@
           </div>
 
           <div style="background:var(--glass-subtle);border:1px solid var(--glass-border);border-radius:10px;padding:12px;">
-            <label for="settingThermalWidth">🖨️ Printer Resit Thermal &amp; Giliran Order (F&amp;B)</label>
+            <label for="settingThermalWidth">Printer Resit Thermal &amp; Giliran Order (F&amp;B)</label>
             <select id="settingThermalWidth" style="margin-bottom:8px;">
               <option value="58mm">58mm (Printer Thermal Bluetooth Mini)</option>
               <option value="80mm">80mm (Printer Thermal Kaunter)</option>
@@ -1359,18 +1534,18 @@
     <div class="modal-backdrop"></div>
     <div class="modal-content" style="max-width:420px;">
       <div class="card-header">
-        <h3>✅ Order Berjaya Direkod</h3>
+        <h3>Order Berjaya Direkod</h3>
         <button id="btnClosePosOrderDone" class="icon-btn">✕</button>
       </div>
       <div class="modal-body" style="text-align:center;">
         <div id="posOrderDoneSummary" style="margin-bottom:14px;"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-          <button type="button" id="btnPrintLastThermal" class="btn btn-primary full-width">🖨️ Cetak Resit</button>
-          <button type="button" id="btnPrintLastKitchen" class="btn btn-accent full-width">🍳 Tiket Dapur</button>
+          <button type="button" id="btnPrintLastThermal" class="btn btn-primary full-width">Cetak Resit</button>
+          <button type="button" id="btnPrintLastKitchen" class="btn btn-accent full-width">Tiket Dapur</button>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button type="button" id="btnPosNextOrder" class="btn btn-secondary full-width">➕ Order Baru</button>
-          <button type="button" id="btnPosGoDash" class="btn btn-secondary full-width">🏠 Ke Utama</button>
+          <button type="button" id="btnPosNextOrder" class="btn btn-secondary full-width">Order Baru</button>
+          <button type="button" id="btnPosGoDash" class="btn btn-secondary full-width">Ke Utama</button>
         </div>
       </div>
     </div>
@@ -1381,34 +1556,52 @@
     <div class="modal-backdrop"></div>
     <div class="modal-content">
       <div class="card-header">
-        <h3>💎 Pilih Pelan KiraKedai</h3>
+        <h3>Pilih Pelan KiraKedai</h3>
         <button id="btnCloseUpgrade" class="icon-btn">✕</button>
       </div>
-      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;">
-        <div class="kpi-card" style="border-left:4px solid #64748b;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong>Level 1 — Personal / Suri Rumah</strong>
-            <span class="tag tag-jualan">PERCUMA</span>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="spotify-plan-card sp-plan-free">
+          <div class="sp-plan-head">
+            <div>
+              <span class="sp-plan-eyebrow">LEVEL 1</span>
+              <strong>Personal / Suri Rumah</strong>
+            </div>
+            <span class="sp-plan-badge">PERCUMA</span>
           </div>
-          <p class="hint" style="margin:4px 0 0;">Catat duit keluar masuk, ringkasan kewangan &amp; imbas resit daripada kamera/PDF.</p>
+          <p class="sp-plan-desc">Catat duit keluar masuk, ringkasan kewangan &amp; imbas resit daripada kamera atau fail PDF.</p>
         </div>
 
-        <div class="kpi-card" style="border-left:4px solid #3b82f6;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong>Level 2 — Peniaga Kecil / SME</strong>
-            <span class="tag" style="background:rgba(59,130,246,.16);color:#3b82f6;">SME</span>
+        <div class="spotify-plan-card sp-plan-sme">
+          <div class="sp-plan-head">
+            <div>
+              <span class="sp-plan-eyebrow">LEVEL 2</span>
+              <strong>Peniaga Kecil / SME</strong>
+            </div>
+            <span class="sp-plan-badge sp-badge-blue">SME</span>
           </div>
-          <p class="hint" style="margin:4px 0 8px;">Semua dalam Level 1 + POS Jualan, 6 Saluran (Cash/QR/Grab/Panda/ShopeeFood), Menu Custom, Akaun Staff &amp; Eksport CSV.</p>
-          <button type="button" class="btn btn-primary btn-sm full-width" onclick="requestPlanUpgrade('pro')">⭐ Pilih &amp; Langgan Level 2</button>
+          <ul class="sp-plan-list">
+            <li>Semua dalam Level 1</li>
+            <li>POS Jualan, 6 Saluran &amp; Resit Thermal</li>
+            <li>Menu Custom, Akaun Staff &amp; Eksport CSV</li>
+          </ul>
+          <button type="button" class="btn btn-primary full-width" onclick="requestPlanUpgrade('pro')">Pilih &amp; Langgan Level 2</button>
         </div>
 
-        <div class="kpi-card" style="border-left:4px solid #10b981;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <strong>Level 3 — KiraKedai Plus+</strong>
-            <span class="tag tag-jualan">PLUS+</span>
+        <div class="spotify-plan-card sp-plan-plus">
+          <div class="sp-plan-head">
+            <div>
+              <span class="sp-plan-eyebrow" style="color:#6ee7b7;">LEVEL 3 &bull; PALING POPULAR</span>
+              <strong style="color:#ffffff;">KiraKedai Plus+</strong>
+            </div>
+            <span class="sp-plan-badge sp-badge-green">PLUS+</span>
           </div>
-          <p class="hint" style="margin:4px 0 8px;">Semua dalam Level 2 + <strong>Jobsheet, Invois, Resit Rasmi, Quotation &amp; Inventori</strong>.</p>
-          <button type="button" class="btn btn-accent btn-sm full-width" onclick="requestPlanUpgrade('plus')">🚀 Pilih &amp; Langgan Level 3 (Plus+)</button>
+          <ul class="sp-plan-list sp-list-dark">
+            <li>Semua dalam Level 2</li>
+            <li>Jobsheet Servis &amp; Pautan Status Pelanggan</li>
+            <li>Invois, Quotation, Resit Rasmi &amp; PDF A4</li>
+            <li>Inventori AI Scan Invois Supplier</li>
+          </ul>
+          <button type="button" class="spotify-cta-btn full-width" style="justify-content:center;" onclick="requestPlanUpgrade('plus')">Pilih &amp; Langgan Plus+ →</button>
         </div>
       </div>
     </div>
@@ -1430,12 +1623,12 @@
   <div id="maintenanceOverlay" class="modal hidden" style="z-index:999;">
     <div class="modal-backdrop" style="background:rgba(15,23,42,0.86);backdrop-filter:blur(14px);"></div>
     <div class="modal-content" style="text-align:center;max-width:420px;">
-      <div style="font-size:2.8rem;margin-bottom:8px;">🛠️</div>
+      <div style="font-size:2.8rem;margin-bottom:8px;"></div>
       <h2 style="margin-bottom:8px;">Penyelenggaraan Sistem</h2>
       <p id="maintenanceMessageText" class="hint" style="font-size:0.92rem;line-height:1.5;margin-bottom:16px;">
         Sistem KiraKedai sedang diselenggara buat sementara waktu. Kami akan kembali sebentar lagi.
       </p>
-      <button type="button" id="btnRetryMaintenance" class="btn btn-primary full-width">🔄 Semak Semula</button>
+      <button type="button" id="btnRetryMaintenance" class="btn btn-primary full-width">Semak Semula</button>
     </div>
   </div>
 
@@ -1444,17 +1637,21 @@
   <script src="db.js"></script>
   <script src="classifier.js"></script>
   <input type="file" id="attachPaymentProofInput" accept="image/*,application/pdf,.pdf" style="display:none;" />
-  <script src="app.js?v=20261208e"></script>
+  <script src="app.js?v=20261209b"></script>
+  <script src="animations.js?v=20261209e" defer></script>
   <script>
     (function () {
+      const moonSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+      const sunSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
       const saved = localStorage.getItem("kr_theme") || "light";
       const applyTheme = (theme) => {
+        const btn = document.getElementById("btnThemeToggle");
         if (theme === "dark") {
           document.documentElement.setAttribute("data-theme", "dark");
-          document.getElementById("btnThemeToggle").textContent = "☀️";
+          if (btn) btn.innerHTML = sunSvg;
         } else {
           document.documentElement.removeAttribute("data-theme");
-          document.getElementById("btnThemeToggle").textContent = "🌙";
+          if (btn) btn.innerHTML = moonSvg;
         }
       };
       applyTheme(saved);

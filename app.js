@@ -30,9 +30,9 @@ function getPresetStorageKey() {
 }
 
 function getBrandIconForBiz(bizType) {
-  if (bizType === "computer") return "💻";
-  if (bizType === "takoyaki") return "🐙";
-  return "🏪";
+  if (bizType === "computer") return "";
+  if (bizType === "takoyaki") return "";
+  return "";
 }
 
 function getActivePresets() {
@@ -187,7 +187,7 @@ function updateSubscriptionUI() {
   if ($("posBarcodeCard")) $("posBarcodeCard").classList.toggle("hidden", !isPlus);
   if ($("channelBreakdownCard")) $("channelBreakdownCard").classList.toggle("hidden", !isProOrPlus);
   if ($("navPosLabel")) $("navPosLabel").textContent = isProOrPlus ? "POS" : "Masuk";
-  if ($("btnQuickPos")) $("btnQuickPos").textContent = isProOrPlus ? "➕ Rekod Jualan POS" : "➕ Catat Duit Masuk";
+  if ($("btnQuickPos")) $("btnQuickPos").textContent = isProOrPlus ? "Rekod Jualan POS" : "Catat Duit Masuk";
   if ($("plusLockedCard")) $("plusLockedCard").classList.toggle("hidden", isPlus);
   if ($("plusMainWrap")) $("plusMainWrap").classList.toggle("hidden", !isPlus);
 
@@ -226,7 +226,7 @@ function updateSubscriptionUI() {
     banner.classList.remove("hidden");
     banner.classList.add("expired");
     banner.innerHTML = `
-      <span>⚠️ Akaun kedai anda sedang digantung. Sila hubungi admin KiraKedai.</span>
+      <span>Akaun kedai anda sedang digantung. Sila hubungi admin KiraKedai.</span>
     `;
   } else if (sub.plan === "free") {
     banner.classList.remove("hidden", "expired");
@@ -235,8 +235,8 @@ function updateSubscriptionUI() {
       : "";
     banner.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span>🌱 <strong>Level 1 (Percuma)</strong>: Catat Duit Keluar/Masuk &amp; Imbas Resit${pendingNote}</span>
-        <button type="button" class="btn btn-primary btn-sm" onclick="openUpgradeModal()">💎 Naik Taraf Level 2 / 3</button>
+        <span><strong>Level 1 (Percuma)</strong>: Catat Duit Keluar/Masuk &amp; Imbas Resit${pendingNote}</span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openUpgradeModal()">Naik Taraf Level 2 / 3</button>
       </div>
     `;
   } else if (sub.plan === "pro") {
@@ -246,8 +246,8 @@ function updateSubscriptionUI() {
       : "";
     banner.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span>⭐ <strong>Level 2 (SME)</strong> Aktif${pendingNote}</span>
-        <button type="button" class="btn btn-accent btn-sm" onclick="openUpgradeModal()">🚀 Naik Taraf Plus+</button>
+        <span><strong>Level 2 (SME)</strong> Aktif${pendingNote}</span>
+        <button type="button" class="btn btn-accent btn-sm" onclick="openUpgradeModal()">Naik Taraf Plus+</button>
       </div>
     `;
   } else {
@@ -260,7 +260,7 @@ function updateAuthUI() {
   if (currentUser) {
     const plan = getCurrentPlan();
     const isPersonal = plan === "free";
-    btn.textContent = `${currentUser.role === "owner" ? "👑" : "👤"} ${currentUser.name}`;
+    btn.textContent = `${currentUser.role === "owner" ? "" : ""} ${currentUser.name}`;
     const displayTitle = isPersonal
       ? (currentUser.shopName && currentUser.shopName !== "Akaun Peribadi" ? currentUser.shopName : "Kewangan Peribadi")
       : (currentUser.shopName || "Jualan • Belian Kedai • Ambilan");
@@ -293,13 +293,13 @@ function updateAuthUI() {
       <strong>Peranan:</strong> <span class="tag tag-jualan">${currentUser.role.toUpperCase()}</span>
       <span class="tag tag-kedai" style="margin-left:4px;">${planLabel}</span>
       <div style="margin-top:8px;">
-        <button type="button" class="btn btn-primary btn-sm" onclick="openUpgradeModal()">💎 Pilih / Naik Taraf Pelan</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openUpgradeModal()">Pilih / Naik Taraf Pelan</button>
       </div>
     `;
     const isProOrPlus = sub && (sub.plan === "pro" || sub.plan === "plus");
     $("ownerTools").classList.toggle("hidden", currentUser.role !== "owner" || !isProOrPlus);
   } else {
-    btn.textContent = "🔐 Log Masuk";
+    btn.textContent = "Log Masuk";
     $("shopTitle").textContent = "Jualan • Belian Kedai • Ambilan";
     $("settingShopName").value = "";
     $("settingBizType").value = "custom";
@@ -467,16 +467,16 @@ function renderPosOrderQueue() {
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
               <span style="display:inline-block;background:var(--primary);color:#fff;font-weight:800;font-size:0.95rem;padding:2px 9px;border-radius:8px;letter-spacing:0.5px;">${escapeHtml(o.orderNo)}</span>
               <strong style="font-size:0.95rem;">${escapeHtml(o.customerName)}</strong>
-              <span style="font-size:0.75rem;color:var(--muted);">🕒 ${escapeHtml(o.timeStr || "")} • ${escapeHtml(o.paymentMethod || "")}</span>
+              <span style="font-size:0.75rem;color:var(--muted);">${escapeHtml(o.timeStr || "")} • ${escapeHtml(o.paymentMethod || "")}</span>
             </div>
             <div style="font-size:0.84rem;line-height:1.45;color:var(--text);">${itemsSummary}</div>
           </div>
           <div class="tx-right" style="align-items:flex-end;gap:5px;">
             <span class="tx-amount amt-jualan" style="font-size:0.9rem;">${formatRM(o.amount)}</span>
             <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="printQueueOrder('${escapeHtml(o.id)}', 'receipt')" title="Cetak Resit Thermal">🖨️ Resit</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="printQueueOrder('${escapeHtml(o.id)}', 'kitchen')" title="Cetak Tiket Dapur">🍳 Dapur</button>
-              <button type="button" class="btn btn-accent btn-sm" onclick="completeQueueOrder('${escapeHtml(o.id)}')">✅ Siap</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="printQueueOrder('${escapeHtml(o.id)}', 'receipt')" title="Cetak Resit Thermal">Resit</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="printQueueOrder('${escapeHtml(o.id)}', 'kitchen')" title="Cetak Tiket Dapur">Dapur</button>
+              <button type="button" class="btn btn-accent btn-sm" onclick="completeQueueOrder('${escapeHtml(o.id)}')">Siap</button>
             </div>
           </div>
         </div>`;
@@ -575,7 +575,7 @@ window.printThermalReceipt = function (order, mode = "receipt") {
 </head>
 <body>
   <div class="no-print">
-    <button type="button" onclick="window.print()">🖨️ Cetak (${pageMm})</button>
+    <button type="button" onclick="window.print()">Cetak (${pageMm})</button>
     <button type="button" class="sec" onclick="window.close()">Tutup</button>
   </div>
   <div class="ticket">
@@ -686,6 +686,12 @@ function renderDashboard() {
     ? `Baki bersih tempoh ini: ${formatRM(profit)}`
     : `Baki tunai lepas ambilan: ${formatRM(netCash)}`;
 
+  const barBase = Math.max(1, sales + totalOut);
+  const inPct = sales + totalOut === 0 ? 50 : Math.round((sales / barBase) * 100);
+  const outPct = sales + totalOut === 0 ? 0 : 100 - inPct;
+  if ($("heroInBar")) $("heroInBar").style.width = `${inPct}%`;
+  if ($("heroOutBar")) $("heroOutBar").style.width = `${outPct}%`;
+
   const allSales = transactions.filter((t) => t.type === "jualan");
   const dailyTotal = allSales.filter((t) => t.date === today).reduce((s, t) => s + Number(t.amount || 0), 0);
   const monthlyTotal = allSales.filter((t) => (t.date || "").startsWith(monthPrefix)).reduce((s, t) => s + Number(t.amount || 0), 0);
@@ -694,6 +700,14 @@ function renderDashboard() {
   if ($("sumMonthlySales")) $("sumMonthlySales").textContent = formatRM(monthlyTotal);
 
   renderChannelBreakdown(filtered.filter((t) => t.type === "jualan"));
+
+  const dashRecentEl = $("dashRecentList");
+  if (dashRecentEl) {
+    const top4 = transactions.slice(0, 4);
+    dashRecentEl.innerHTML = top4.length
+      ? top4.map(renderTxRow).join("")
+      : '<p class="empty-msg">Belum ada transaksi. Mula rekod jualan atau imbas resit!</p>';
+  }
 
   const recentEl = $("recentList");
   const recent = transactions.slice(0, 20);
@@ -706,9 +720,9 @@ function renderDashboard() {
 
 const SUBCAT_LABELS = {
   stok_parts: { short: "Stok / Alat Ganti", niagawan: "Belian / Kos Jualan (Alat Ganti)" },
-  pos_sub_repair: { short: "🚚 Pos Sub-Repair", niagawan: "Kos Jualan - Pos & Kurier Sub-Repair" },
-  upah_sub_repair: { short: "🔧 Upah Sub-Repair", niagawan: "Kos Jualan - Upah Sub-Repair Supplier" },
-  operasi_kedai: { short: "⚡ Operasi Kedai", niagawan: "Perbelanjaan Operasi Kedai" }
+  pos_sub_repair: { short: "Pos Sub-Repair", niagawan: "Kos Jualan - Pos & Kurier Sub-Repair" },
+  upah_sub_repair: { short: "Upah Sub-Repair", niagawan: "Kos Jualan - Upah Sub-Repair Supplier" },
+  operasi_kedai: { short: "Operasi Kedai", niagawan: "Perbelanjaan Operasi Kedai" }
 };
 
 function getTypeLabel(type) {
@@ -739,16 +753,16 @@ function renderTxRow(tx) {
         <div>
           <span class="tag tag-${tx.type}">${getTypeLabel(tx.type)}</span>
           ${subLabel}
-          ${hasImg ? '<span class="tag" style="background:rgba(59,130,246,.15);color:#93c5fd;">📎 Ada Resit</span>' : ""}
+          ${hasImg ? '<span class="tag" style="background:rgba(59,130,246,.15);color:#93c5fd;">Ada Resit</span>' : ""}
         </div>
       </div>
       <div class="tx-right">
         <span class="tx-amount amt-${tx.type}">${sign} ${formatRM(tx.amount)}</span>
         <div style="display:flex;gap:6px;">
-          ${tx.type === "jualan" ? `<button class="btn btn-secondary btn-sm" onclick="reprintSaleThermal('${tx.id}')" title="Cetak Resit Thermal">🖨️</button>` : ""}
-          ${hasImg ? `<button class="btn btn-secondary btn-sm" onclick="viewReceipt('${tx.id}')">👁️ Resit</button>` : ""}
-          ${tx.dbId ? `<button class="btn btn-secondary btn-sm" onclick="${editHandler}" title="Edit">✏️</button>` : ""}
-          ${(!tx.dbId || (currentUser && currentUser.role === "owner")) ? `<button class="btn btn-secondary btn-sm" onclick="removeTx('${tx.id}')" title="Padam">🗑️</button>` : ""}
+          ${tx.type === "jualan" ? `<button class="btn btn-secondary btn-sm" onclick="reprintSaleThermal('${tx.id}')" title="Cetak Resit Thermal"></button>` : ""}
+          ${hasImg ? `<button class="btn btn-secondary btn-sm" onclick="viewReceipt('${tx.id}')">Resit</button>` : ""}
+          ${tx.dbId ? `<button class="btn btn-secondary btn-sm" onclick="${editHandler}" title="Edit"></button>` : ""}
+          ${(!tx.dbId || (currentUser && currentUser.role === "owner")) ? `<button class="btn btn-secondary btn-sm" onclick="removeTx('${tx.id}')" title="Padam"></button>` : ""}
         </div>
       </div>
     </div>
@@ -765,12 +779,12 @@ function escapeHtml(str) {
 
 function computeChannelTotals(salesList) {
   const channels = {
-    Tunai: { label: "💵 Cash (Tunai)", total: 0, count: 0, color: "var(--accent)" },
-    "DuitNow QR": { label: "📱 DuitNow QR", total: 0, count: 0, color: "var(--primary)" },
-    GrabFood: { label: "🟢 GrabFood", total: 0, count: 0, color: "#10b981" },
-    Foodpanda: { label: "🩷 Foodpanda", total: 0, count: 0, color: "#ec4899" },
-    ShopeeFood: { label: "🟠 ShopeeFood", total: 0, count: 0, color: "#f97316" },
-    Lain: { label: "🏦 Transfer / Kad", total: 0, count: 0, color: "#8b5cf6" }
+    Tunai: { label: "Cash (Tunai)", total: 0, count: 0, color: "var(--accent)" },
+    "DuitNow QR": { label: "DuitNow QR", total: 0, count: 0, color: "var(--primary)" },
+    GrabFood: { label: "GrabFood", total: 0, count: 0, color: "#10b981" },
+    Foodpanda: { label: "Foodpanda", total: 0, count: 0, color: "#ec4899" },
+    ShopeeFood: { label: "ShopeeFood", total: 0, count: 0, color: "#f97316" },
+    Lain: { label: "Transfer / Kad", total: 0, count: 0, color: "#8b5cf6" }
   };
   salesList.forEach((tx) => {
     const amt = Number(tx.amount || 0);
@@ -849,22 +863,22 @@ function buildPeriodReportData(periodType, refDate) {
 function buildWhatsAppSalesReportText(periodType = reportPeriodType, refDate = reportRefDate) {
   const r = buildPeriodReportData(periodType, refDate);
   const lines = [
-    `📊 *LAPORAN JUALAN — ${r.shopTitle}*`,
+    `*LAPORAN JUALAN — ${r.shopTitle}*`,
     `*${r.range.label}*`,
     `-------------------------`
   ];
   if (!r.count) {
     lines.push(`Tiada jualan direkod untuk tempoh ini.`);
   } else {
-    lines.push(`💰 *Jumlah Jualan:* ${formatRM(r.total)} (${r.count} rekod)`);
+    lines.push(`*Jumlah Jualan:* ${formatRM(r.total)} (${r.count} rekod)`);
     lines.push(`-------------------------`);
     lines.push(`*Pecahan Saluran:*`);
     r.channels.forEach((c) => lines.push(`${c.label}: ${formatRM(c.total)} (${c.count} bil)`));
   }
   if (r.shopExp > 0) {
     lines.push(`-------------------------`);
-    lines.push(`🏪 Belian Kedai: ${formatRM(r.shopExp)}`);
-    lines.push(`📈 *Untung Kasar:* ${formatRM(r.grossProfit)}`);
+    lines.push(`Belian Kedai: ${formatRM(r.shopExp)}`);
+    lines.push(`*Untung Kasar:* ${formatRM(r.grossProfit)}`);
   }
   return lines.join("\n");
 }
@@ -892,9 +906,9 @@ function renderSalesReportModal() {
 
   $("salesReportBody").innerHTML = `
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
-      ${tabBtn("daily", "📅 Harian")}
-      ${tabBtn("weekly", "🗓️ Mingguan")}
-      ${tabBtn("monthly", "📆 Bulanan")}
+      ${tabBtn("daily", "Harian")}
+      ${tabBtn("weekly", "Mingguan")}
+      ${tabBtn("monthly", "Bulanan")}
     </div>
     <div style="margin-bottom:12px;">
       <label for="reportRefDateInput" style="font-size:0.78rem;">Pilih Tarikh (rujukan tempoh)</label>
@@ -915,8 +929,8 @@ function renderSalesReportModal() {
 
     ${r.shopExp > 0 ? `
     <div style="background:var(--glass-subtle);padding:10px 12px;border-radius:12px;">
-      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>🏪 Belian Kedai</span><strong>${formatRM(r.shopExp)}</strong></div>
-      <div style="display:flex;justify-content:space-between;padding:4px 0 0;margin-top:4px;border-top:1px solid var(--border);"><span>📈 <strong>Untung Kasar</strong></span><strong>${formatRM(r.grossProfit)}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>Belian Kedai</span><strong>${formatRM(r.shopExp)}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:4px 0 0;margin-top:4px;border-top:1px solid var(--border);"><span><strong>Untung Kasar</strong></span><strong>${formatRM(r.grossProfit)}</strong></div>
     </div>` : ""}
   `;
 }
@@ -998,7 +1012,7 @@ function renderPresets() {
         `
         )
         .join("")
-    : '<p class="empty-msg" style="grid-column:1/-1;">Tiada menu pantas. Tekan "✏️ Ubah Menu" untuk tambah item kedai anda.</p>';
+    : '<p class="empty-msg" style="grid-column:1/-1;">Tiada menu pantas. Tekan "Ubah Menu" untuk tambah item kedai anda.</p>';
 }
 
 function renderSettingsPresetsList() {
@@ -1093,8 +1107,8 @@ async function checkCameraPermissionState() {
 
 function updatePermissionLabel(state) {
   const el = $("permText");
-  if (state === "granted") el.textContent = "Dibenarkan ✅";
-  else if (state === "denied") el.textContent = "Disekat ❌ (Sila benarkan di tetapan pelayar atau guna Pilih Dari Galeri)";
+  if (state === "granted") el.textContent = "Dibenarkan ";
+  else if (state === "denied") el.textContent = "Disekat (Sila benarkan di tetapan pelayar atau guna Pilih Dari Galeri)";
   else el.textContent = "Menunggu kebenaran pengguna";
 }
 
@@ -1174,7 +1188,7 @@ function applyScanResult(res) {
     const reasonText = isPersonal && /belian kedai/i.test(res.reason)
       ? `Resit diimbas (${res.source}) — sila semak jumlah & butiran di bawah.`
       : res.reason;
-    $("aiReasonBox").textContent = `🤖 Pengesanan Pintar: ${reasonText}`;
+    $("aiReasonBox").textContent = `Pengesanan Pintar: ${reasonText}`;
     $("aiReasonBox").classList.remove("hidden");
   }
 }
@@ -1335,6 +1349,80 @@ function renderAll() {
   renderRecords();
 }
 
+async function handleGoogleCredentialResponse(response) {
+  if (!response?.credential) return;
+  try {
+    const res = await apiFetch("/api/auth/google", {
+      method: "POST",
+      body: JSON.stringify({ credential: response.credential })
+    });
+    currentUser = res.user;
+    await migrateLocalPresetsIfNeeded();
+    updateAuthUI();
+    loadSettings();
+    await refreshTransactions();
+    $("authModal")?.classList.add("hidden");
+    showToast(`Selamat datang, ${currentUser.name}!`);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function initGoogleSignIn() {
+  const customBtn = $("btnGoogleSignIn");
+  const renderedWrap = $("googleBtnRendered");
+  let googleClientId = "";
+  try {
+    const cfg = await apiFetch("/api/auth/config");
+    googleClientId = cfg?.googleClientId || "";
+  } catch {
+    googleClientId = "";
+  }
+
+  const setupGsi = () => {
+    if (!googleClientId || !window.google?.accounts?.id) return false;
+    window.google.accounts.id.initialize({
+      client_id: googleClientId,
+      callback: handleGoogleCredentialResponse
+    });
+    if (renderedWrap) {
+      renderedWrap.innerHTML = "";
+      window.google.accounts.id.renderButton(renderedWrap, {
+        theme: "outline",
+        size: "large",
+        shape: "pill",
+        width: 340,
+        text: "continue_with"
+      });
+      renderedWrap.classList.remove("hidden");
+      customBtn?.classList.add("hidden");
+    }
+    return true;
+  };
+
+  if (googleClientId) {
+    if (!setupGsi()) {
+      let tries = 0;
+      const t = setInterval(() => {
+        tries++;
+        if (setupGsi() || tries > 20) clearInterval(t);
+      }, 250);
+    }
+  }
+
+  customBtn?.addEventListener("click", () => {
+    if (!googleClientId) {
+      showToast("Untuk aktifkan Log Masuk Google, tambah GOOGLE_CLIENT_ID di tetapan server Railway.");
+      return;
+    }
+    if (window.google?.accounts?.id) {
+      window.google.accounts.id.prompt();
+    } else {
+      showToast("Skrip Google Sign-In sedang dimuatkan, cuba sebentar lagi.");
+    }
+  });
+}
+
 // --- Init Events ---
 document.addEventListener("DOMContentLoaded", async () => {
   loadSettings();
@@ -1353,6 +1441,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   } catch {
     currentUser = null;
   }
+  initGoogleSignIn();
   updateAuthUI();
   loadSettings();
   await refreshTransactions();
@@ -1778,7 +1867,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         $("payProofPreviewImg").classList.toggle("hidden", isPdf);
       }
       if ($("payProofPdfBadge")) {
-        $("payProofPdfBadge").textContent = isPdf ? `📄 PDF dipilih: ${file.name}` : "";
+        $("payProofPdfBadge").textContent = isPdf ? `PDF dipilih: ${file.name}` : "";
         $("payProofPdfBadge").classList.toggle("hidden", !isPdf);
       }
       $("payProofPreviewWrap")?.classList.remove("hidden");
@@ -2189,14 +2278,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       addToCart(item.name, sellPrice, { inventoryId: item.id, sku: item.sku });
       playScanBeep();
       if (statusEl) {
-        statusEl.textContent = `✅ ${item.name} (${formatRM(sellPrice)}) • Baki stok: ${item.stock_qty}`;
+        statusEl.textContent = `${item.name} (${formatRM(sellPrice)}) • Baki stok: ${item.stock_qty}`;
         statusEl.style.color = "#10b981";
       }
       showToast(`+${item.name} (${formatRM(sellPrice)}) ditambah ke bil!`);
       inp.focus();
     } catch (err) {
       if (statusEl) {
-        statusEl.textContent = `❌ ${err.message}`;
+        statusEl.textContent = `${err.message}`;
         statusEl.style.color = "var(--danger)";
       }
       showToast(err.message);
@@ -2316,7 +2405,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function processSupplierInvoiceDataUrl(rawDataUrl) {
     const badge = $("invScanBadge");
-    if (badge) badge.textContent = "🤖 AI sedang baca invois...";
+    if (badge) badge.textContent = "AI sedang baca invois...";
     try {
       const isPdf = String(rawDataUrl || "").startsWith("data:application/pdf");
       const payloadDataUrl = isPdf ? rawDataUrl : await compressImage(rawDataUrl, 1800, 0.9);
@@ -2550,7 +2639,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     inp.select();
     const st = $("snScanStatus");
     if (st) {
-      st.textContent = "🟢 Sedia imbas! Tembak barcode S/N sekarang...";
+      st.textContent = "Sedia imbas! Tembak barcode S/N sekarang...";
       st.style.color = "#10b981";
     }
   });
@@ -2566,7 +2655,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         playScanBeep();
         const st = $("snScanStatus");
         if (st) {
-          st.textContent = `✅ S/N Diimbas: ${cleaned}`;
+          st.textContent = `S/N Diimbas: ${cleaned}`;
           st.style.color = "#10b981";
         }
         showToast(`Barcode S/N dibaca: ${cleaned}`);
@@ -2680,7 +2769,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         $("docDepositProofPreviewImg").classList.toggle("hidden", isPdf);
       }
       if ($("docDepositProofPdfBadge")) {
-        $("docDepositProofPdfBadge").textContent = isPdf ? `📄 PDF dipilih: ${file.name}` : "";
+        $("docDepositProofPdfBadge").textContent = isPdf ? `PDF dipilih: ${file.name}` : "";
         $("docDepositProofPdfBadge").classList.toggle("hidden", !isPdf);
       }
       $("docDepositProofPreviewWrap")?.classList.remove("hidden");
@@ -2882,11 +2971,11 @@ function populateShopBrandingForm() {
   const summary = $("shopBrandingSummary");
   if (summary) {
     const parts = [];
-    if (currentUser.logoData) parts.push("✅ Logo siap");
-    if (currentUser.shopAddress) parts.push("📍 Alamat siap");
-    if (currentUser.shopPhone) parts.push(`📞 ${currentUser.shopPhone}`);
-    if (currentUser.shopEmail) parts.push(`✉️ ${currentUser.shopEmail}`);
-    if (currentUser.jobsheetTerms) parts.push("📜 Terma siap");
+    if (currentUser.logoData) parts.push("Logo siap");
+    if (currentUser.shopAddress) parts.push("Alamat siap");
+    if (currentUser.shopPhone) parts.push(`${currentUser.shopPhone}`);
+    if (currentUser.shopEmail) parts.push(`${currentUser.shopEmail}`);
+    if (currentUser.jobsheetTerms) parts.push("Terma siap");
     summary.textContent = parts.length
       ? parts.join(" • ")
       : "Muat naik logo kedai, alamat, no. telefon, emel dan terma & syarat servis anda untuk dipaparkan pada cetakan Jobsheet A4.";
@@ -2948,14 +3037,14 @@ function renderJobsheetsList(resetPage = false) {
               </div>
               <div class="tx-right">
                 <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
-                  <button class="btn btn-secondary btn-sm" onclick="sendJobsheetWhatsApp(${j.id})" title="Hantar salinan ke WhatsApp pelanggan">💬 WhatsApp</button>
-                  <button class="btn btn-secondary btn-sm" onclick="printJobsheet(${j.id})" title="Cetak Jobsheet A4">🖨️ Cetak</button>
-                  <button class="btn btn-primary btn-sm" onclick="createInvoiceFromJobsheet(${j.id})" title="Buat Invois dari Jobsheet">📄 Invois</button>
-                  <button class="btn btn-secondary btn-sm" onclick="openEditJobsheet(${j.id})" title="Edit Jobsheet">✏️ Edit</button>
+                  <button class="btn btn-secondary btn-sm" onclick="sendJobsheetWhatsApp(${j.id})" title="Hantar salinan ke WhatsApp pelanggan">WhatsApp</button>
+                  <button class="btn btn-secondary btn-sm" onclick="printJobsheet(${j.id})" title="Cetak Jobsheet A4">Cetak</button>
+                  <button class="btn btn-primary btn-sm" onclick="createInvoiceFromJobsheet(${j.id})" title="Buat Invois dari Jobsheet">Invois</button>
+                  <button class="btn btn-secondary btn-sm" onclick="openEditJobsheet(${j.id})" title="Edit Jobsheet">Edit</button>
                   <select class="select-sm" onchange="updateJobsheetStatus(${j.id}, this.value)" style="padding:3px 6px;font-size:0.72rem;">
                     ${Object.entries(jsStatusLabels).map(([k, v]) => `<option value="${k}" ${j.status === k ? "selected" : ""}>${v}</option>`).join("")}
                   </select>
-                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('jobsheets', ${j.id})">🗑️</button>` : ""}
+                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('jobsheets', ${j.id})"></button>` : ""}
                 </div>
               </div>
             </div>`
@@ -2967,7 +3056,7 @@ function renderJobsheetsList(resetPage = false) {
   if (statusFilter === "active" && archivedCount > 0) {
     el.innerHTML += `
       <div style="text-align:center;margin-top:8px;">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="showJobsheetArchive()">📦 Lihat Arkib Sudah Diambil (${archivedCount})</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="showJobsheetArchive()">Lihat Arkib Sudah Diambil (${archivedCount})</button>
       </div>`;
   }
 
@@ -3032,18 +3121,18 @@ function renderInventoryList() {
               <div class="tx-left">
                 <div class="tx-title">${escapeHtml(it.name)} ${it.sku ? `<small style="color:var(--muted);font-family:monospace;">(${escapeHtml(it.sku)})</small>` : ""}</div>
                 <div class="tx-meta">Kos: ${formatRM(it.cost_price)} • Jual: <strong>${formatRM(it.sell_price)}</strong></div>
-                <div><span class="tag ${low ? "tag-ambilan_peribadi" : "tag-jualan"}">Stok: ${it.stock_qty} ${low ? "⚠️ Rendah" : ""}</span></div>
+                <div><span class="tag ${low ? "tag-ambilan_peribadi" : "tag-jualan"}">Stok: ${it.stock_qty} ${low ? "Rendah" : ""}</span></div>
               </div>
               <div class="tx-right">
                 <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="printInventoryLabel(${it.id})" title="Cetak Label Barcode Thermal">🏷️ Label</button>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="openEditInventory(${it.id})" title="Edit Barang Inventori">✏️ Edit</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="printInventoryLabel(${it.id})" title="Cetak Label Barcode Thermal">Label</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="openEditInventory(${it.id})" title="Edit Barang Inventori">Edit</button>
                   <div class="qty-ctrl">
                     <button type="button" onclick="adjustInventory(${it.id}, -1)">-</button>
                     <span>${it.stock_qty}</span>
                     <button type="button" onclick="adjustInventory(${it.id}, 1)">+</button>
                   </div>
-                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('inventory', ${it.id})">🗑️</button>` : ""}
+                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('inventory', ${it.id})"></button>` : ""}
                 </div>
               </div>
             </div>`;
@@ -3120,7 +3209,7 @@ window.printInventoryLabel = function (id) {
         <option value="300">300 dpi</option>
       </select>
     </div>
-    <button type="button" onclick="window.print()">🖨️ Cetak Label</button>
+    <button type="button" onclick="window.print()">Cetak Label</button>
     <div id="lblInfo"></div>
   </div>
   <div id="labelsWrap"></div>
@@ -3171,13 +3260,13 @@ window.printInventoryLabel = function (id) {
         const thin = layout.moduleMM < 0.19 || layout.widthMM > layout.availMM + 0.01;
         info.className = thin ? "warn" : "";
         info.textContent = (thin
-          ? "⚠️ SKU panjang — garisan terlalu halus untuk scanner. Pilih saiz label lebih besar atau pendekkan SKU. "
-          : "✅ Barcode dioptimumkan untuk scanner. ") +
+          ? "SKU panjang — garisan terlalu halus untuk scanner. Pilih saiz label lebih besar atau pendekkan SKU. "
+          : "Barcode dioptimumkan untuk scanner. ") +
           "Kod: " + CODE + " • Garisan: " + layout.moduleMM.toFixed(3) + "mm • Lebar: " + layout.widthMM.toFixed(1) + "mm. " +
           "Semasa cetak: Scale 100% / Default, Margins: None.";
       } else {
         info.className = "warn";
-        info.textContent = "⚠️ Pustaka barcode gagal dimuat. Semak sambungan internet & buka semula.";
+        info.textContent = "Pustaka barcode gagal dimuat. Semak sambungan internet & buka semula.";
       }
 
       let styleEl = document.getElementById("dynPageStyle");
@@ -3370,7 +3459,7 @@ window.printJobsheet = function (id) {
 <body>
   <div class="no-print">
     <button type="button" class="sec" onclick="window.close()">Tutup</button>
-    <button type="button" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+    <button type="button" onclick="window.print()">Cetak / Simpan PDF</button>
   </div>
 
   <div class="header">
@@ -3457,7 +3546,7 @@ window.openEditJobsheet = function (id) {
   const j = plusJobsheetsCache.find((x) => x.id === id);
   if (!j) return;
   $("editJsId").value = j.id;
-  $("editJsModalTitle").textContent = `✏️ Edit Jobsheet ${j.job_no || ""}`;
+  $("editJsModalTitle").textContent = `Edit Jobsheet ${j.job_no || ""}`;
   $("editJsCustomer").value = j.customer_name || "";
   $("editJsPhone").value = j.customer_phone || "";
   $("editJsEmail").value = j.customer_email || "";
@@ -3824,7 +3913,7 @@ function renderDocumentsList(resetPage = false) {
               <div class="tx-right">
                 <span class="tx-amount amt-jualan">${formatRM(p.amount)}</span>
                 <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-                  <button class="btn ${p.has_proof ? "btn-primary" : "btn-secondary"} btn-sm" onclick="viewPaymentProof(${p.id}, ${p.has_proof ? "true" : "false"})">🧾 Bukti Bayaran${p.has_proof ? "" : " (tiada)"}</button>
+                  <button class="btn ${p.has_proof ? "btn-primary" : "btn-secondary"} btn-sm" onclick="viewPaymentProof(${p.id}, ${p.has_proof ? "true" : "false"})">Bukti Bayaran${p.has_proof ? "" : " (tiada)"}</button>
                   <button class="btn btn-secondary btn-sm" onclick="previewPaymentReceipt(${doc.id}, ${p.id})">Resit</button>
                   <button class="btn btn-secondary btn-sm" onclick="sendPaymentReceiptWhatsApp(${doc.id}, ${p.id})">WA</button>
                 </div>
@@ -3865,9 +3954,9 @@ function renderDocumentsList(resetPage = false) {
             ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:5px;">
                 ${payments.map((p) => `
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.78rem;background:var(--glass-subtle);padding:6px 8px;border-radius:8px;">
-                    <span>🧾 <strong>${escapeHtml(p.receipt_no)}</strong> • ${p.payment_date} (${escapeHtml(p.payment_method)}) — <strong>${formatRM(p.amount)}</strong>${p.notes ? ` <span style="color:var(--muted);">(${escapeHtml(p.notes)})</span>` : ""}</span>
+                    <span><strong>${escapeHtml(p.receipt_no)}</strong> • ${p.payment_date} (${escapeHtml(p.payment_method)}) — <strong>${formatRM(p.amount)}</strong>${p.notes ? ` <span style="color:var(--muted);">(${escapeHtml(p.notes)})</span>` : ""}</span>
                     <span style="display:flex;gap:4px;flex-wrap:wrap;">
-                      <button type="button" class="btn ${p.has_proof ? "btn-primary" : "btn-secondary"} btn-sm" onclick="viewPaymentProof(${p.id}, ${p.has_proof ? "true" : "false"})">🧾 Bukti Bayaran${p.has_proof ? "" : " (tiada)"}</button>
+                      <button type="button" class="btn ${p.has_proof ? "btn-primary" : "btn-secondary"} btn-sm" onclick="viewPaymentProof(${p.id}, ${p.has_proof ? "true" : "false"})">Bukti Bayaran${p.has_proof ? "" : " (tiada)"}</button>
                       <button type="button" class="btn btn-secondary btn-sm" onclick="previewPaymentReceipt(${d.id}, ${p.id})">Resit</button>
                       <button type="button" class="btn btn-secondary btn-sm" onclick="sendPaymentReceiptWhatsApp(${d.id}, ${p.id})">WA</button>
                     </span>
@@ -4210,7 +4299,7 @@ function renderProofPreviewHtml(dataUrl, filename = "bukti-bayaran") {
       <div style="text-align:center;">
         <iframe src="${dataUrl}" style="width:100%;height:60vh;border:1px solid var(--border);border-radius:8px;background:#fff;"></iframe>
         <div style="margin-top:8px;">
-          <a href="${dataUrl}" download="${escapeHtml(filename)}.pdf" class="btn btn-primary btn-sm">📄 Muat Turun / Buka PDF</a>
+          <a href="${dataUrl}" download="${escapeHtml(filename)}.pdf" class="btn btn-primary btn-sm">Muat Turun / Buka PDF</a>
         </div>
       </div>`;
   }
@@ -4231,10 +4320,10 @@ window.viewPaymentProof = async function (paymentId, hasProof = true) {
     $("modalTitle").textContent = `Bukti Bayaran Pelanggan — ${receiptLabel}`;
     $("modalBody").innerHTML = `
       <div style="text-align:center;padding:18px 8px;">
-        <div style="font-size:2rem;margin-bottom:6px;">📭</div>
+        <div style="font-size:2rem;margin-bottom:6px;"></div>
         <p style="margin:0 0 6px;font-weight:600;">Tiada fail bukti bayaran dimuat naik untuk ${escapeHtml(receiptLabel)}.</p>
         <p style="margin:0 0 12px;font-size:0.82rem;color:var(--muted);">Bukti hanya disimpan jika fail dilampirkan di medan <strong>Lampir Bukti</strong> semasa buat invois (bersama deposit) atau semasa Rekod Bayaran.</p>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="$('receiptModal').classList.add('hidden');attachPaymentProof(${paymentId}, ${found?.d?.id || "null"});">📎 Muat Naik Bukti Sekarang</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="$('receiptModal').classList.add('hidden');attachPaymentProof(${paymentId}, ${found?.d?.id || "null"});">Muat Naik Bukti Sekarang</button>
       </div>`;
     $("receiptModal").classList.remove("hidden");
     return;
@@ -4362,10 +4451,10 @@ window.previewPaymentReceipt = async function (docId, paymentId) {
   $("docPreviewBody").innerHTML = `
     <div id="paymentProofInlineBox" style="margin-bottom:12px;padding:10px;border-radius:10px;background:var(--glass-subtle);border:1px solid var(--border);">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-        <strong style="font-size:0.84rem;">🧾 Bukti Transaksi / Slip Pelanggan (${escapeHtml(p.payment_method)})</strong>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="attachPaymentProof(${p.id}, ${doc.id})">${p.has_proof ? "Tukar Slip" : "📎 Lampir Slip"}</button>
+        <strong style="font-size:0.84rem;">Bukti Transaksi / Slip Pelanggan (${escapeHtml(p.payment_method)})</strong>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="attachPaymentProof(${p.id}, ${doc.id})">${p.has_proof ? "Tukar Slip" : "Lampir Slip"}</button>
       </div>
-      ${p.has_proof ? `<div id="paymentProofInlineImgWrap" style="text-align:center;"><span style="font-size:0.8rem;color:var(--muted);">Memuatkan gambar slip...</span></div>` : `<p style="margin:0;font-size:0.8rem;color:var(--muted);">Tiada slip transfer dilampirkan lagi. Tekan <strong>📎 Lampir Slip</strong> di atas untuk muat naik resit bank/DuitNow pelanggan.</p>`}
+      ${p.has_proof ? `<div id="paymentProofInlineImgWrap" style="text-align:center;"><span style="font-size:0.8rem;color:var(--muted);">Memuatkan gambar slip...</span></div>` : `<p style="margin:0;font-size:0.8rem;color:var(--muted);">Tiada slip transfer dilampirkan lagi. Tekan <strong>Lampir Slip</strong> di atas untuk muat naik resit bank/DuitNow pelanggan.</p>`}
     </div>
     <div style="overflow-x:auto;">
       ${buildDocPaperMarkup(receiptDoc)}

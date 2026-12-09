@@ -326,6 +326,148 @@ app.post("/api/auth/logout", (req, res) => {
   res.json({ ok: true });
 });
 
+app.get("/api/auth/config", (req, res) => {
+  res.json({
+    googleClientId: (process.env.GOOGLE_CLIENT_ID || "").trim()
+  });
+});
+
+app.post("/api/auth/google", ensureDb, async (req, res) => {
+  const { credential, shopName, businessType } = req.body || {};
+  const clientId = (process.env.GOOGLE_CLIENT_ID || "").trim();
+  if (!clientId) {
+    return res.status(503).json({ error: "Log masuk Google belum dikonfigurasi (GOOGLE_CLIENT_ID)." });
+  }
+  if (!credential || typeof credential !== "string") {
+    return res.status(400).json({ error: "Token Google tidak sah." });
+  }
+  try {
+    const verifyRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+    if (!verifyRes.ok) {
+      return res.status(401).json({ error: "Pengesahan akaun Google gagal." });
+    }
+    const info = await verifyRes.json();
+    if (info.aud !== clientId || String(info.email_verified) !== "true" || !info.email) {
+      return res.status(401).json({ error: "Akaun Google tidak sepadan atau belum disahkan." });
+    }
+
+    const cleanEmail = String(info.email).trim().toLowerCase();
+    const googleSub = String(info.sub || "").trim();
+    const displayName = String(info.name || cleanEmail.split("@")[0] || "Pengguna").trim().slice(0, 120);
+
+    let result = await pool.query(
+      `SELECT u.id, u.shop_id, u.name, u.email, u.role, u.is_super_admin, u.google_id,
+              s.name AS shop_name, s.business_type, s.menu_items,
+              s.logo_data, s.shop_address, s.shop_phone, s.shop_email, s.jobsheet_terms, s.bank_details,
+              s.plan, s.trial_ends_at, s.ai_scan_count, s.ai_scan_limit, s.ai_scan_month
+       FROM users u
+       JOIN shops s ON s.id = u.shop_id
+       WHERE u.google_id = $1 OR u.email = $2
+       LIMIT 1`,
+      [googleSub, cleanEmail]
+    );
+
+    let user = result.rows[0];
+    if (!user) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const cleanShop = String(shopName || "").trim().slice(0, 120) || `${displayName} (Peribadi)`;
+        const validBiz = ["custom", "takoyaki", "computer"].includes(businessType) ? businessType : "custom";
+        const shopIns = await client.query(
+          `INSERT INTO shops (name, business_type, menu_items, plan)
+           VALUES ($1, $2, '[]'::jsonb, 'free')
+           RETURNING id`,
+          [cleanShop, validBiz]
+        );
+        const newShopId = shopIns.rows[0].id;
+        const dummyHash = await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 10);
+        const userIns = await client.query(
+          `INSERT INTO users (shop_id, name, email, password_hash, role, google_id)
+           VALUES ($1, $2, $3, $4, 'owner', $5)
+           RETURNING id`,
+          [newShopId, displayName, cleanEmail, dummyHash, googleSub || null]
+        );
+        await writeAuditLog(client, {
+          shopId: newShopId,
+          userId: userIns.rows[0].id,
+          userEmail: cleanEmail,
+          userRole: "owner",
+          action: "GOOGLE_REGISTER",
+          entityType: "users",
+          entityId: userIns.rows[0].id,
+          details: { email: cleanEmail }
+        });
+        await client.query("COMMIT");
+      } catch (e) {
+        await client.query("ROLLBACK");
+        throw e;
+      } finally {
+        client.release();
+      }
+      result = await pool.query(
+        `SELECT u.id, u.shop_id, u.name, u.email, u.role, u.is_super_admin, u.google_id,
+                s.name AS shop_name, s.business_type, s.menu_items,
+                s.logo_data, s.shop_address, s.shop_phone, s.shop_email, s.jobsheet_terms, s.bank_details,
+                s.plan, s.trial_ends_at, s.ai_scan_count, s.ai_scan_limit, s.ai_scan_month
+         FROM users u
+         JOIN shops s ON s.id = u.shop_id
+         WHERE u.email = $1
+         LIMIT 1`,
+        [cleanEmail]
+      );
+      user = result.rows[0];
+    } else if (googleSub && !user.google_id) {
+      await pool.query(`UPDATE users SET google_id = $1 WHERE id = $2`, [googleSub, user.id]);
+    }
+
+    const isSuperAdmin = resolveIsSuperAdmin(user);
+    await writeAuditLog(pool, {
+      shopId: user.shop_id,
+      userId: user.id,
+      userEmail: user.email,
+      userRole: user.role,
+      action: "GOOGLE_LOGIN",
+      entityType: "users",
+      entityId: user.id,
+      details: {}
+    });
+
+    setSessionCookie(res, {
+      userId: user.id,
+      shopId: user.shop_id,
+      role: user.role,
+      email: user.email,
+      name: user.name,
+      isSuperAdmin
+    });
+
+    res.json({
+      user: {
+        id: user.id,
+        shopId: user.shop_id,
+        shopName: user.shop_name,
+        businessType: user.business_type || "custom",
+        menuItems: Array.isArray(user.menu_items) ? user.menu_items : [],
+        logoData: user.logo_data || "",
+        shopAddress: user.shop_address || "",
+        shopPhone: user.shop_phone || "",
+        shopEmail: user.shop_email || "",
+        jobsheetTerms: user.jobsheet_terms || "",
+        bankDetails: user.bank_details || "",
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isSuperAdmin,
+        subscription: formatSubscription(user)
+      }
+    });
+  } catch (err) {
+    console.error("Google auth error:", err);
+    res.status(500).json({ error: "Ralat pelayan semasa log masuk Google." });
+  }
+});
+
 app.get("/api/auth/me", ensureDb, requireAuth, async (req, res) => {
   const result = await pool.query(
     `SELECT u.id, u.shop_id, u.name, u.email, u.role, u.is_super_admin,
