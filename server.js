@@ -2843,7 +2843,7 @@ app.get("/jobsheet/:token", ensureDb, async (req, res) => {
         <div class="sec-title">SERVICE DETAIL</div>
         <table class="kv">
           <tr><td class="lbl">Received</td><td class="sep">:</td><td>${dateFmt}${j.received_by ? ` / ${escHtmlServer(j.received_by.toUpperCase())}` : ""}</td></tr>
-          <tr><td class="lbl">Status</td><td class="sep">:</td><td><strong>${escHtmlServer((statusLabel[j.status] || j.status).toUpperCase())}</strong></td></tr>
+          <tr><td class="lbl">Status</td><td class="sep">:</td><td><strong>${escHtmlServer((curMeta.label || j.status || "diterima").toUpperCase())}</strong></td></tr>
         </table>
       </div>
     </div>
