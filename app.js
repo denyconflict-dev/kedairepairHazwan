@@ -821,11 +821,11 @@ function renderTxRow(tx) {
       </div>
       <div class="tx-right">
         <span class="tx-amount amt-${tx.type}">${sign} ${formatRM(tx.amount)}</span>
-        <div style="display:flex;gap:6px;">
-          ${tx.type === "jualan" ? `<button class="btn btn-secondary btn-sm" onclick="reprintSaleThermal('${tx.id}')" title="Cetak Resit Thermal"></button>` : ""}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          ${tx.type === "jualan" ? `<button class="btn btn-secondary btn-sm" onclick="reprintSaleThermal('${tx.id}')" title="Cetak Resit Thermal">Cetak</button>` : ""}
           ${hasImg ? `<button class="btn btn-secondary btn-sm" onclick="viewReceipt('${tx.id}')">Resit</button>` : ""}
-          ${tx.dbId ? `<button class="btn btn-secondary btn-sm" onclick="${editHandler}" title="Edit"></button>` : ""}
-          ${(!tx.dbId || (currentUser && currentUser.role === "owner")) ? `<button class="btn btn-secondary btn-sm" onclick="removeTx('${tx.id}')" title="Padam"></button>` : ""}
+          ${tx.dbId ? `<button class="btn btn-secondary btn-sm" onclick="${editHandler}" title="Edit">Edit</button>` : ""}
+          ${(!tx.dbId || (currentUser && currentUser.role === "owner")) ? `<button class="btn btn-secondary btn-sm" onclick="removeTx('${tx.id}')" title="Padam">Padam</button>` : ""}
         </div>
       </div>
     </div>
@@ -3107,7 +3107,7 @@ function renderJobsheetsList(resetPage = false) {
                   <select class="select-sm" onchange="updateJobsheetStatus(${j.id}, this.value)" style="padding:3px 6px;font-size:0.72rem;">
                     ${Object.entries(jsStatusLabels).map(([k, v]) => `<option value="${k}" ${j.status === k ? "selected" : ""}>${v}</option>`).join("")}
                   </select>
-                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('jobsheets', ${j.id})"></button>` : ""}
+                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('jobsheets', ${j.id})" title="Padam Jobsheet">Padam</button>` : ""}
                 </div>
               </div>
             </div>`
@@ -3195,7 +3195,7 @@ function renderInventoryList() {
                     <span>${it.stock_qty}</span>
                     <button type="button" onclick="adjustInventory(${it.id}, 1)">+</button>
                   </div>
-                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('inventory', ${it.id})"></button>` : ""}
+                  ${currentUser.role === "owner" ? `<button class="btn btn-secondary btn-sm" onclick="deletePlusItem('inventory', ${it.id})" title="Padam Item">Padam</button>` : ""}
                 </div>
               </div>
             </div>`;
