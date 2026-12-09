@@ -1886,7 +1886,12 @@ app.post("/api/plus/jobsheets", ensureDb, requireAuth, requireActiveSubscription
     return res.status(400).json({ error: "Nama pelanggan dan model peranti/servis diperlukan." });
   }
   const shareToken = crypto.randomBytes(12).toString("hex");
-  const validStatus = ["diterima", "dalam_proses", "siap", "diambil"].includes(status) ? status : "diterima";
+  const validStatuses = [
+    "diterima", "dalam_proses", "diagnose", "proceed_repair", "waiting_stock",
+    "waiting_customer", "cannot_repair", "testing_qc", "siap", "ready_pickup",
+    "diambil", "disposed", "case_closed", "cancel_repair"
+  ];
+  const validStatus = validStatuses.includes(status) ? status : "diterima";
   const cleanAcc = accessories && typeof accessories === "object" ? accessories : {};
   const client = await pool.connect();
   try {
@@ -1978,7 +1983,12 @@ app.put("/api/plus/jobsheets/:id", ensureDb, requireAuth, requireActiveSubscript
   if (!jobId || !customerName || !deviceModel) {
     return res.status(400).json({ error: "Maklumat jobsheet tidak lengkap." });
   }
-  const validStatus = ["diterima", "dalam_proses", "siap", "diambil"].includes(status) ? status : "diterima";
+  const validStatuses = [
+    "diterima", "dalam_proses", "diagnose", "proceed_repair", "waiting_stock",
+    "waiting_customer", "cannot_repair", "testing_qc", "siap", "ready_pickup",
+    "diambil", "disposed", "case_closed", "cancel_repair"
+  ];
+  const validStatus = validStatuses.includes(status) ? status : "diterima";
   const cleanAcc = accessories && typeof accessories === "object" ? JSON.stringify(accessories) : null;
   try {
     const r = await pool.query(
@@ -2825,14 +2835,25 @@ app.get("/jobsheet/:token", ensureDb, async (req, res) => {
 
     const statusOrder = ["diterima", "dalam_proses", "siap", "diambil"];
     const statusMeta = {
-      diterima: { label: "Diterima", desc: "Peranti anda telah diterima dan didaftarkan di kedai.", color: "#2563eb", bg: "#dbeafe" },
-      dalam_proses: { label: "Dalam Proses", desc: "Juruteknik kami sedang memeriksa / membaiki peranti anda.", color: "#d97706", bg: "#fef3c7" },
-      siap: { label: "Siap Dibaiki", desc: "Peranti anda sudah siap! Sila datang ambil bersama salinan Jobsheet ini.", color: "#15803d", bg: "#dcfce7" },
-      diambil: { label: "Sudah Diambil", desc: "Peranti telah diserahkan kepada pelanggan. Terima kasih!", color: "#475569", bg: "#e2e8f0" }
+      diterima: { label: "Diterima", desc: "Peranti anda telah diterima dan didaftarkan di kedai.", color: "#2563eb", bg: "#dbeafe", stepIdx: 0 },
+      dalam_proses: { label: "Dalam Proses", desc: "Juruteknik kami sedang memeriksa / membaiki peranti anda.", color: "#d97706", bg: "#fef3c7", stepIdx: 1 },
+      diagnose: { label: "Diagnose", desc: "Peranti anda sedang dalam proses pemeriksaan (diagnose) oleh juruteknik.", color: "#d97706", bg: "#fef3c7", stepIdx: 1 },
+      proceed_repair: { label: "Proceed Repair - Under Repairing", desc: "Pembaikan sedang dijalankan oleh juruteknik kami.", color: "#d97706", bg: "#fef3c7", stepIdx: 1 },
+      waiting_stock: { label: "Waiting For Stock", desc: "Menunggu stok alat ganti tiba untuk meneruskan pembaikan.", color: "#7c3aed", bg: "#ede9fe", stepIdx: 1 },
+      waiting_customer: { label: "Waiting For Customer Confirmation", desc: "Menunggu pengesahan daripada pelanggan sebelum tindakan lanjut.", color: "#7c3aed", bg: "#ede9fe", stepIdx: 1 },
+      cannot_repair: { label: "Item Cannot Repair", desc: "Peranti tidak dapat dibaiki. Sila hubungi kedai untuk maklumat lanjut.", color: "#dc2626", bg: "#fee2e2", stepIdx: 3 },
+      testing_qc: { label: "Under Testing & Quality Control", desc: "Pembaikan selesai dan sedang menjalani ujian kualiti (QC).", color: "#0284c7", bg: "#e0f2fe", stepIdx: 1 },
+      siap: { label: "Siap Dibaiki", desc: "Peranti anda sudah siap! Sila datang ambil bersama salinan Jobsheet ini.", color: "#15803d", bg: "#dcfce7", stepIdx: 2 },
+      ready_pickup: { label: "Ready For Pickup", desc: "Peranti anda sudah siap dan sedia untuk diambil di kedai.", color: "#15803d", bg: "#dcfce7", stepIdx: 2 },
+      diambil: { label: "Sudah Diambil", desc: "Peranti telah diserahkan kepada pelanggan. Terima kasih!", color: "#475569", bg: "#e2e8f0", stepIdx: 3 },
+      disposed: { label: "Disposed", desc: "Peranti telah dilupuskan mengikut rekod kedai.", color: "#475569", bg: "#e2e8f0", stepIdx: 3 },
+      case_closed: { label: "Case Closed", desc: "Kes pembaikan telah ditutup.", color: "#475569", bg: "#e2e8f0", stepIdx: 3 },
+      cancel_repair: { label: "Cancel Repair", desc: "Pembaikan telah dibatalkan.", color: "#dc2626", bg: "#fee2e2", stepIdx: 3 }
     };
+    const stepLabels = { diterima: "Diterima", dalam_proses: "Dalam Proses", siap: "Siap", diambil: "Selesai / Diambil" };
     const curStatus = statusMeta[j.status] ? j.status : "diterima";
-    const curStepIdx = statusOrder.indexOf(curStatus);
     const curMeta = statusMeta[curStatus];
+    const curStepIdx = typeof curMeta.stepIdx === "number" ? curMeta.stepIdx : statusOrder.indexOf(curStatus);
     const upd = new Date(j.updated_at || j.created_at || Date.now());
     const updFmt = upd.toLocaleString("ms-MY", {
       timeZone: "Asia/Kuala_Lumpur",
@@ -2853,7 +2874,7 @@ app.get("/jobsheet/:token", ensureDb, async (req, res) => {
         const active = idx === curStepIdx;
         return `<div style="flex:1;text-align:center;position:relative;">
           <div style="width:28px;height:28px;margin:0 auto 6px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;background:${done ? curMeta.color : "#e2e8f0"};color:${done ? "#fff" : "#64748b"};${active ? "box-shadow:0 0 0 4px " + curMeta.bg + ";" : ""}">${done ? "&#10003;" : idx + 1}</div>
-          <div style="font-size:11.5px;font-weight:${active ? "700" : "600"};color:${done ? "#0f172a" : "#94a3b8"};">${statusMeta[key].label}</div>
+          <div style="font-size:11.5px;font-weight:${active ? "700" : "600"};color:${done ? "#0f172a" : "#94a3b8"};">${stepLabels[key] || statusMeta[key].label}</div>
         </div>`;
       })
       .join("");

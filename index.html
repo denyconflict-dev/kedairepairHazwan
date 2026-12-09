@@ -676,8 +676,18 @@
                     <select id="jsStatus">
                       <option value="diterima">Diterima</option>
                       <option value="dalam_proses">Dalam Proses</option>
+                      <option value="diagnose">Diagnose</option>
+                      <option value="proceed_repair">Proceed Repair - Under Repairing</option>
+                      <option value="waiting_stock">Waiting For Stock</option>
+                      <option value="waiting_customer">Waiting For Customer Confirmation</option>
+                      <option value="cannot_repair">Item Cannot Repair</option>
+                      <option value="testing_qc">Under Testing &amp; Quality Control</option>
                       <option value="siap">Siap</option>
+                      <option value="ready_pickup">Ready For Pickup</option>
                       <option value="diambil">Sudah Diambil</option>
+                      <option value="disposed">Disposed</option>
+                      <option value="case_closed">Case Closed</option>
+                      <option value="cancel_repair">Cancel Repair</option>
                     </select>
                   </div>
                 </div>
@@ -726,8 +736,19 @@
                     <option value="all">Semua Status</option>
                     <option value="diterima">Diterima</option>
                     <option value="dalam_proses">Dalam Proses</option>
+                    <option value="diagnose">Diagnose</option>
+                    <option value="proceed_repair">Proceed Repair - Under Repairing</option>
+                    <option value="waiting_stock">Waiting For Stock</option>
+                    <option value="waiting_customer">Waiting For Customer Confirmation</option>
+                    <option value="cannot_repair">Item Cannot Repair</option>
+                    <option value="testing_qc">Under Testing &amp; Quality Control</option>
                     <option value="siap">Siap</option>
-                    <option value="diambil">Sudah Diambil (Arkib)</option>
+                    <option value="ready_pickup">Ready For Pickup</option>
+                    <option value="archived">Arkib (Diambil / Tutup / Batal)</option>
+                    <option value="diambil">Sudah Diambil</option>
+                    <option value="disposed">Disposed</option>
+                    <option value="case_closed">Case Closed</option>
+                    <option value="cancel_repair">Cancel Repair</option>
                   </select>
                 </div>
               </div>
@@ -1248,8 +1269,18 @@
           <select id="editJsStatus" style="margin-bottom:12px;">
             <option value="diterima">Diterima</option>
             <option value="dalam_proses">Dalam Proses</option>
+            <option value="diagnose">Diagnose</option>
+            <option value="proceed_repair">Proceed Repair - Under Repairing</option>
+            <option value="waiting_stock">Waiting For Stock</option>
+            <option value="waiting_customer">Waiting For Customer Confirmation</option>
+            <option value="cannot_repair">Item Cannot Repair</option>
+            <option value="testing_qc">Under Testing &amp; Quality Control</option>
             <option value="siap">Siap</option>
+            <option value="ready_pickup">Ready For Pickup</option>
             <option value="diambil">Sudah Diambil</option>
+            <option value="disposed">Disposed</option>
+            <option value="case_closed">Case Closed</option>
+            <option value="cancel_repair">Cancel Repair</option>
           </select>
           <button type="submit" class="btn btn-primary full-width">Simpan Perubahan Jobsheet</button>
         </form>
@@ -1637,7 +1668,7 @@
   <script src="db.js"></script>
   <script src="classifier.js"></script>
   <input type="file" id="attachPaymentProofInput" accept="image/*,application/pdf,.pdf" style="display:none;" />
-  <script src="app.js?v=20261209f"></script>
+  <script src="app.js?v=20261209g"></script>
   <script src="animations.js?v=20261209e" defer></script>
   <script>
     (function () {

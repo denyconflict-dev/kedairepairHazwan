@@ -3053,9 +3053,27 @@ window.changeJobsheetPage = function (delta) {
   renderJobsheetsList();
 };
 
+const JS_STATUS_LABELS = {
+  diterima: "Diterima",
+  dalam_proses: "Dalam Proses",
+  diagnose: "Diagnose",
+  proceed_repair: "Proceed Repair - Under Repairing",
+  waiting_stock: "Waiting For Stock",
+  waiting_customer: "Waiting For Customer Confirmation",
+  cannot_repair: "Item Cannot Repair",
+  testing_qc: "Under Testing & Quality Control",
+  siap: "Siap",
+  ready_pickup: "Ready For Pickup",
+  diambil: "Sudah Diambil",
+  disposed: "Disposed",
+  case_closed: "Case Closed",
+  cancel_repair: "Cancel Repair"
+};
+const ARCHIVED_JS_STATUSES = ["diambil", "disposed", "case_closed", "cancel_repair"];
+
 window.showJobsheetArchive = function () {
   const sel = $("filterJobsheetStatus");
-  if (sel) sel.value = "diambil";
+  if (sel) sel.value = "archived";
   renderJobsheetsList(true);
 };
 
@@ -3067,14 +3085,17 @@ function renderJobsheetsList(resetPage = false) {
 
   const q = ($("searchJobsheets")?.value || "").trim().toLowerCase();
   const statusFilter = $("filterJobsheetStatus")?.value || "active";
-  const jsStatusLabels = { diterima: "Diterima", dalam_proses: "Dalam Proses", siap: "Siap", diambil: "Sudah Diambil" };
+  const jsStatusLabels = JS_STATUS_LABELS;
 
   const filtered = plusJobsheetsCache.filter((j) => {
+    const isArchived = ARCHIVED_JS_STATUSES.includes(j.status);
     if (!q) {
-      if (statusFilter === "active" && j.status === "diambil") return false;
-      if (statusFilter !== "all" && statusFilter !== "active" && j.status !== statusFilter) return false;
-    } else if (statusFilter !== "all" && statusFilter !== "active" && j.status !== statusFilter) {
-      return false;
+      if (statusFilter === "active" && isArchived) return false;
+      if (statusFilter === "archived" && !isArchived) return false;
+      if (statusFilter !== "all" && statusFilter !== "active" && statusFilter !== "archived" && j.status !== statusFilter) return false;
+    } else {
+      if (statusFilter === "archived" && !isArchived) return false;
+      if (statusFilter !== "all" && statusFilter !== "active" && statusFilter !== "archived" && j.status !== statusFilter) return false;
     }
     if (!q) return true;
     const hay = `${j.job_no || ""} ${j.customer_name || ""} ${j.customer_phone || ""} ${j.brand || ""} ${j.device_model || ""} ${j.serial_no || ""} ${j.problem_desc || ""}`.toLowerCase();
@@ -3115,11 +3136,11 @@ function renderJobsheetsList(resetPage = false) {
         .join("")
     : `<p class="empty-msg">${plusJobsheetsCache.length ? (statusFilter === "active" && !q ? "Tiada jobsheet aktif di kedai." : "Tiada jobsheet sepadan dengan carian anda.") : "Belum ada jobsheet."}</p>`;
 
-  const archivedCount = plusJobsheetsCache.filter((j) => j.status === "diambil").length;
+  const archivedCount = plusJobsheetsCache.filter((j) => ARCHIVED_JS_STATUSES.includes(j.status)).length;
   if (statusFilter === "active" && archivedCount > 0) {
     el.innerHTML += `
       <div style="text-align:center;margin-top:8px;">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="showJobsheetArchive()">Lihat Arkib Sudah Diambil (${archivedCount})</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="showJobsheetArchive()">Lihat Arkib (${archivedCount})</button>
       </div>`;
   }
 
@@ -3389,7 +3410,7 @@ window.sendJobsheetWhatsApp = function (id) {
   const j = plusJobsheetsCache.find((x) => x.id === id);
   if (!j) return showToast("Jobsheet tidak ditemui.");
 
-  const jsStatusLabels = { diterima: "Diterima", dalam_proses: "Dalam Proses", siap: "Siap", diambil: "Sudah Diambil" };
+  const jsStatusLabels = JS_STATUS_LABELS;
   const acc = j.accessories && typeof j.accessories === "object" ? j.accessories : {};
   const attachedList = [
     acc.adaptor ? "Adaptor" : null,
@@ -3456,7 +3477,7 @@ window.sendJobsheetWhatsApp = function (id) {
 window.printJobsheet = function (id) {
   const j = plusJobsheetsCache.find((x) => x.id === id);
   if (!j) return showToast("Jobsheet tidak ditemui.");
-  const jsStatusLabels = { diterima: "Diterima", dalam_proses: "Dalam Proses", siap: "Siap", diambil: "Sudah Diambil" };
+  const jsStatusLabels = JS_STATUS_LABELS;
   const acc = j.accessories && typeof j.accessories === "object" ? j.accessories : {};
   const badge = (ok) =>
     ok
@@ -3629,8 +3650,9 @@ window.updateJobsheetStatus = async function (id, status) {
   try {
     const j = plusJobsheetsCache.find((x) => x.id === id);
     if (!j) return;
-    if (status === "diambil" && j.status !== "diambil") {
-      const ok = confirm(`Tanda ${j.job_no} (${j.customer_name}) sebagai SUDAH DIAMBIL?\n\nJobsheet ini akan dipindah ke 'Sudah Diambil (Arkib)' dan tidak dipaparkan dalam senarai Aktif.`);
+    if (ARCHIVED_JS_STATUSES.includes(status) && !ARCHIVED_JS_STATUSES.includes(j.status)) {
+      const label = JS_STATUS_LABELS[status] || status;
+      const ok = confirm(`Tanda ${j.job_no} (${j.customer_name}) sebagai "${label}"?\n\nJobsheet ini akan dipindah ke Arkib dan tidak dipaparkan dalam senarai Aktif.`);
       if (!ok) {
         renderJobsheetsList();
         return;
@@ -3659,11 +3681,11 @@ window.updateJobsheetStatus = async function (id, status) {
     });
     await loadPlusData();
     showToast(
-      status === "siap"
-        ? "Status dikemas kini ke SIAP! Pelanggan boleh terus semak online atau klik WhatsApp untuk maklumkan."
-        : status === "diambil"
-          ? `${j.job_no} dipindah ke Arkib (Sudah Diambil). Pilih 'Sudah Diambil (Arkib)' untuk lihat semula.`
-          : "Status jobsheet dikemas kini! Pelanggan boleh terus semak online."
+      status === "siap" || status === "ready_pickup"
+        ? `Status dikemas kini ke ${JS_STATUS_LABELS[status] || status}! Pelanggan boleh terus semak online atau klik WhatsApp untuk maklumkan.`
+        : ARCHIVED_JS_STATUSES.includes(status)
+          ? `${j.job_no} dipindah ke Arkib (${JS_STATUS_LABELS[status] || status}). Pilih 'Arkib' untuk lihat semula.`
+          : `Status jobsheet dikemas kini ke ${JS_STATUS_LABELS[status] || status}.`
     );
   } catch (err) {
     showToast(err.message);
