@@ -159,7 +159,7 @@ CREATE TABLE IF NOT EXISTS jobsheets (
   problem_desc TEXT NOT NULL DEFAULT '',
   diagnosis TEXT NOT NULL DEFAULT '',
   received_by VARCHAR(100) NOT NULL DEFAULT '',
-  status VARCHAR(30) NOT NULL DEFAULT 'diterima' CHECK (status IN ('diterima', 'dalam_proses', 'siap', 'diambil')),
+  status VARCHAR(30) NOT NULL DEFAULT 'diterima',
   estimated_cost NUMERIC(12, 2) NOT NULL DEFAULT 0,
   deposit_paid NUMERIC(12, 2) NOT NULL DEFAULT 0,
   discount NUMERIC(12, 2) NOT NULL DEFAULT 0,
@@ -179,6 +179,8 @@ ALTER TABLE jobsheets ADD COLUMN IF NOT EXISTS deposit_paid NUMERIC(12, 2) NOT N
 ALTER TABLE jobsheets ADD COLUMN IF NOT EXISTS discount NUMERIC(12, 2) NOT NULL DEFAULT 0;
 ALTER TABLE jobsheets ADD COLUMN IF NOT EXISTS share_token VARCHAR(64) NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_jobsheets_share_token ON jobsheets(share_token) WHERE share_token IS NOT NULL;
+ALTER TABLE jobsheets DROP CONSTRAINT IF EXISTS jobsheets_status_check;
+ALTER TABLE jobsheets ADD CONSTRAINT jobsheets_status_check CHECK (status IN ('diterima', 'dalam_proses', 'diagnose', 'proceed_repair', 'waiting_stock', 'waiting_customer', 'cannot_repair', 'testing_qc', 'siap', 'ready_pickup', 'diambil', 'disposed', 'case_closed', 'cancel_repair'));
 
 CREATE TABLE IF NOT EXISTS documents (
   id SERIAL PRIMARY KEY,
