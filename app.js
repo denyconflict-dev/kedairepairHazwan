@@ -624,14 +624,14 @@ window.printThermalReceipt = function (order, mode = "receipt") {
     lines.push(dash);
     lines.push(row2("Payment:", order.paymentMethod || "Tunai"));
     lines.push(eq);
-    wrapLine("Terima kasih! Sila tunggu no. giliran anda dipanggil.").forEach((ln) => lines.push(center(ln)));
+    lines.push(center("Terima kasih kerana berurusan!"));
   } else {
     lines.push(row2("Bayaran:", order.paymentMethod || "Tunai"));
     lines.push(eq);
   }
   lines.push("");
   lines.push("");
-  lines.push("");
+  lines.push(center("***"));
 
   const receiptText = lines.join("\n");
   const html = `<!DOCTYPE html>
@@ -647,11 +647,11 @@ window.printThermalReceipt = function (order, mode = "receipt") {
     .no-print { max-width: 340px; margin: 0 auto 10px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
     .no-print button { padding: 8px 12px; border-radius: 8px; border: none; background: #111; color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
     .no-print button.sec { background: #fff; color: #111; border: 1px solid #cbd5e1; }
-    .ticket-wrap { width: ${bodyMm}; margin: 0 auto; background: #fff; padding: 8px 6px; border: 1px dashed #cbd5e1; }
+    .ticket-wrap { width: fit-content; min-width: ${bodyMm}; max-width: 100%; margin: 0 auto; background: #fff; padding: 8px 6px; border: 1px dashed #cbd5e1; }
     pre.receipt-pre {
       margin: 0;
       font-family: "Courier New", Courier, monospace;
-      font-size: ${isKitchen ? (is80 ? "13px" : "11.5px") : (is80 ? "11.5px" : "10px")};
+      font-size: ${isKitchen ? (is80 ? "12px" : "10.5px") : (is80 ? "10.5px" : "9.5px")};
       font-weight: ${isKitchen ? "700" : "600"};
       line-height: 1.38;
       white-space: pre;
@@ -660,7 +660,7 @@ window.printThermalReceipt = function (order, mode = "receipt") {
     @media print {
       body { background: #fff; padding: 0; margin: 0; }
       .no-print { display: none !important; }
-      .ticket-wrap { width: ${bodyMm}; border: none; padding: 0 1mm; margin: 0; }
+      .ticket-wrap { width: ${bodyMm}; border: none; padding: 0; margin: 0; }
     }
   </style>
 </head>
