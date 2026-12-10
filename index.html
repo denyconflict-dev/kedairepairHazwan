@@ -278,17 +278,31 @@
         <div class="card">
           <div class="card-header">
             <h2>Menu / Servis Pantas</h2>
-            <button type="button" class="link-btn" onclick="document.getElementById('btnSettings').click()">Ubah Menu</button>
+            <button type="button" id="btnToggleQuickMenuEdit" class="link-btn">+ Tambah / Ubah Menu</button>
+          </div>
+          <div id="inlineMenuEditor" class="hidden" style="margin-bottom:10px;padding:10px;border:1px dashed var(--border);border-radius:10px;background:var(--glass-subtle);">
+            <div class="form-row" style="flex-wrap:wrap;gap:6px;">
+              <input type="text" id="inlinePresetName" placeholder="Nama menu / servis (cth: Print Black &amp; White)" style="flex:1;min-width:170px;" />
+              <input type="number" id="inlinePresetPrice" placeholder="RM" step="0.01" min="0" class="input-price" />
+              <button type="button" id="btnInlineAddPreset" class="btn btn-primary btn-sm" style="white-space:nowrap;">+ Simpan ke Menu</button>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:0.74rem;color:var(--muted);">
+              <span>Item disimpan terus ke Menu / Servis Pantas kedai anda.</span>
+              <button type="button" class="link-btn" style="font-size:0.74rem;" onclick="document.getElementById('btnSettings').click()">Templat Kedai</button>
+            </div>
           </div>
           <div id="presetGrid" class="preset-grid"></div>
         </div>
 
         <div class="card">
-          <h2>Tambah Item Manual</h2>
-          <div class="form-row">
-            <input type="text" id="customItemName" placeholder="Nama servis / barang (cth: Tukar Bateri Asus)" />
+          <div class="card-header" style="margin-bottom:8px;">
+            <h2>Tambah Item Manual (Sekali Sahaja / Menu)</h2>
+          </div>
+          <div class="form-row" style="flex-wrap:wrap;gap:6px;">
+            <input type="text" id="customItemName" placeholder="Nama servis / barang (cth: Tukar Bateri Asus)" style="flex:1;min-width:170px;" />
             <input type="number" id="customItemPrice" placeholder="RM" step="0.01" min="0" class="input-price" />
-            <button id="btnAddCustomItem" class="btn btn-secondary">+</button>
+            <button type="button" id="btnAddCustomItem" class="btn btn-secondary btn-sm" style="white-space:nowrap;">+ Masuk Bil</button>
+            <button type="button" id="btnSaveCustomToMenu" class="btn btn-primary btn-sm" style="white-space:nowrap;" title="Simpan terus ke Menu / Servis Pantas">Simpan ke Menu</button>
           </div>
         </div>
 
@@ -1662,7 +1676,7 @@
   <script src="db.js"></script>
   <script src="classifier.js"></script>
   <input type="file" id="attachPaymentProofInput" accept="image/*,application/pdf,.pdf" style="display:none;" />
-  <script src="app.js?v=20261209i"></script>
+  <script src="app.js?v=20261210a"></script>
   <script src="animations.js?v=20261209e" defer></script>
   <script>
     (function () {

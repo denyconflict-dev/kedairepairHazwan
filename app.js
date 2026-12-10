@@ -1062,20 +1062,88 @@ function buildFullSalesReportData(focusDate = null) {
 }
 
 // --- POS ---
+let quickMenuEditMode = false;
+
 function renderPresets() {
   const list = getActivePresets();
-  $("presetGrid").innerHTML = list.length
-    ? list
-        .map(
-          (s, idx) => `
+  const grid = $("presetGrid");
+  if (!grid) return;
+  if (!list.length) {
+    grid.innerHTML = '<p class="empty-msg" style="grid-column:1/-1;">Tiada menu pantas. Tekan "+ Tambah / Ubah Menu" untuk tambah item kedai anda.</p>';
+    return;
+  }
+  if (quickMenuEditMode) {
+    grid.innerHTML = list
+      .map(
+        (s, idx) => `
+          <div class="preset-btn" style="cursor:default;justify-content:space-between;gap:8px;">
+            <div>
+              <strong>${escapeHtml(s.name)}</strong>
+              <div style="font-size:0.78rem;color:var(--accent);font-weight:600;margin-top:2px;">${formatRM(s.price)}</div>
+            </div>
+            <div style="display:flex;gap:6px;justify-content:flex-end;">
+              <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 8px;font-size:0.72rem;" onclick="editPresetItem(${idx})">Edit</button>
+              <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 8px;font-size:0.72rem;color:var(--danger);" onclick="deletePresetItem(${idx})">Padam</button>
+            </div>
+          </div>
+        `
+      )
+      .join("");
+    return;
+  }
+  grid.innerHTML = list
+    .map(
+      (s, idx) => `
           <button type="button" class="preset-btn" onclick="addToCartPreset(${idx})">
             <strong>${escapeHtml(s.name)}</strong>
             <span>${formatRM(s.price)}</span>
           </button>
         `
-        )
-        .join("")
-    : '<p class="empty-msg" style="grid-column:1/-1;">Tiada menu pantas. Tekan "Ubah Menu" untuk tambah item kedai anda.</p>';
+    )
+    .join("");
+}
+
+window.editPresetItem = async function (idx) {
+  const list = [...getActivePresets()];
+  const cur = list[idx];
+  if (!cur) return;
+  const newName = prompt("Nama item Menu / Servis Pantas:", cur.name);
+  if (newName === null) return;
+  const cleanName = newName.trim();
+  if (!cleanName) return showToast("Nama item tidak boleh kosong.");
+  const newPriceStr = prompt(`Harga baharu (RM) untuk "${cleanName}":`, Number(cur.price).toFixed(2));
+  if (newPriceStr === null) return;
+  const cleanPrice = parseFloat(newPriceStr);
+  if (isNaN(cleanPrice) || cleanPrice <= 0) return showToast("Sila masukkan harga RM yang sah.");
+  list[idx] = { name: cleanName, price: cleanPrice };
+  await saveActivePresets(list);
+  showToast("Item Menu / Servis Pantas dikemas kini.");
+};
+
+async function addQuickMenuPreset(rawName, rawPrice) {
+  if (!currentUser) {
+    showToast("Sila log masuk akaun kedai dahulu untuk simpan menu pantas.");
+    $("authModal")?.classList.remove("hidden");
+    return false;
+  }
+  const name = String(rawName || "").trim();
+  const price = parseFloat(rawPrice);
+  if (!name || isNaN(price) || price <= 0) {
+    showToast("Sila masukkan nama item dan harga RM yang sah.");
+    return false;
+  }
+  const list = [...getActivePresets()];
+  const existingIdx = list.findIndex((x) => String(x.name || "").trim().toLowerCase() === name.toLowerCase());
+  if (existingIdx >= 0) {
+    list[existingIdx] = { name, price };
+    await saveActivePresets(list);
+    showToast(`Harga "${name}" dikemas kini dalam Menu / Servis Pantas.`);
+  } else {
+    list.push({ name, price });
+    await saveActivePresets(list);
+    showToast(`"${name}" ditambah ke Menu / Servis Pantas.`);
+  }
+  return true;
 }
 
 function renderSettingsPresetsList() {
@@ -1524,6 +1592,33 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("searchRecords").addEventListener("input", renderRecords);
 
   // POS events
+  $("btnToggleQuickMenuEdit")?.addEventListener("click", () => {
+    quickMenuEditMode = !quickMenuEditMode;
+    const editor = $("inlineMenuEditor");
+    const btn = $("btnToggleQuickMenuEdit");
+    if (editor) editor.classList.toggle("hidden", !quickMenuEditMode);
+    if (btn) btn.textContent = quickMenuEditMode ? "Selesai Ubah" : "+ Tambah / Ubah Menu";
+    renderPresets();
+    if (quickMenuEditMode) $("inlinePresetName")?.focus();
+  });
+
+  const handleInlineAddPreset = async () => {
+    const ok = await addQuickMenuPreset($("inlinePresetName")?.value, $("inlinePresetPrice")?.value);
+    if (ok) {
+      if ($("inlinePresetName")) $("inlinePresetName").value = "";
+      if ($("inlinePresetPrice")) $("inlinePresetPrice").value = "";
+      $("inlinePresetName")?.focus();
+    }
+  };
+
+  $("btnInlineAddPreset")?.addEventListener("click", handleInlineAddPreset);
+  $("inlinePresetPrice")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleInlineAddPreset();
+    }
+  });
+
   $("btnAddCustomItem").addEventListener("click", () => {
     const name = $("customItemName").value.trim();
     const price = parseFloat($("customItemPrice").value);
@@ -1534,6 +1629,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     addToCart(name, price);
     $("customItemName").value = "";
     $("customItemPrice").value = "";
+  });
+
+  $("btnSaveCustomToMenu")?.addEventListener("click", async () => {
+    const ok = await addQuickMenuPreset($("customItemName")?.value, $("customItemPrice")?.value);
+    if (ok) {
+      $("customItemName").value = "";
+      $("customItemPrice").value = "";
+    }
   });
 
   $("btnClearCart").addEventListener("click", () => {
