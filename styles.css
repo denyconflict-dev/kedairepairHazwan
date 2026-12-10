@@ -833,24 +833,413 @@ label {
   margin-bottom: 10px;
 }
 
+/* Modern Notification Toast Stack & Confirmation/Prompt Dialogs */
 .toast {
-  position: fixed;
-  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  background: #0f172a;
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 9px 16px;
-  border-radius: 10px;
-  font-size: 0.82rem;
-  font-weight: 500;
-  z-index: 60;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+  display: none !important;
 }
 
-:root[data-theme="dark"] .toast {
-  background: #1e293b;
+.kk-toast-stack {
+  position: fixed;
+  top: 72px;
+  right: 18px;
+  width: min(376px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .kk-toast-stack {
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    right: 12px;
+    left: 12px;
+    width: auto;
+    margin: 0 auto;
+  }
+}
+
+.kk-toast {
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px 14px 15px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow:
+    0 20px 44px -12px rgba(15, 23, 42, 0.18),
+    0 4px 12px -2px rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+  animation: kkToastIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-origin: top right;
+}
+
+:root[data-theme="dark"] .kk-toast {
+  background: rgba(15, 23, 42, 0.93);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 24px 52px -12px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(255, 255, 255, 0.03);
+  color: #f8fafc;
+}
+
+.kk-toast.is-leaving {
+  animation: kkToastOut 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.kk-toast-icon {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+}
+
+.kk-toast[data-type="success"] .kk-toast-icon {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+:root[data-theme="dark"] .kk-toast[data-type="success"] .kk-toast-icon {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}
+
+.kk-toast[data-type="error"] .kk-toast-icon {
+  background: rgba(239, 68, 68, 0.13);
+  color: #dc2626;
+}
+:root[data-theme="dark"] .kk-toast[data-type="error"] .kk-toast-icon {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+}
+
+.kk-toast[data-type="warning"] .kk-toast-icon {
+  background: rgba(245, 158, 11, 0.15);
+  color: #d97706;
+}
+:root[data-theme="dark"] .kk-toast[data-type="warning"] .kk-toast-icon {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+
+.kk-toast[data-type="info"] .kk-toast-icon {
+  background: rgba(59, 130, 246, 0.13);
+  color: #2563eb;
+}
+:root[data-theme="dark"] .kk-toast[data-type="info"] .kk-toast-icon {
+  background: rgba(59, 130, 246, 0.2);
+  color: #60a5fa;
+}
+
+.kk-toast-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.kk-toast-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  margin-bottom: 2px;
+  color: inherit;
+}
+
+.kk-toast-msg {
+  font-size: 0.79rem;
+  font-weight: 500;
+  line-height: 1.42;
+  color: #475569;
+  word-break: break-word;
+}
+
+:root[data-theme="dark"] .kk-toast-msg {
+  color: #cbd5e1;
+}
+
+.kk-toast-close {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.kk-toast-close:hover {
+  background: rgba(148, 163, 184, 0.16);
+  color: inherit;
+}
+
+.kk-toast-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2.5px;
+  width: 100%;
+  transform-origin: left center;
+  animation: kkToastTimer var(--kk-dur, 3500ms) linear forwards;
+}
+
+.kk-toast:hover .kk-toast-bar {
+  animation-play-state: paused;
+}
+
+.kk-toast[data-type="success"] .kk-toast-bar { background: linear-gradient(90deg, #10b981, #059669); }
+.kk-toast[data-type="error"] .kk-toast-bar { background: linear-gradient(90deg, #ef4444, #dc2626); }
+.kk-toast[data-type="warning"] .kk-toast-bar { background: linear-gradient(90deg, #f59e0b, #d97706); }
+.kk-toast[data-type="info"] .kk-toast-bar { background: linear-gradient(90deg, #3b82f6, #2563eb); }
+
+@keyframes kkToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes kkToastOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+  }
+}
+
+@keyframes kkToastTimer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* Modern Custom Confirm & Prompt Dialog */
+.kk-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  animation: kkBackdropIn 0.18s ease-out forwards;
+}
+
+.kk-dialog-backdrop.is-leaving {
+  animation: kkBackdropOut 0.16s ease-in forwards;
+}
+
+.kk-dialog {
+  width: 100%;
+  max-width: 410px;
+  border-radius: 18px;
+  padding: 22px 22px 18px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow:
+    0 28px 64px -12px rgba(15, 23, 42, 0.34),
+    0 6px 20px -4px rgba(15, 23, 42, 0.1);
+  animation: kkDialogIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+:root[data-theme="dark"] .kk-dialog {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 32px 72px -12px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.kk-dialog-backdrop.is-leaving .kk-dialog {
+  animation: kkDialogOut 0.16s ease-in forwards;
+}
+
+.kk-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+
+.kk-dialog-icon {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+
+.kk-dialog-icon.danger {
+  background: rgba(239, 68, 68, 0.13);
+  color: #dc2626;
+}
+:root[data-theme="dark"] .kk-dialog-icon.danger {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+}
+
+.kk-dialog-icon.warning {
+  background: rgba(245, 158, 11, 0.15);
+  color: #d97706;
+}
+:root[data-theme="dark"] .kk-dialog-icon.warning {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+
+.kk-dialog-icon.primary {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+:root[data-theme="dark"] .kk-dialog-icon.primary {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+}
+
+.kk-dialog-title {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin: 1px 0 5px;
+  line-height: 1.3;
+}
+
+.kk-dialog-desc {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #475569;
+  margin: 0;
+  white-space: pre-line;
+}
+
+:root[data-theme="dark"] .kk-dialog-desc {
+  color: #94a3b8;
+}
+
+.kk-dialog-fields {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kk-dialog-actions {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.kk-btn-cancel,
+.kk-btn-confirm {
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.15s ease, background 0.15s ease;
+}
+
+.kk-btn-cancel {
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  color: inherit;
+}
+
+.kk-btn-cancel:hover {
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.kk-btn-confirm {
+  border: none;
+  color: #ffffff;
+  background: #0f172a;
+}
+
+:root[data-theme="dark"] .kk-btn-confirm {
+  background: #10b981;
+  color: #042f2e;
+}
+
+.kk-btn-confirm.primary {
+  background: #059669;
+  color: #ffffff;
+}
+
+.kk-btn-confirm.warning {
+  background: #d97706;
+  color: #ffffff;
+}
+
+.kk-btn-confirm.danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.kk-btn-confirm:hover {
+  filter: brightness(1.07);
+}
+
+.kk-btn-confirm:active,
+.kk-btn-cancel:active {
+  transform: scale(0.98);
+}
+
+@keyframes kkBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes kkBackdropOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes kkDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes kkDialogOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
 }
 
 .qty-ctrl {

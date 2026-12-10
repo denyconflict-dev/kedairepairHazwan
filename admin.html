@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#059669" />
   <title>Super Admin — KiraKedai POS</title>
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261210d" />
   <style>
     .admin-wrap { max-width: 920px; margin: 0 auto; padding: 18px 14px 48px; }
     .login-box { max-width: 400px; margin: 10vh auto 0; }
@@ -144,12 +144,137 @@
       return String(str || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
-    function showToast(msg) {
-      const t = $("toast");
-      t.textContent = msg;
-      t.classList.remove("hidden");
-      clearTimeout(window._t);
-      window._t = setTimeout(() => t.classList.add("hidden"), 3000);
+    const KK_TOAST_ICONS = {
+      success: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+      error: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+      warning: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+      info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+    };
+    const KK_DIALOG_ICONS = {
+      danger: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>',
+      warning: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+      primary: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
+    };
+
+    function showToast(msg, opts = {}) {
+      const text = String(msg || "").trim();
+      if (!text) return;
+      const type = opts.type || (/\b(gagal|ralat|tidak sah|tidak ditemui|error)\b/i.test(text) ? "error" : /^(sila |masukkan )/i.test(text) ? "warning" : "success");
+      const titles = { success: "Berjaya", error: "Ralat", warning: "Perhatian", info: "Makluman" };
+      const title = opts.title || titles[type] || "Makluman";
+      const duration = Number(opts.duration) || 3500;
+      let stack = document.getElementById("kkToastStack");
+      if (!stack) {
+        stack = document.createElement("div");
+        stack.id = "kkToastStack";
+        stack.className = "kk-toast-stack";
+        document.body.appendChild(stack);
+      }
+      while (stack.children.length >= 4) stack.firstElementChild?.remove();
+      const card = document.createElement("div");
+      card.className = "kk-toast";
+      card.dataset.type = type;
+      card.style.setProperty("--kk-dur", `${duration}ms`);
+      card.innerHTML = `
+        <div class="kk-toast-icon">${KK_TOAST_ICONS[type] || KK_TOAST_ICONS.info}</div>
+        <div class="kk-toast-body">
+          <div class="kk-toast-title">${escapeHtml(title)}</div>
+          <div class="kk-toast-msg">${escapeHtml(text)}</div>
+        </div>
+        <button type="button" class="kk-toast-close" aria-label="Tutup">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <div class="kk-toast-bar"></div>
+      `;
+      let dismissed = false;
+      const dismiss = () => {
+        if (dismissed) return;
+        dismissed = true;
+        card.classList.add("is-leaving");
+        setTimeout(() => card.remove(), 220);
+      };
+      card.querySelector(".kk-toast-close")?.addEventListener("click", dismiss);
+      stack.appendChild(card);
+      setTimeout(dismiss, duration);
+    }
+
+    function kkConfirm({ title = "Sahkan Tindakan", message = "", confirmText = "Sahkan", cancelText = "Batal", variant = "primary" } = {}) {
+      return new Promise((resolve) => {
+        const backdrop = document.createElement("div");
+        backdrop.className = "kk-dialog-backdrop";
+        backdrop.innerHTML = `
+          <div class="kk-dialog" role="dialog" aria-modal="true">
+            <div class="kk-dialog-head">
+              <div class="kk-dialog-icon ${escapeHtml(variant)}">${KK_DIALOG_ICONS[variant] || KK_DIALOG_ICONS.primary}</div>
+              <div style="flex:1;min-width:0;">
+                <div class="kk-dialog-title">${escapeHtml(title)}</div>
+                <p class="kk-dialog-desc">${escapeHtml(message)}</p>
+              </div>
+            </div>
+            <div class="kk-dialog-actions">
+              <button type="button" class="kk-btn-cancel" data-act="cancel">${escapeHtml(cancelText)}</button>
+              <button type="button" class="kk-btn-confirm ${escapeHtml(variant)}" data-act="confirm">${escapeHtml(confirmText)}</button>
+            </div>
+          </div>
+        `;
+        let settled = false;
+        const finish = (v) => {
+          if (settled) return;
+          settled = true;
+          backdrop.classList.add("is-leaving");
+          setTimeout(() => { backdrop.remove(); resolve(v); }, 160);
+        };
+        backdrop.addEventListener("click", (e) => { if (e.target === backdrop) finish(false); });
+        backdrop.querySelector('[data-act="cancel"]')?.addEventListener("click", () => finish(false));
+        backdrop.querySelector('[data-act="confirm"]')?.addEventListener("click", () => finish(true));
+        document.body.appendChild(backdrop);
+        backdrop.querySelector('[data-act="confirm"]')?.focus();
+      });
+    }
+
+    function kkPrompt({ title = "Masukkan Nilai", message = "", label = "", value = "", type = "text", confirmText = "Simpan", cancelText = "Batal", variant = "primary" } = {}) {
+      return new Promise((resolve) => {
+        const backdrop = document.createElement("div");
+        backdrop.className = "kk-dialog-backdrop";
+        backdrop.innerHTML = `
+          <form class="kk-dialog" role="dialog" aria-modal="true" novalidate>
+            <div class="kk-dialog-head">
+              <div class="kk-dialog-icon ${escapeHtml(variant)}">${KK_DIALOG_ICONS[variant] || KK_DIALOG_ICONS.primary}</div>
+              <div style="flex:1;min-width:0;">
+                <div class="kk-dialog-title">${escapeHtml(title)}</div>
+                ${message ? `<p class="kk-dialog-desc">${escapeHtml(message)}</p>` : ""}
+              </div>
+            </div>
+            <div class="kk-dialog-fields">
+              <div>
+                ${label ? `<label style="margin-bottom:4px;">${escapeHtml(label)}</label>` : ""}
+                <input type="${escapeHtml(type)}" id="kkAdminPromptInp" value="${escapeHtml(value)}" min="0" />
+              </div>
+            </div>
+            <div class="kk-dialog-actions">
+              <button type="button" class="kk-btn-cancel" data-act="cancel">${escapeHtml(cancelText)}</button>
+              <button type="submit" class="kk-btn-confirm ${escapeHtml(variant)}">${escapeHtml(confirmText)}</button>
+            </div>
+          </form>
+        `;
+        let settled = false;
+        const finish = (v) => {
+          if (settled) return;
+          settled = true;
+          backdrop.classList.add("is-leaving");
+          setTimeout(() => { backdrop.remove(); resolve(v); }, 160);
+        };
+        backdrop.addEventListener("click", (e) => { if (e.target === backdrop) finish(null); });
+        backdrop.querySelector('[data-act="cancel"]')?.addEventListener("click", () => finish(null));
+        backdrop.querySelector("form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          finish(backdrop.querySelector("#kkAdminPromptInp")?.value ?? null);
+        });
+        document.body.appendChild(backdrop);
+        const inp = backdrop.querySelector("#kkAdminPromptInp");
+        inp?.focus();
+        inp?.select();
+      });
     }
 
     async function api(url, opts = {}) {
@@ -265,7 +390,15 @@
     $("btnToggleMaint").addEventListener("click", async () => {
       const nextEnabled = !maintEnabled;
       const msg = $("maintMessage").value.trim();
-      if (nextEnabled && !confirm("Aktifkan Mod Penyelenggaraan sekarang? Semua pengguna akan disekat sementara dan menerima notifikasi.")) return;
+      if (nextEnabled) {
+        const ok = await kkConfirm({
+          title: "Aktifkan Mod Penyelenggaraan?",
+          message: "Semua pengguna akan disekat sementara daripada mengakses aplikasi dan menerima paparan notifikasi penyelenggaraan.",
+          confirmText: "Aktifkan Sekarang",
+          variant: "warning"
+        });
+        if (!ok) return;
+      }
       try {
         const { maintenance } = await api("/api/admin/maintenance", {
           method: "PUT",
@@ -352,7 +485,13 @@
     });
 
     $("btnMigrateR2").addEventListener("click", async () => {
-      if (!confirm("Pindahkan semua fail resit & bukti bayaran lama dari PostgreSQL ke Cloudflare R2 sekarang?\n\nSetiap fail akan disahkan saiznya dalam R2 terlebih dahulu sebelum dikemas kini dalam pangkalan data (tiada risiko kehilangan data).")) return;
+      const ok = await kkConfirm({
+        title: "Pindahkan Fail Lama ke Cloudflare R2?",
+        message: "Semua fail resit & bukti bayaran lama dalam PostgreSQL akan disalin ke Cloudflare R2 dan disahkan saiznya terlebih dahulu sebelum dikemas kini (tiada risiko kehilangan data).",
+        confirmText: "Mulakan Migrasi",
+        variant: "primary"
+      });
+      if (!ok) return;
       const btn = $("btnMigrateR2");
       const prog = $("r2MigrateProgress");
       btn.disabled = true;
@@ -417,7 +556,14 @@
     };
 
     window.changeAiLimit = async function (id, currentLimit) {
-      const val = prompt("Masukkan had imbasan AI bulanan baharu untuk kedai ini:", String(currentLimit));
+      const val = await kkPrompt({
+        title: "Ubah Had Imbasan AI Bulanan",
+        message: "Tetapkan kuota imbasan resit/invois AI sebulan untuk kedai ini.",
+        label: "Had Imbasan Bulanan",
+        type: "number",
+        value: String(currentLimit),
+        confirmText: "Simpan Kuota"
+      });
       if (val === null) return;
       const num = parseInt(val, 10);
       if (isNaN(num) || num < 0) return showToast("Nombor tidak sah.");
@@ -425,7 +571,13 @@
     };
 
     window.deleteShop = async function (id, name) {
-      if (!confirm(`Padam kedai "${name}" (#${id}) bersama semua data jualan & resitnya? Tindakan ini tidak boleh dibatalkan.`)) return;
+      const ok = await kkConfirm({
+        title: `Padam Kedai "${name}" (#${id})?`,
+        message: "Semua rekod jualan, resit, inventori dan pengguna bagi kedai ini akan dipadam secara kekal. Tindakan ini tidak boleh dibatalkan.",
+        confirmText: "Ya, Padam Kedai",
+        variant: "danger"
+      });
+      if (!ok) return;
       try {
         await api(`/api/admin/shops/${id}`, { method: "DELETE" });
         showToast(`Kedai ${name} telah dipadam.`);

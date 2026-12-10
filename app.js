@@ -374,13 +374,240 @@ function todayStr() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function showToast(msg) {
-  const toast = $("toast");
-  toast.textContent = msg;
-  toast.classList.remove("hidden");
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => toast.classList.add("hidden"), 2800);
+const KK_TOAST_ICONS = {
+  success: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+  error: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+  warning: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+};
+
+const KK_DIALOG_ICONS = {
+  danger: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>',
+  warning: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  primary: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
+};
+
+function inferToastType(text) {
+  const s = String(text || "").trim();
+  if (/\b(gagal|ralat|tidak sah|tidak ditemui|tidak boleh|terlalu besar|tamat|disekat|ditolak|error)\b/i.test(s)) {
+    return "error";
+  }
+  if (/^(sila |masukkan |tambah |tiada |bukti bayaran hanya|sekurang-kurangnya|nama item tidak)/i.test(s)) {
+    return "warning";
+  }
+  if (/^(untuk aktifkan|skrip google|memuatkan)/i.test(s)) {
+    return "info";
+  }
+  return "success";
 }
+
+function getToastStackEl() {
+  let stack = document.getElementById("kkToastStack");
+  if (!stack) {
+    stack = document.createElement("div");
+    stack.id = "kkToastStack";
+    stack.className = "kk-toast-stack";
+    stack.setAttribute("aria-live", "polite");
+    document.body.appendChild(stack);
+  }
+  return stack;
+}
+
+function showToast(msg, opts = {}) {
+  const text = String(msg || "").trim();
+  if (!text) return;
+  const type = opts.type || inferToastType(text);
+  const titles = { success: "Berjaya", error: "Ralat", warning: "Perhatian", info: "Makluman" };
+  const title = opts.title || titles[type] || "Makluman";
+  const duration = Number(opts.duration) || (type === "error" || text.length > 75 ? 4400 : 3400);
+
+  const stack = getToastStackEl();
+  while (stack.children.length >= 4) {
+    stack.firstElementChild?.remove();
+  }
+
+  const card = document.createElement("div");
+  card.className = "kk-toast";
+  card.dataset.type = type;
+  card.style.setProperty("--kk-dur", `${duration}ms`);
+  card.innerHTML = `
+    <div class="kk-toast-icon">${KK_TOAST_ICONS[type] || KK_TOAST_ICONS.info}</div>
+    <div class="kk-toast-body">
+      <div class="kk-toast-title">${escapeHtml(title)}</div>
+      <div class="kk-toast-msg">${escapeHtml(text)}</div>
+    </div>
+    <button type="button" class="kk-toast-close" aria-label="Tutup">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div class="kk-toast-bar"></div>
+  `;
+
+  let dismissed = false;
+  let remaining = duration;
+  let startedAt = Date.now();
+  let timerId = null;
+
+  const dismiss = () => {
+    if (dismissed) return;
+    dismissed = true;
+    clearTimeout(timerId);
+    card.classList.add("is-leaving");
+    setTimeout(() => card.remove(), 220);
+  };
+
+  card.querySelector(".kk-toast-close")?.addEventListener("click", dismiss);
+  card.addEventListener("mouseenter", () => {
+    clearTimeout(timerId);
+    remaining = Math.max(600, remaining - (Date.now() - startedAt));
+  });
+  card.addEventListener("mouseleave", () => {
+    startedAt = Date.now();
+    timerId = setTimeout(dismiss, remaining);
+  });
+
+  stack.appendChild(card);
+  timerId = setTimeout(dismiss, duration);
+}
+
+window.kkConfirm = function ({
+  title = "Sahkan Tindakan",
+  message = "",
+  confirmText = "Sahkan",
+  cancelText = "Batal",
+  variant = "primary"
+} = {}) {
+  return new Promise((resolve) => {
+    const backdrop = document.createElement("div");
+    backdrop.className = "kk-dialog-backdrop";
+    backdrop.setAttribute("data-lenis-prevent", "");
+    backdrop.innerHTML = `
+      <div class="kk-dialog" role="dialog" aria-modal="true">
+        <div class="kk-dialog-head">
+          <div class="kk-dialog-icon ${escapeHtml(variant)}">${KK_DIALOG_ICONS[variant] || KK_DIALOG_ICONS.primary}</div>
+          <div style="flex:1;min-width:0;">
+            <div class="kk-dialog-title">${escapeHtml(title)}</div>
+            <p class="kk-dialog-desc">${escapeHtml(message)}</p>
+          </div>
+        </div>
+        <div class="kk-dialog-actions">
+          <button type="button" class="kk-btn-cancel" data-act="cancel">${escapeHtml(cancelText)}</button>
+          <button type="button" class="kk-btn-confirm ${escapeHtml(variant)}" data-act="confirm">${escapeHtml(confirmText)}</button>
+        </div>
+      </div>
+    `;
+
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      document.removeEventListener("keydown", onKey);
+      backdrop.classList.add("is-leaving");
+      setTimeout(() => {
+        backdrop.remove();
+        resolve(val);
+      }, 160);
+    };
+
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        finish(false);
+      }
+    };
+
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) finish(false);
+    });
+    backdrop.querySelector('[data-act="cancel"]')?.addEventListener("click", () => finish(false));
+    backdrop.querySelector('[data-act="confirm"]')?.addEventListener("click", () => finish(true));
+    document.addEventListener("keydown", onKey);
+
+    document.body.appendChild(backdrop);
+    backdrop.querySelector('[data-act="confirm"]')?.focus();
+  });
+};
+
+window.kkPrompt = function ({
+  title = "Masukkan Maklumat",
+  message = "",
+  fields = [],
+  confirmText = "Simpan",
+  cancelText = "Batal",
+  variant = "primary"
+} = {}) {
+  return new Promise((resolve) => {
+    const backdrop = document.createElement("div");
+    backdrop.className = "kk-dialog-backdrop";
+    backdrop.setAttribute("data-lenis-prevent", "");
+    const fieldsHtml = fields
+      .map((f, i) => {
+        const id = `kkField_${i}_${Date.now()}`;
+        const labelHtml = f.label ? `<label for="${id}" style="margin-bottom:4px;">${escapeHtml(f.label)}</label>` : "";
+        if (f.multiline) {
+          return `<div>${labelHtml}<textarea id="${id}" data-key="${escapeHtml(f.key)}" rows="${f.rows || 4}" ${f.readonly ? "readonly" : ""} style="resize:vertical;">${escapeHtml(f.value ?? "")}</textarea></div>`;
+        }
+        return `<div>${labelHtml}<input id="${id}" data-key="${escapeHtml(f.key)}" type="${escapeHtml(f.type || "text")}" value="${escapeHtml(f.value ?? "")}" ${f.step ? `step="${escapeHtml(f.step)}"` : ""} ${f.min !== undefined ? `min="${escapeHtml(String(f.min))}"` : ""} ${f.placeholder ? `placeholder="${escapeHtml(f.placeholder)}"` : ""} ${f.readonly ? "readonly" : ""} /></div>`;
+      })
+      .join("");
+
+    backdrop.innerHTML = `
+      <form class="kk-dialog" role="dialog" aria-modal="true" novalidate>
+        <div class="kk-dialog-head">
+          <div class="kk-dialog-icon ${escapeHtml(variant)}">${KK_DIALOG_ICONS[variant] || KK_DIALOG_ICONS.primary}</div>
+          <div style="flex:1;min-width:0;">
+            <div class="kk-dialog-title">${escapeHtml(title)}</div>
+            ${message ? `<p class="kk-dialog-desc">${escapeHtml(message)}</p>` : ""}
+          </div>
+        </div>
+        <div class="kk-dialog-fields">${fieldsHtml}</div>
+        <div class="kk-dialog-actions">
+          <button type="button" class="kk-btn-cancel" data-act="cancel">${escapeHtml(cancelText)}</button>
+          <button type="submit" class="kk-btn-confirm ${escapeHtml(variant)}">${escapeHtml(confirmText)}</button>
+        </div>
+      </form>
+    `;
+
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      document.removeEventListener("keydown", onKey);
+      backdrop.classList.add("is-leaving");
+      setTimeout(() => {
+        backdrop.remove();
+        resolve(val);
+      }, 160);
+    };
+
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        finish(null);
+      }
+    };
+
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) finish(null);
+    });
+    backdrop.querySelector('[data-act="cancel"]')?.addEventListener("click", () => finish(null));
+    backdrop.querySelector("form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const out = {};
+      backdrop.querySelectorAll("[data-key]").forEach((inp) => {
+        out[inp.dataset.key] = inp.value;
+      });
+      finish(out);
+    });
+    document.addEventListener("keydown", onKey);
+
+    document.body.appendChild(backdrop);
+    const firstInput = backdrop.querySelector("[data-key]");
+    if (firstInput) {
+      firstInput.focus();
+      if (typeof firstInput.select === "function") firstInput.select();
+    }
+  });
+};
 
 // --- Navigation ---
 function switchView(viewName) {
@@ -1107,13 +1334,20 @@ window.editPresetItem = async function (idx) {
   const list = [...getActivePresets()];
   const cur = list[idx];
   if (!cur) return;
-  const newName = prompt("Nama item Menu / Servis Pantas:", cur.name);
-  if (newName === null) return;
-  const cleanName = newName.trim();
+  const res = await kkPrompt({
+    title: "Edit Item Menu Pantas",
+    message: "Kemas kini nama dan harga bagi Menu / Servis Pantas kedai anda.",
+    fields: [
+      { key: "name", label: "Nama Servis / Barang", value: cur.name },
+      { key: "price", label: "Harga (RM)", type: "number", step: "0.01", min: "0", value: Number(cur.price).toFixed(2) }
+    ],
+    confirmText: "Simpan Perubahan",
+    variant: "primary"
+  });
+  if (!res) return;
+  const cleanName = String(res.name || "").trim();
   if (!cleanName) return showToast("Nama item tidak boleh kosong.");
-  const newPriceStr = prompt(`Harga baharu (RM) untuk "${cleanName}":`, Number(cur.price).toFixed(2));
-  if (newPriceStr === null) return;
-  const cleanPrice = parseFloat(newPriceStr);
+  const cleanPrice = parseFloat(res.price);
   if (isNaN(cleanPrice) || cleanPrice <= 0) return showToast("Sila masukkan harga RM yang sah.");
   list[idx] = { name: cleanName, price: cleanPrice };
   await saveActivePresets(list);
@@ -1430,7 +1664,15 @@ window.openEditSale = function (id) {
 window.removeTx = async function (id) {
   const tx = transactions.find((t) => t.id === id);
   if (!tx) return;
-  if (!confirm("Padam rekod ini?")) return;
+  const txTitle = tx.type === "jualan" ? (tx.customer || "Pelanggan Walk-in") : (tx.merchant || "Pembekal");
+  const ok = await kkConfirm({
+    title: "Padam Rekod Transaksi?",
+    message: `Padam rekod "${txTitle}" (${formatRM(tx.amount)}) daripada senarai aktif kedai anda?`,
+    confirmText: "Ya, Padam",
+    cancelText: "Batal",
+    variant: "danger"
+  });
+  if (!ok) return;
 
   if (tx.dbId) {
     const endpoint = tx.type === "jualan" ? `/api/sales/${tx.dbId}` : `/api/expenses/${tx.dbId}`;
@@ -1749,8 +1991,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btnPrintLastKitchen")?.addEventListener("click", () => {
     if (lastCompletedPosOrder) window.printThermalReceipt(lastCompletedPosOrder, "kitchen");
   });
-  $("btnClearOrderQueue")?.addEventListener("click", () => {
-    if (!confirm("Kosongkan semua giliran order hari ini? (Rekod jualan tidak akan dipadam)")) return;
+  $("btnClearOrderQueue")?.addEventListener("click", async () => {
+    const ok = await kkConfirm({
+      title: "Kosongkan Giliran Order?",
+      message: "Semua giliran order aktif hari ini akan dikosongkan. Rekod jualan dalam pangkalan data tidak akan dipadam.",
+      confirmText: "Kosongkan Giliran",
+      cancelText: "Batal",
+      variant: "warning"
+    });
+    if (!ok) return;
     saveOrderQueue([]);
     renderPosOrderQueue();
   });
@@ -1854,8 +2103,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     const selectedBiz = $("settingBizType").value;
     const template = BIZ_TEMPLATES[selectedBiz] || [];
     const existing = getActivePresets();
-    if (existing.length > 0 && !confirm("Ganti senarai menu sedia ada dengan templat yang dipilih?")) {
-      return;
+    if (existing.length > 0) {
+      const ok = await kkConfirm({
+        title: "Ganti Senarai Menu Pantas?",
+        message: "Senarai Menu / Servis Pantas sedia ada akan digantikan dengan templat perniagaan yang dipilih.",
+        confirmText: "Ya, Ganti Menu",
+        cancelText: "Batal",
+        variant: "warning"
+      });
+      if (!ok) return;
     }
     currentUser.businessType = selectedBiz;
     await saveActivePresets(template);
@@ -2006,7 +2262,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       await navigator.clipboard.writeText(text);
       showToast("Laporan disalin! Boleh terus tampal di WhatsApp.");
     } catch {
-      prompt("Salin laporan ini:", text);
+      await kkPrompt({
+        title: "Salin Laporan Jualan",
+        message: "Tekan Ctrl+C / Salin teks laporan di bawah:",
+        fields: [{ key: "report", multiline: true, rows: 7, readonly: true, value: text }],
+        confirmText: "Tutup",
+        cancelText: "Batal",
+        variant: "primary"
+      });
     }
   };
 
@@ -3821,7 +4084,13 @@ window.updateJobsheetStatus = async function (id, status) {
     if (!j) return;
     if (ARCHIVED_JS_STATUSES.includes(status) && !ARCHIVED_JS_STATUSES.includes(j.status)) {
       const label = JS_STATUS_LABELS[status] || status;
-      const ok = confirm(`Tanda ${j.job_no} (${j.customer_name}) sebagai "${label}"?\n\nJobsheet ini akan dipindah ke Arkib dan tidak dipaparkan dalam senarai Aktif.`);
+      const ok = await kkConfirm({
+        title: `Pindah ${j.job_no} ke Arkib?`,
+        message: `Tanda jobsheet pelanggan ${j.customer_name} sebagai "${label}"?\n\nJobsheet ini akan dipindahkan ke Arkib dan boleh dibuka semula melalui penapis Arkib.`,
+        confirmText: "Ya, Pindah ke Arkib",
+        cancelText: "Batal",
+        variant: "warning"
+      });
       if (!ok) {
         renderJobsheetsList();
         return;
@@ -3885,11 +4154,23 @@ window.adjustInventory = async function (id, delta) {
 };
 
 window.deletePlusItem = async function (resource, id) {
-  if (!confirm("Padam rekod ini?")) return;
+  const titleMap = {
+    documents: "Padam Dokumen?",
+    jobsheets: "Padam Rekod Jobsheet?",
+    inventory: "Padam Item Inventori?"
+  };
+  const ok = await kkConfirm({
+    title: titleMap[resource] || "Padam Rekod?",
+    message: "Rekod ini akan dialihkan daripada senarai aktif kedai anda.",
+    confirmText: "Ya, Padam",
+    cancelText: "Batal",
+    variant: "danger"
+  });
+  if (!ok) return;
   try {
     await apiFetch(`/api/plus/${resource}/${id}`, { method: "DELETE" });
     await loadPlusData();
-    showToast("Rekod dipadam (soft delete).");
+    showToast("Rekod telah dipadam.");
   } catch (err) {
     showToast(err.message);
   }
@@ -4340,7 +4621,14 @@ window.markPlusDocPaid = async function (id) {
   const tot = Number(d.total_amount || 0);
   const dep = Number(d.deposit_amount || 0);
   const bal = Math.max(0, tot - dep);
-  if (!confirm(`Sahkan pembayaran penuh (baki ${formatRM(bal)}) untuk ${d.doc_no}? Status akan bertukar ke LUNAS.`)) return;
+  const ok = await kkConfirm({
+    title: `Sahkan Bayaran Penuh ${d.doc_no}?`,
+    message: `Baki sebanyak ${formatRM(bal)} akan direkod selesai dan status dokumen bertukar kepada LUNAS.`,
+    confirmText: "Sahkan Lunas",
+    cancelText: "Batal",
+    variant: "primary"
+  });
+  if (!ok) return;
   try {
     await apiFetch(`/api/plus/documents/${id}`, {
       method: "PUT",
