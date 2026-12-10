@@ -797,8 +797,8 @@
                   </div>
                 </div>
                 <label>Item Dokumen</label>
-                <div class="form-row" style="margin-bottom:8px;flex-wrap:wrap;">
-                  <input type="text" id="docItemName" placeholder="Nama servis / barang" style="flex:2;min-width:150px;" />
+                <div class="form-row" style="margin-bottom:8px;flex-wrap:wrap;align-items:flex-start;">
+                  <textarea id="docItemName" rows="1" placeholder="Nama servis / barang (Shift+Enter untuk baris bawah)" style="flex:2;min-width:150px;resize:vertical;min-height:38px;line-height:1.4;"></textarea>
                   <input type="number" id="docItemQty" value="1" min="1" style="max-width:60px;" />
                   <input type="number" id="docItemPrice" step="0.01" placeholder="RM (- jika tolak)" class="input-price" />
                   <select id="docItemWarranty" style="max-width:125px;">
@@ -1398,8 +1398,8 @@
           </div>
           <label>Item Dokumen</label>
           <div id="editDocItemsList" class="tx-list" style="margin-bottom:8px;"></div>
-          <div class="form-row" style="margin-bottom:8px;flex-wrap:wrap;">
-            <input type="text" id="editDocNewName" placeholder="Tambah item baru" style="flex:2;min-width:140px;" />
+          <div class="form-row" style="margin-bottom:8px;flex-wrap:wrap;align-items:flex-start;">
+            <textarea id="editDocNewName" rows="1" placeholder="Tambah item baru (Shift+Enter untuk baris bawah)" style="flex:2;min-width:140px;resize:vertical;min-height:38px;line-height:1.4;"></textarea>
             <input type="number" id="editDocNewQty" value="1" min="1" style="max-width:56px;" />
             <input type="number" id="editDocNewPrice" step="0.01" placeholder="RM (- jika tolak)" class="input-price" />
             <select id="editDocNewWarranty" style="max-width:120px;">
@@ -1676,7 +1676,7 @@
   <script src="db.js"></script>
   <script src="classifier.js"></script>
   <input type="file" id="attachPaymentProofInput" accept="image/*,application/pdf,.pdf" style="display:none;" />
-  <script src="app.js?v=20261210a"></script>
+  <script src="app.js?v=20261210b"></script>
   <script src="animations.js?v=20261209e" defer></script>
   <script>
     (function () {

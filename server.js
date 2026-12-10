@@ -2283,7 +2283,7 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
   const cleanItems = Array.isArray(items)
     ? items
         .map((it) => ({
-          name: String(it?.name || "").trim().slice(0, 150),
+          name: String(it?.name || "").trim().slice(0, 3000),
           qty: Math.max(1, parseInt(it?.qty, 10) || 1),
           price: Number(it?.price || 0),
           warranty: String(it?.warranty || "").trim().slice(0, 40)
@@ -2690,7 +2690,7 @@ app.put("/api/plus/documents/:id", ensureDb, requireAuth, requireActiveSubscript
   if (Array.isArray(items)) {
     const cleanItems = items
       .map((it) => ({
-        name: String(it?.name || "").trim().slice(0, 150),
+        name: String(it?.name || "").trim().slice(0, 3000),
         qty: Math.max(1, parseInt(it?.qty, 10) || 1),
         price: Number(it?.price || 0),
         warranty: String(it?.warranty || "").trim().slice(0, 40)
@@ -3647,11 +3647,11 @@ app.get("/doc/:token", ensureDb, async (req, res) => {
         const sub = qty * price;
         return `
           <tr>
-            <td style="text-align:center;padding:6px 4px;">${idx + 1}</td>
-            <td style="padding:6px 4px;">${escHtmlServer(it.name || "")}${it.warranty ? `<br/><small style="color:#475569;">Jaminan: ${escHtmlServer(it.warranty)}</small>` : ""}</td>
-            <td style="text-align:right;padding:6px 4px;">${qty.toFixed(2)}</td>
-            <td style="text-align:right;padding:6px 4px;">${price.toFixed(2)}</td>
-            <td style="text-align:right;padding:6px 4px;">${sub.toFixed(2)}</td>
+            <td style="text-align:center;padding:6px 4px;vertical-align:top;">${idx + 1}</td>
+            <td style="padding:6px 4px;vertical-align:top;">${escHtmlServer(it.name || "").replace(/\r?\n/g, "<br/>")}${it.warranty ? `<br/><small style="color:#475569;">Jaminan: ${escHtmlServer(it.warranty)}</small>` : ""}</td>
+            <td style="text-align:right;padding:6px 4px;vertical-align:top;">${qty.toFixed(2)}</td>
+            <td style="text-align:right;padding:6px 4px;vertical-align:top;">${price.toFixed(2)}</td>
+            <td style="text-align:right;padding:6px 4px;vertical-align:top;">${sub.toFixed(2)}</td>
           </tr>`;
       })
       .join("");
