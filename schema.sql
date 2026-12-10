@@ -264,6 +264,6 @@ WHERE dp.deleted_at IS NULL
       AND s.deleted_at IS NULL
       AND (
         s.notes LIKE '%' || dp.receipt_no || '%'
-        OR (s.amount = dp.amount AND s.sale_date = dp.payment_date AND LOWER(TRIM(s.customer_name)) = LOWER(TRIM(d.customer_name)))
+        OR (dp.receipt_no NOT LIKE 'RC-%' AND s.amount = dp.amount AND s.sale_date = dp.payment_date AND LOWER(TRIM(s.customer_name)) = LOWER(TRIM(d.customer_name)))
       )
   );

@@ -617,6 +617,10 @@ function switchView(viewName) {
   if (target) target.classList.add("active");
   document.querySelectorAll(`.nav-btn[data-goto="${viewName}"]`).forEach((b) => b.classList.add("active"));
   if (viewName !== "receipt") stopCamera();
+  if ((viewName === "dashboard" || viewName === "records") && currentUser) {
+    renderAll();
+    refreshTransactions();
+  }
 }
 
 // --- Settings ---
@@ -2331,8 +2335,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       $("payProofPreviewWrap")?.classList.add("hidden");
       $("recordPaymentModal").classList.add("hidden");
       await loadPlusData();
-      if ($("payRecordToSales")?.checked) await refreshTransactions();
-      showToast(`Bayaran ${formatRM(amount)} direkod! Resit ${res.payment.receipt_no} dijana.`);
+      await refreshTransactions();
+      showToast(`Bayaran ${formatRM(amount)} direkod ke Jualan Utama! Resit ${res.payment.receipt_no} dijana.`);
     } catch (err) {
       showToast(err.message);
     }
@@ -3298,7 +3302,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         $("filterDocsType").value = "all";
       }
       await loadPlusData();
-      if (depositVal > 0 && recordDepositToSales && docTypeVal === "invoice") {
+      if ((depositVal > 0 && docTypeVal === "invoice") || docTypeVal === "receipt") {
         await refreshTransactions();
       }
       showToast(`Dokumen ${createdDoc?.doc_no || ""} berjaya dijana!`);
@@ -4170,6 +4174,9 @@ window.deletePlusItem = async function (resource, id) {
   try {
     await apiFetch(`/api/plus/${resource}/${id}`, { method: "DELETE" });
     await loadPlusData();
+    if (resource === "documents") {
+      await refreshTransactions();
+    }
     showToast("Rekod telah dipadam.");
   } catch (err) {
     showToast(err.message);

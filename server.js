@@ -2335,24 +2335,37 @@ app.post("/api/plus/documents", ensureDb, requireAuth, requireActiveSubscription
       const payNoteLabel = totalAmount > 0 && cleanDeposit >= totalAmount ? "Bayaran penuh" : "Deposit awal";
       await client.query(
         `INSERT INTO document_payments (shop_id, document_id, user_id, receipt_no, share_token, amount, payment_method, payment_date, notes, proof_image)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::date, CURRENT_DATE), $9, $10)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::date, (NOW() AT TIME ZONE 'Asia/Kuala_Lumpur')::date), $9, $10)`,
         [req.session.shopId, doc.id, req.session.userId, rcNo, payShareToken, cleanDeposit.toFixed(2), methodLabel, docDate || null, payNoteLabel, cleanProof]
       );
-      if (recordToSales !== false) {
-        await client.query(
-          `INSERT INTO sales (shop_id, user_id, customer_name, payment_method, amount, notes, sale_date)
-           VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE))`,
-          [
-            req.session.shopId,
-            req.session.userId,
-            customerName.trim().slice(0, 150),
-            methodLabel,
-            cleanDeposit.toFixed(2),
-            `Bayaran ${doc.doc_no} (${rcNo}) — ${payNoteLabel}`,
-            docDate || null
-          ]
-        );
-      }
+      await client.query(
+        `INSERT INTO sales (shop_id, user_id, customer_name, payment_method, amount, notes, sale_date)
+         VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, (NOW() AT TIME ZONE 'Asia/Kuala_Lumpur')::date))`,
+        [
+          req.session.shopId,
+          req.session.userId,
+          customerName.trim().slice(0, 150),
+          methodLabel,
+          cleanDeposit.toFixed(2),
+          `Bayaran ${doc.doc_no} (${rcNo}) — ${payNoteLabel}`,
+          docDate || null
+        ]
+      );
+    } else if (validType === "receipt" && totalAmount > 0) {
+      const methodLabel = (paymentMethod || "Tunai").trim();
+      await client.query(
+        `INSERT INTO sales (shop_id, user_id, customer_name, payment_method, amount, notes, sale_date)
+         VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, (NOW() AT TIME ZONE 'Asia/Kuala_Lumpur')::date))`,
+        [
+          req.session.shopId,
+          req.session.userId,
+          customerName.trim().slice(0, 150),
+          methodLabel,
+          totalAmount.toFixed(2),
+          `Resit Rasmi ${doc.doc_no}${notes ? ` — ${notes.trim()}` : ""}`,
+          docDate || null
+        ]
+      );
     }
 
     await writeAuditLog(client, {
@@ -2495,21 +2508,19 @@ app.post("/api/plus/documents/:id/payments", ensureDb, requireAuth, requireActiv
       [totalPaid.toFixed(2), newStatus, docId, req.session.shopId]
     );
 
-    if (recordToSales === true) {
-      await client.query(
-        `INSERT INTO sales (shop_id, user_id, customer_name, payment_method, amount, notes, sale_date)
-         VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, CURRENT_DATE))`,
-        [
-          req.session.shopId,
-          req.session.userId,
-          doc.customer_name,
-          (paymentMethod || "Tunai").trim(),
-          numAmount.toFixed(2),
-          `Bayaran ${doc.doc_no} (${rcNo})${notes ? ` - ${notes.trim()}` : ""}`,
-          paymentDate || null
-        ]
-      );
-    }
+    await client.query(
+      `INSERT INTO sales (shop_id, user_id, customer_name, payment_method, amount, notes, sale_date)
+       VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::date, (NOW() AT TIME ZONE 'Asia/Kuala_Lumpur')::date))`,
+      [
+        req.session.shopId,
+        req.session.userId,
+        doc.customer_name,
+        (paymentMethod || "Tunai").trim(),
+        numAmount.toFixed(2),
+        `Bayaran ${doc.doc_no} (${rcNo})${notes ? ` — ${notes.trim()}` : ""}`,
+        paymentDate || null
+      ]
+    );
 
     await writeAuditLog(client, {
       shopId: req.session.shopId,
@@ -2640,6 +2651,12 @@ app.delete("/api/plus/payments/:id", ensureDb, requireAuth, requireOwner, requir
       return res.status(404).json({ error: "Rekod bayaran tidak ditemui." });
     }
 
+    await client.query(
+      `UPDATE sales SET deleted_at = NOW(), deleted_by = $1
+       WHERE shop_id = $2 AND deleted_at IS NULL AND notes LIKE '%(' || $3 || ')%'`,
+      [req.session.userId, req.session.shopId, deleted.receipt_no]
+    );
+
     const sumRes = await client.query(
       `SELECT COALESCE(SUM(p.amount), 0) AS total_paid, d.total_amount
        FROM documents d
@@ -2759,6 +2776,24 @@ app.delete("/api/plus/documents/:id", ensureDb, requireAuth, requireOwner, requi
     );
     const deleted = r.rows[0];
     if (!deleted) return res.status(404).json({ error: "Dokumen tidak ditemui." });
+    const payDelRes = await pool.query(
+      `UPDATE document_payments SET deleted_at = NOW(), deleted_by = $1
+       WHERE document_id = $2 AND shop_id = $3 AND deleted_at IS NULL
+       RETURNING receipt_no`,
+      [req.session.userId, docId, req.session.shopId]
+    );
+    for (const pr of payDelRes.rows) {
+      await pool.query(
+        `UPDATE sales SET deleted_at = NOW(), deleted_by = $1
+         WHERE shop_id = $2 AND deleted_at IS NULL AND notes LIKE '%(' || $3 || ')%'`,
+        [req.session.userId, req.session.shopId, pr.receipt_no]
+      );
+    }
+    await pool.query(
+      `UPDATE sales SET deleted_at = NOW(), deleted_by = $1
+       WHERE shop_id = $2 AND deleted_at IS NULL AND notes LIKE 'Resit Rasmi ' || $3 || '%'`,
+      [req.session.userId, req.session.shopId, deleted.doc_no]
+    );
     await writeAuditLog(pool, {
       shopId: req.session.shopId,
       userId: req.session.userId,
