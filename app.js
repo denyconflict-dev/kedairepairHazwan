@@ -2968,20 +2968,50 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   $("docForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!docDraftItems.length) return showToast("Tambah sekurang-kurangnya 1 item.");
+    const pendingName = $("docItemName")?.value.trim() || "";
+    if (!docDraftItems.length && pendingName) {
+      const pendingQty = parseInt($("docItemQty")?.value, 10) || 1;
+      const pendingPrice = parseFloat($("docItemPrice")?.value) || 0;
+      const pendingWarranty = $("docItemWarranty")?.value || "";
+      docDraftItems.push({ name: pendingName, qty: pendingQty, price: pendingPrice, warranty: pendingWarranty });
+      if ($("docItemName")) {
+        $("docItemName").value = "";
+        $("docItemName").style.height = "";
+      }
+      if ($("docItemQty")) $("docItemQty").value = "1";
+      if ($("docItemPrice")) $("docItemPrice").value = "";
+      if ($("docItemWarranty")) $("docItemWarranty").value = "";
+      renderDocDraftItems();
+    }
+    if (!docDraftItems.length) {
+      $("docItemName")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      $("docItemName")?.focus();
+      return showToast("Sila tambah sekurang-kurangnya 1 item dokumen (isi nama & harga kemudian tekan +).");
+    }
+    const custNameVal = $("docCustomer")?.value.trim() || "";
+    if (!custNameVal) {
+      $("docCustomer")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      $("docCustomer")?.focus();
+      return showToast("Sila masukkan Nama Pelanggan / Syarikat di bahagian atas borang.");
+    }
     const docTypeVal = $("docType").value;
     const depositVal = parseFloat($("docDeposit")?.value) || 0;
     const recordDepositToSales = Boolean($("docRecordDepositToSales")?.checked ?? true);
     if (draftDocDepositProof && (docTypeVal !== "invoice" || depositVal <= 0)) {
       return showToast("Bukti bayaran hanya disimpan untuk Invois yang ada Deposit Dibayar. Isi jumlah deposit atau buang lampiran.");
     }
+    const submitBtn = $("btnSubmitDoc") || $("docForm")?.querySelector('button[type="submit"]');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Menjana & Menyimpan...";
+    }
     try {
-      await apiFetch("/api/plus/documents", {
+      const { document: createdDoc } = await apiFetch("/api/plus/documents", {
         method: "POST",
         body: JSON.stringify({
           docType: docTypeVal,
           docDate: $("docDate").value || todayStr(),
-          customerName: $("docCustomer").value.trim(),
+          customerName: custNameVal,
           customerPhone: $("docPhone").value.trim(),
           items: docDraftItems,
           depositAmount: depositVal,
@@ -2997,16 +3027,28 @@ document.addEventListener("DOMContentLoaded", async () => {
       $("docDepositProofPreviewWrap")?.classList.add("hidden");
       renderDocDraftItems();
       $("docForm").reset();
+      if ($("docType")) $("docType").value = docTypeVal;
       $("docDate").value = todayStr();
       if ($("docRecordDepositToSales")) $("docRecordDepositToSales").checked = true;
       updateDocSummaryUI();
+      if ($("filterDocsType") && $("filterDocsType").value !== "all" && $("filterDocsType").value !== docTypeVal) {
+        $("filterDocsType").value = "all";
+      }
       await loadPlusData();
       if (depositVal > 0 && recordDepositToSales && docTypeVal === "invoice") {
         await refreshTransactions();
       }
-      showToast("Dokumen berjaya dijana!");
+      showToast(`Dokumen ${createdDoc?.doc_no || ""} berjaya dijana!`);
+      if (createdDoc?.id) {
+        window.previewPlusDoc(createdDoc.id);
+      }
     } catch (err) {
-      showToast(err.message);
+      showToast(err.message || "Gagal menjana dokumen.");
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Jana & Simpan Dokumen";
+      }
     }
   });
 
@@ -4159,7 +4201,10 @@ function renderDocumentsList(resetPage = false) {
           const tot = Number(d.total_amount || 0);
           const dep = Number(d.deposit_amount || 0);
           const bal = Math.max(0, tot - dep);
-          const st = statusMap[d.status] || { label: (d.status || "").toUpperCase(), cls: "tag-kedai" };
+          const st =
+            d.doc_type === "quotation" && d.status === "paid"
+              ? { label: "SUDAH JADI INVOIS", cls: "tag-jualan" }
+              : statusMap[d.status] || { label: (d.status || "").toUpperCase(), cls: "tag-kedai" };
           const payments = Array.isArray(d.payments) ? d.payments : [];
           const payCount = payments.length;
           const receiptsStrip = payCount > 0
@@ -4189,7 +4234,7 @@ function renderDocumentsList(resetPage = false) {
                     ${d.doc_type === "invoice" && bal > 0 ? `<div class="tx-meta">Baki: <strong>${formatRM(bal)}</strong></div>` : ""}
                   </div>
                   <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
-                    ${d.doc_type === "quotation" && d.status !== "paid" ? `<button class="btn btn-primary btn-sm" onclick="convertQuotationToInvoice(${d.id})">Tukar ke Invois</button>` : ""}
+                    ${d.doc_type === "quotation" && d.status !== "paid" ? `<button class="btn btn-primary btn-sm" onclick="convertQuotationToInvoice(${d.id})">Buat Invois (1 Klik)</button>` : ""}
                     ${d.doc_type === "invoice" && bal > 0 ? `<button class="btn btn-accent btn-sm" onclick="openRecordPaymentModal(${d.id})">Rekod Bayaran</button>` : ""}
                     <button class="btn btn-secondary btn-sm" onclick="sendPlusDocWhatsApp(${d.id})">WhatsApp</button>
                     <button class="btn btn-secondary btn-sm" onclick="previewPlusDoc(${d.id})">Lihat</button>
@@ -4206,16 +4251,27 @@ function renderDocumentsList(resetPage = false) {
   renderDocsPager(filtered.length);
 }
 
+const convertingQuotationIds = new Set();
+
 window.convertQuotationToInvoice = async function (id) {
+  if (convertingQuotationIds.has(id)) return;
   const d = plusDocsCache.find((x) => x.id === id);
   if (!d) return;
-  if (!confirm(`Tukar Quotation ${d.doc_no} kepada Invois rasmi?`)) return;
+  convertingQuotationIds.add(id);
   try {
     const { invoice } = await apiFetch(`/api/plus/documents/${id}/convert`, { method: "POST" });
+    if ($("filterDocsType") && $("filterDocsType").value === "quotation") {
+      $("filterDocsType").value = "all";
+    }
     await loadPlusData();
-    showToast(`Berjaya! ${d.doc_no} ditukar ke Invois ${invoice.doc_no}.`);
+    showToast(`Invois ${invoice.doc_no} terus dijana daripada ${d.doc_no}!`);
+    if (invoice?.id) {
+      window.previewPlusDoc(invoice.id);
+    }
   } catch (err) {
     showToast(err.message);
+  } finally {
+    convertingQuotationIds.delete(id);
   }
 };
 
@@ -4599,9 +4655,11 @@ window.previewPlusDoc = function (id) {
       ${buildDocPaperMarkup(doc)}
     </div>
     ${paymentsHtml}
-    <div style="display:flex;gap:8px;margin-top:12px;">
-      ${doc.doc_type === "invoice" && balanceAmt > 0 ? `<button type="button" class="btn btn-accent" style="flex:1;" onclick="$('docPreviewModal').classList.add('hidden');openRecordPaymentModal(${doc.id});">Rekod Bayaran / Lampir Slip</button>` : ""}
-      <button type="button" class="btn btn-primary" style="flex:1;" onclick="printPlusDoc(${doc.id})">Cetak / Simpan PDF (A4)</button>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+      ${doc.doc_type === "quotation" && doc.status !== "paid" ? `<button type="button" class="btn btn-accent" style="flex:1;min-width:170px;" onclick="convertQuotationToInvoice(${doc.id})">Buat Invois Terus (1 Klik)</button>` : ""}
+      ${doc.doc_type === "invoice" && balanceAmt > 0 ? `<button type="button" class="btn btn-accent" style="flex:1;min-width:170px;" onclick="$('docPreviewModal').classList.add('hidden');openRecordPaymentModal(${doc.id});">Rekod Bayaran / Lampir Slip</button>` : ""}
+      <button type="button" class="btn btn-secondary" style="flex:1;min-width:130px;" onclick="sendPlusDocWhatsApp(${doc.id})">WhatsApp</button>
+      <button type="button" class="btn btn-primary" style="flex:1;min-width:170px;" onclick="printPlusDoc(${doc.id})">Cetak / Simpan PDF (A4)</button>
     </div>
   `;
   $("docPreviewModal").classList.remove("hidden");

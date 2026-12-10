@@ -771,7 +771,7 @@
           <div id="plus-tab-docs" class="plus-subtab hidden">
             <div class="card">
               <h2>Cipta Quotation / Invois / Resit Rasmi</h2>
-              <form id="docForm">
+              <form id="docForm" novalidate>
                 <div class="form-grid">
                   <div>
                     <label for="docType">Jenis Dokumen</label>
@@ -860,7 +860,7 @@
                   <div style="display:flex;justify-content:space-between;"><span>Deposit Dibayar:</span><strong id="docSumDeposit" style="font-size:0.95rem;color:var(--shop);">RM 0.00</strong></div>
                   <div style="display:flex;justify-content:space-between;border-top:1px solid var(--glass-border);padding-top:4px;margin-top:2px;"><span>BAKI PERLU DIBAYAR:</span><strong id="docSumBalance" style="font-size:1.1rem;">RM 0.00</strong></div>
                 </div>
-                <button type="submit" class="btn btn-accent full-width">Jana &amp; Simpan Dokumen</button>
+                <button type="submit" id="btnSubmitDoc" class="btn btn-accent full-width">Jana &amp; Simpan Dokumen</button>
               </form>
             </div>
             <div class="card">
@@ -1354,7 +1354,7 @@
         <button id="btnCloseEditDoc" class="icon-btn">✕</button>
       </div>
       <div class="modal-body">
-        <form id="editDocForm">
+        <form id="editDocForm" novalidate>
           <input type="hidden" id="editDocId" />
           <div class="form-grid">
             <div>
@@ -1676,7 +1676,7 @@
   <script src="db.js"></script>
   <script src="classifier.js"></script>
   <input type="file" id="attachPaymentProofInput" accept="image/*,application/pdf,.pdf" style="display:none;" />
-  <script src="app.js?v=20261210b"></script>
+  <script src="app.js?v=20261210c"></script>
   <script src="animations.js?v=20261209e" defer></script>
   <script>
     (function () {
