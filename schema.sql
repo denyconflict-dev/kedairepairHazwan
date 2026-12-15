@@ -267,3 +267,41 @@ WHERE dp.deleted_at IS NULL
         OR (dp.receipt_no NOT LIKE 'RC-%' AND s.amount = dp.amount AND s.sale_date = dp.payment_date AND LOWER(TRIM(s.customer_name)) = LOWER(TRIM(d.customer_name)))
       )
   );
+
+-- HUTANG SUPPLIER (BELUM BAYAR -> LUNAS) PADA JADUAL EXPENSES
+ALTER TABLE expenses ADD COLUMN IF NOT EXISTS payment_status VARCHAR(20) NOT NULL DEFAULT 'paid';
+ALTER TABLE expenses ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ NULL;
+ALTER TABLE expenses ADD COLUMN IF NOT EXISTS paid_date DATE NULL;
+ALTER TABLE expenses ADD COLUMN IF NOT EXISTS paid_via VARCHAR(60) NULL;
+ALTER TABLE expenses ADD COLUMN IF NOT EXISTS paid_notes TEXT NOT NULL DEFAULT '';
+ALTER TABLE expenses ADD COLUMN IF NOT EXISTS paid_proof TEXT NULL;
+CREATE INDEX IF NOT EXISTS idx_expenses_shop_paystatus ON expenses(shop_id, deleted_at, payment_status, created_at DESC);
+
+-- PENGURUSAN SPARE PART (NAK DI-ORDER & DAH DI-ORDER)
+CREATE TABLE IF NOT EXISTS spare_part_orders (
+  id SERIAL PRIMARY KEY,
+  shop_id INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  part_name VARCHAR(200) NOT NULL,
+  qty INTEGER NOT NULL DEFAULT 1 CHECK (qty > 0),
+  supplier_name VARCHAR(150) NOT NULL DEFAULT '',
+  estimated_cost NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  customer_ref VARCHAR(160) NOT NULL DEFAULT '',
+  jobsheet_no VARCHAR(40) NOT NULL DEFAULT '',
+  urgency VARCHAR(20) NOT NULL DEFAULT 'normal' CHECK (urgency IN ('normal', 'urgent')),
+  status VARCHAR(20) NOT NULL DEFAULT 'to_order' CHECK (status IN ('to_order', 'ordered', 'received', 'cancelled')),
+  order_ref VARCHAR(120) NOT NULL DEFAULT '',
+  tracking_no VARCHAR(120) NOT NULL DEFAULT '',
+  ordered_date DATE NULL,
+  ordered_at TIMESTAMPTZ NULL,
+  expected_date DATE NULL,
+  received_at TIMESTAMPTZ NULL,
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ NULL,
+  deleted_by INTEGER NULL REFERENCES users(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_spare_part_orders_shop ON spare_part_orders(shop_id, deleted_at, status, created_at DESC);
+

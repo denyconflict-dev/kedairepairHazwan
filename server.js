@@ -7,6 +7,7 @@ const r2 = require("./r2");
 const {
   setSessionCookie,
   clearSessionCookie,
+  getSessionFromRequest,
   requireAuth,
   requireOwner,
   isSuperAdminEmail,
@@ -384,7 +385,24 @@ app.post("/api/auth/login", ensureDb, async (req, res) => {
   }
 });
 
-app.post("/api/auth/logout", (req, res) => {
+app.post("/api/auth/logout", async (req, res) => {
+  try {
+    const sess = getSessionFromRequest(req);
+    if (sess && process.env.DATABASE_URL) {
+      await writeAuditLog(pool, {
+        shopId: sess.shopId,
+        userId: sess.userId,
+        userEmail: sess.email || "",
+        userRole: sess.role || "staff",
+        action: "LOGOUT",
+        entityType: "users",
+        entityId: sess.userId,
+        details: {}
+      });
+    }
+  } catch (err) {
+    console.warn("[Audit] Gagal rekod LOGOUT:", err.message);
+  }
   clearSessionCookie(res);
   res.json({ ok: true });
 });
@@ -749,16 +767,35 @@ app.post("/api/auth/add-staff", ensureDb, requireAuth, requireOwner, requireActi
   }
 });
 
+// Senarai akaun pengguna (Owner & Staff) kedai ini — untuk Owner Level 2 / Level 3 sahaja
+app.get("/api/auth/staff", ensureDb, requireAuth, requireOwner, requireActiveSubscription, requirePlan(["pro", "plus"]), async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, name, email, role, created_at
+       FROM users
+       WHERE shop_id = $1
+       ORDER BY CASE WHEN role = 'owner' THEN 0 ELSE 1 END, created_at ASC`,
+      [req.session.shopId]
+    );
+    res.json({ users: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mendapatkan senarai akaun staff." });
+  }
+});
+
 // --- SALES ROUTES (FUNGSI 1: REKOD JUALAN) ---
 // Semua query ditapis dengan req.session.shopId sahaja (tidak terima shop_id dari pelayar).
 app.get("/api/sales", ensureDb, requireAuth, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, shop_id, user_id, customer_name, payment_method, amount, notes,
-              to_char(sale_date, 'YYYY-MM-DD') AS date, created_at, updated_at
-       FROM sales
-       WHERE shop_id = $1 AND deleted_at IS NULL
-       ORDER BY created_at DESC`,
+      `SELECT s.id, s.shop_id, s.user_id, s.customer_name, s.payment_method, s.amount, s.notes,
+              to_char(s.sale_date, 'YYYY-MM-DD') AS date, s.created_at, s.updated_at,
+              u.name AS recorded_by_name, u.role AS recorded_by_role
+       FROM sales s
+       LEFT JOIN users u ON u.id = s.user_id
+       WHERE s.shop_id = $1 AND s.deleted_at IS NULL
+       ORDER BY s.created_at DESC`,
       [req.session.shopId]
     );
     res.json({ sales: result.rows });
@@ -923,6 +960,18 @@ app.put("/api/sales/:id", ensureDb, requireAuth, async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    const prevRes = await client.query(
+      `SELECT id, customer_name, payment_method, amount, notes, to_char(sale_date, 'YYYY-MM-DD') AS date
+       FROM sales
+       WHERE id = $1 AND shop_id = $2 AND deleted_at IS NULL`,
+      [saleId, req.session.shopId]
+    );
+    const prev = prevRes.rows[0];
+    if (!prev) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Rekod jualan tidak ditemui untuk kedai ini." });
+    }
+
     const result = await client.query(
       `UPDATE sales
        SET customer_name = $1,
@@ -946,9 +995,21 @@ app.put("/api/sales/:id", ensureDb, requireAuth, async (req, res) => {
     );
 
     const sale = result.rows[0];
-    if (!sale) {
-      await client.query("ROLLBACK");
-      return res.status(404).json({ error: "Rekod jualan tidak ditemui untuk kedai ini." });
+    const changes = [];
+    if (Number(prev.amount).toFixed(2) !== Number(sale.amount).toFixed(2)) {
+      changes.push({ field: "Jumlah", from: `RM ${Number(prev.amount).toFixed(2)}`, to: `RM ${Number(sale.amount).toFixed(2)}` });
+    }
+    if ((prev.payment_method || "") !== (sale.payment_method || "")) {
+      changes.push({ field: "Kaedah Bayaran", from: prev.payment_method || "-", to: sale.payment_method || "-" });
+    }
+    if ((prev.customer_name || "") !== (sale.customer_name || "")) {
+      changes.push({ field: "Pelanggan", from: prev.customer_name || "-", to: sale.customer_name || "-" });
+    }
+    if ((prev.notes || "") !== (sale.notes || "")) {
+      changes.push({ field: "Nota", from: prev.notes || "-", to: sale.notes || "-" });
+    }
+    if ((prev.date || "") !== (sale.date || "")) {
+      changes.push({ field: "Tarikh", from: prev.date || "-", to: sale.date || "-" });
     }
 
     await writeAuditLog(client, {
@@ -959,7 +1020,27 @@ app.put("/api/sales/:id", ensureDb, requireAuth, async (req, res) => {
       action: "UPDATE_SALE",
       entityType: "sales",
       entityId: sale.id,
-      details: { amount: sale.amount, customer_name: sale.customer_name, notes: sale.notes }
+      details: {
+        amount: sale.amount,
+        customer_name: sale.customer_name,
+        payment_method: sale.payment_method,
+        notes: sale.notes,
+        before: {
+          amount: Number(prev.amount).toFixed(2),
+          customer_name: prev.customer_name,
+          payment_method: prev.payment_method,
+          notes: prev.notes,
+          date: prev.date
+        },
+        after: {
+          amount: Number(sale.amount).toFixed(2),
+          customer_name: sale.customer_name,
+          payment_method: sale.payment_method,
+          notes: sale.notes,
+          date: sale.date
+        },
+        changes
+      }
     });
 
     await client.query("COMMIT");
@@ -1018,18 +1099,27 @@ app.delete("/api/sales/:id", ensureDb, requireAuth, requireOwner, async (req, re
 
 // --- EXPENSES & RECEIPTS ROUTES (DUIT KELUAR & GAMBAR RESIT) ---
 // Semua query ditapis dengan req.session.shopId sahaja.
+// Akaun Staff (bukan Owner) TIDAK dibenarkan melihat, memuat turun, mencipta atau mengedit 'ambilan_peribadi'.
 app.get("/api/expenses", ensureDb, requireAuth, async (req, res) => {
   try {
+    const isStaff = req.session.role !== "owner";
     const result = await pool.query(
       `SELECT e.id, e.shop_id, e.user_id, e.category, e.sub_category, e.merchant,
               e.invoice_no, e.amount, to_char(e.expense_date, 'YYYY-MM-DD') AS date,
-              e.payment_method, e.notes, e.created_at, e.updated_at,
+              e.payment_method, e.payment_status, e.paid_at,
+              to_char(e.paid_date, 'YYYY-MM-DD') AS paid_date,
+              e.paid_via, e.paid_notes,
+              (e.paid_proof IS NOT NULL AND e.paid_proof <> '') AS has_paid_proof,
+              e.notes, e.created_at, e.updated_at,
+              u.name AS recorded_by_name, u.role AS recorded_by_role,
               EXISTS (
                 SELECT 1 FROM receipts r
                 WHERE r.expense_id = e.id AND r.shop_id = e.shop_id AND r.deleted_at IS NULL
               ) AS has_receipt
        FROM expenses e
+       LEFT JOIN users u ON u.id = e.user_id
        WHERE e.shop_id = $1 AND e.deleted_at IS NULL
+         ${isStaff ? "AND e.category <> 'ambilan_peribadi'" : ""}
        ORDER BY e.created_at DESC`,
       [req.session.shopId]
     );
@@ -1044,11 +1134,14 @@ app.get("/api/files/receipt/:id", ensureDb, requireAuth, async (req, res) => {
   const expenseId = Number(req.params.id);
   if (!expenseId) return res.status(400).send("ID perbelanjaan tidak sah.");
   try {
+    const isStaff = req.session.role !== "owner";
     const result = await pool.query(
-      `SELECT id, image_data, mime_type
-       FROM receipts
-       WHERE expense_id = $1 AND shop_id = $2 AND deleted_at IS NULL
-       ORDER BY id DESC LIMIT 1`,
+      `SELECT r.id, r.image_data, r.mime_type
+       FROM receipts r
+       JOIN expenses e ON e.id = r.expense_id AND e.shop_id = r.shop_id AND e.deleted_at IS NULL
+       WHERE r.expense_id = $1 AND r.shop_id = $2 AND r.deleted_at IS NULL
+         ${isStaff ? "AND e.category <> 'ambilan_peribadi'" : ""}
+       ORDER BY r.id DESC LIMIT 1`,
       [expenseId, req.session.shopId]
     );
     const receipt = result.rows[0];
@@ -1064,11 +1157,14 @@ app.get("/api/expenses/:id/receipt", ensureDb, requireAuth, async (req, res) => 
   const expenseId = Number(req.params.id);
   if (!expenseId) return res.status(400).json({ error: "ID perbelanjaan tidak sah." });
   try {
+    const isStaff = req.session.role !== "owner";
     const result = await pool.query(
-      `SELECT id, image_data, mime_type
-       FROM receipts
-       WHERE expense_id = $1 AND shop_id = $2 AND deleted_at IS NULL
-       ORDER BY id DESC LIMIT 1`,
+      `SELECT r.id, r.image_data, r.mime_type
+       FROM receipts r
+       JOIN expenses e ON e.id = r.expense_id AND e.shop_id = r.shop_id AND e.deleted_at IS NULL
+       WHERE r.expense_id = $1 AND r.shop_id = $2 AND r.deleted_at IS NULL
+         ${isStaff ? "AND e.category <> 'ambilan_peribadi'" : ""}
+       ORDER BY r.id DESC LIMIT 1`,
       [expenseId, req.session.shopId]
     );
     const receipt = result.rows[0];
@@ -1090,13 +1186,81 @@ app.get("/api/expenses/:id/receipt", ensureDb, requireAuth, async (req, res) => 
   }
 });
 
+app.get("/api/files/expense-paid-proof/:id", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const expenseId = Number(req.params.id);
+  if (!expenseId) return res.status(400).send("ID perbelanjaan tidak sah.");
+  try {
+    const isStaff = req.session.role !== "owner";
+    const result = await pool.query(
+      `SELECT id, paid_proof
+       FROM expenses
+       WHERE id = $1 AND shop_id = $2 AND deleted_at IS NULL
+         ${isStaff ? "AND category <> 'ambilan_peribadi'" : ""}
+       LIMIT 1`,
+      [expenseId, req.session.shopId]
+    );
+    const row = result.rows[0];
+    if (!row || !row.paid_proof) return res.status(404).send("Slip bayaran supplier tidak ditemui.");
+    return await streamStoredMedia(res, row.paid_proof, "image/jpeg", `slip-supplier-${expenseId}`);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).send("Gagal memuatkan slip bayaran supplier.");
+  }
+});
+
+app.get("/api/expenses/:id/paid-proof", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const expenseId = Number(req.params.id);
+  if (!expenseId) return res.status(400).json({ error: "ID perbelanjaan tidak sah." });
+  try {
+    const isStaff = req.session.role !== "owner";
+    const result = await pool.query(
+      `SELECT id, paid_proof
+       FROM expenses
+       WHERE id = $1 AND shop_id = $2 AND deleted_at IS NULL
+         ${isStaff ? "AND category <> 'ambilan_peribadi'" : ""}
+       LIMIT 1`,
+      [expenseId, req.session.shopId]
+    );
+    const row = result.rows[0];
+    if (!row || !row.paid_proof) return res.status(404).json({ error: "Slip bayaran supplier tidak ditemui." });
+    if (String(row.paid_proof).startsWith("r2:")) {
+      const isPdf = row.paid_proof.toLowerCase().endsWith(".pdf");
+      return res.json({
+        proofImage: `/api/files/expense-paid-proof/${expenseId}?type=${isPdf ? "pdf" : "img"}`
+      });
+    }
+    res.json({ proofImage: row.paid_proof });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal memuatkan slip bayaran supplier." });
+  }
+});
+
 app.post("/api/expenses", ensureDb, requireAuth, requireActiveSubscription, async (req, res) => {
   const { category, subCategory, merchant, invoiceNo, amount, expenseDate, paymentMethod, notes, imageData } = req.body || {};
-  const validCat = category === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
+  const isStaff = req.session.role !== "owner";
+  if (isStaff && category === "ambilan_peribadi") {
+    return res.status(403).json({ error: "Akaun staff tidak dibenarkan merekod Ambilan Peribadi." });
+  }
+  const validCat = !isStaff && category === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
   const numAmount = Number(amount);
   if (!merchant || isNaN(numAmount) || numAmount <= 0) {
     return res.status(400).json({ error: "Nama supplier/kedai dan jumlah RM yang sah diperlukan." });
   }
+
+  let cleanPayMethod = String(paymentMethod || "Tunai Kedai").trim().slice(0, 60) || "Tunai Kedai";
+  if (validCat === "ambilan_peribadi" && cleanPayMethod === "Hutang Supplier") {
+    cleanPayMethod = "Tunai Kedai";
+  }
+  if (cleanPayMethod === "Hutang Supplier" && !req.session?.isSuperAdmin && req.shopSubscription?.plan !== "plus") {
+    return res.status(403).json({
+      error: "Fungsi Sumber Duit 'Hutang Supplier' hanya untuk pelan Level 3 (KiraKedai Plus+). Sila naik taraf pelan anda.",
+      upgradeRequired: true,
+      requiredPlans: ["plus"],
+      currentPlan: req.shopSubscription?.plan || "free"
+    });
+  }
+  const payStatus = validCat === "belian_kedai" && cleanPayMethod === "Hutang Supplier" ? "unpaid" : "paid";
 
   let preparedReceiptRef = null;
   let preparedReceiptMime = "image/jpeg";
@@ -1118,10 +1282,12 @@ app.post("/api/expenses", ensureDb, requireAuth, requireActiveSubscription, asyn
   try {
     await client.query("BEGIN");
     const expRes = await client.query(
-      `INSERT INTO expenses (shop_id, user_id, category, sub_category, merchant, invoice_no, amount, expense_date, payment_method, notes)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::date, CURRENT_DATE), $9, $10)
+      `INSERT INTO expenses (shop_id, user_id, category, sub_category, merchant, invoice_no, amount, expense_date, payment_method, payment_status, notes)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::date, CURRENT_DATE), $9, $10, $11)
        RETURNING id, shop_id, user_id, category, sub_category, merchant, invoice_no, amount,
-                 to_char(expense_date, 'YYYY-MM-DD') AS date, payment_method, notes, created_at, updated_at`,
+                 to_char(expense_date, 'YYYY-MM-DD') AS date, payment_method, payment_status,
+                 paid_at, to_char(paid_date, 'YYYY-MM-DD') AS paid_date, paid_via, paid_notes,
+                 notes, created_at, updated_at`,
       [
         req.session.shopId,
         req.session.userId,
@@ -1131,7 +1297,8 @@ app.post("/api/expenses", ensureDb, requireAuth, requireActiveSubscription, asyn
         (invoiceNo || "").trim(),
         numAmount.toFixed(2),
         expenseDate || null,
-        (paymentMethod || "Tunai Kedai").trim(),
+        cleanPayMethod,
+        payStatus,
         (notes || "").trim()
       ]
     );
@@ -1161,12 +1328,14 @@ app.post("/api/expenses", ensureDb, requireAuth, requireActiveSubscription, asyn
         merchant: expense.merchant,
         invoice_no: expense.invoice_no,
         amount: expense.amount,
+        payment_method: expense.payment_method,
+        payment_status: expense.payment_status,
         has_receipt: hasReceipt
       }
     });
 
     await client.query("COMMIT");
-    res.status(201).json({ expense: { ...expense, has_receipt: hasReceipt } });
+    res.status(201).json({ expense: { ...expense, has_receipt: hasReceipt, has_paid_proof: false } });
   } catch (err) {
     await client.query("ROLLBACK");
     console.error(err);
@@ -1176,10 +1345,108 @@ app.post("/api/expenses", ensureDb, requireAuth, requireActiveSubscription, asyn
   }
 });
 
-app.put("/api/expenses/:id", ensureDb, requireAuth, async (req, res) => {
+// Selesaikan bayaran untuk resit supplier yang direkod sebagai 'Hutang Supplier' (Plus+ sahaja)
+app.post("/api/expenses/:id/pay", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const expenseId = Number(req.params.id);
+  const { paidVia, paidDate, paidNotes, proofImage } = req.body || {};
+  if (!expenseId) {
+    return res.status(400).json({ error: "ID perbelanjaan tidak sah." });
+  }
+  const cleanVia = String(paidVia || "Akaun Bank Syarikat").trim().slice(0, 60) || "Akaun Bank Syarikat";
+  if (cleanVia === "Hutang Supplier") {
+    return res.status(400).json({ error: "Sila pilih sumber duit sebenar untuk menyelesaikan bayaran supplier." });
+  }
+  const cleanPaidDate = /^\d{4}-\d{2}-\d{2}$/.test(String(paidDate || "")) ? String(paidDate) : null;
+  const cleanPaidNotes = String(paidNotes || "").trim().slice(0, 300);
+
+  let storedProof = null;
+  if (
+    proofImage &&
+    typeof proofImage === "string" &&
+    (proofImage.startsWith("data:image/") || proofImage.startsWith("data:application/pdf"))
+  ) {
+    storedProof = await storeMediaPayload(proofImage, {
+      shopId: req.session.shopId,
+      folder: "supplier-payments",
+      prefix: "suppay"
+    });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const isStaff = req.session.role !== "owner";
+    const prevRes = await client.query(
+      `SELECT id, category, merchant, invoice_no, amount, payment_method, payment_status
+       FROM expenses
+       WHERE id = $1 AND shop_id = $2 AND deleted_at IS NULL
+         ${isStaff ? "AND category <> 'ambilan_peribadi'" : ""}`,
+      [expenseId, req.session.shopId]
+    );
+    const prev = prevRes.rows[0];
+    if (!prev) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Rekod resit supplier tidak ditemui." });
+    }
+
+    const updRes = await client.query(
+      `UPDATE expenses
+       SET payment_status = 'paid',
+           payment_method = $1,
+           paid_via = $1,
+           paid_date = COALESCE($2::date, CURRENT_DATE),
+           paid_at = NOW(),
+           paid_notes = $3,
+           paid_proof = COALESCE($4, paid_proof),
+           updated_at = NOW()
+       WHERE id = $5 AND shop_id = $6 AND deleted_at IS NULL
+       RETURNING id, shop_id, user_id, category, sub_category, merchant, invoice_no, amount,
+                 to_char(expense_date, 'YYYY-MM-DD') AS date, payment_method, payment_status,
+                 paid_at, to_char(paid_date, 'YYYY-MM-DD') AS paid_date, paid_via, paid_notes,
+                 (paid_proof IS NOT NULL AND paid_proof <> '') AS has_paid_proof,
+                 notes, created_at, updated_at`,
+      [cleanVia, cleanPaidDate, cleanPaidNotes, storedProof, expenseId, req.session.shopId]
+    );
+    const expense = updRes.rows[0];
+
+    await writeAuditLog(client, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "PAY_SUPPLIER_EXPENSE",
+      entityType: "expenses",
+      entityId: expense.id,
+      details: {
+        merchant: expense.merchant,
+        invoice_no: expense.invoice_no,
+        amount: expense.amount,
+        payment_method: cleanVia,
+        paid_date: expense.paid_date,
+        notes: cleanPaidNotes || undefined,
+        has_paid_proof: expense.has_paid_proof
+      }
+    });
+
+    await client.query("COMMIT");
+    res.json({ expense });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Gagal merekod bayaran supplier." });
+  } finally {
+    client.release();
+  }
+});
+
+app.put("/api/expenses/:id", ensureDb, requireAuth, requireActiveSubscription, async (req, res) => {
   const expenseId = Number(req.params.id);
   const { category, subCategory, merchant, invoiceNo, amount, expenseDate, paymentMethod, notes } = req.body || {};
-  const validCat = category === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
+  const isStaff = req.session.role !== "owner";
+  if (isStaff && category === "ambilan_peribadi") {
+    return res.status(403).json({ error: "Akaun staff tidak dibenarkan mengedit atau menukar kategori ke Ambilan Peribadi." });
+  }
+  const validCat = !isStaff && category === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
   const numAmount = Number(amount);
   if (!expenseId || !merchant || isNaN(numAmount) || numAmount <= 0) {
     return res.status(400).json({ error: "ID, nama supplier/kedai atau jumlah RM tidak sah." });
@@ -1188,6 +1455,46 @@ app.put("/api/expenses/:id", ensureDb, requireAuth, async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    const prevRes = await client.query(
+      `SELECT id, category, sub_category, merchant, invoice_no, amount,
+              to_char(expense_date, 'YYYY-MM-DD') AS date, payment_method, payment_status,
+              paid_at, paid_date, paid_via, paid_notes, notes
+       FROM expenses
+       WHERE id = $1 AND shop_id = $2 AND deleted_at IS NULL
+         ${isStaff ? "AND category <> 'ambilan_peribadi'" : ""}`,
+      [expenseId, req.session.shopId]
+    );
+    const prev = prevRes.rows[0];
+    if (!prev) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Rekod perbelanjaan tidak ditemui untuk kedai ini." });
+    }
+
+    let nextPayMethod = paymentMethod
+      ? String(paymentMethod).trim().slice(0, 60)
+      : (prev.payment_method || "Tunai Kedai");
+    if (validCat === "ambilan_peribadi" && nextPayMethod === "Hutang Supplier") {
+      nextPayMethod = "Tunai Kedai";
+    }
+    if (nextPayMethod === "Hutang Supplier" && !req.session?.isSuperAdmin && req.shopSubscription?.plan !== "plus") {
+      await client.query("ROLLBACK");
+      return res.status(403).json({
+        error: "Fungsi Sumber Duit 'Hutang Supplier' hanya untuk pelan Level 3 (KiraKedai Plus+). Sila naik taraf pelan anda.",
+        upgradeRequired: true,
+        requiredPlans: ["plus"],
+        currentPlan: req.shopSubscription?.plan || "free"
+      });
+    }
+    const nextPayStatus = validCat === "belian_kedai" && nextPayMethod === "Hutang Supplier" ? "unpaid" : "paid";
+    const wasUnpaid = prev.payment_status === "unpaid" || prev.payment_method === "Hutang Supplier";
+    const nextPaidAt = nextPayStatus === "unpaid" ? null : (wasUnpaid ? new Date() : prev.paid_at);
+    const nextPaidDate = nextPayStatus === "unpaid"
+      ? null
+      : (wasUnpaid ? new Date().toISOString().slice(0, 10) : prev.paid_date);
+    const nextPaidVia = nextPayStatus === "unpaid"
+      ? null
+      : (wasUnpaid ? nextPayMethod : prev.paid_via);
+
     const result = await client.query(
       `UPDATE expenses
        SET category = $1,
@@ -1197,11 +1504,18 @@ app.put("/api/expenses/:id", ensureDb, requireAuth, async (req, res) => {
            amount = $5,
            expense_date = COALESCE($6::date, expense_date),
            payment_method = $7,
-           notes = $8,
+           payment_status = $8,
+           paid_at = $9,
+           paid_date = $10,
+           paid_via = $11,
+           notes = $12,
            updated_at = NOW()
-       WHERE id = $9 AND shop_id = $10 AND deleted_at IS NULL
+       WHERE id = $13 AND shop_id = $14 AND deleted_at IS NULL
        RETURNING id, shop_id, user_id, category, sub_category, merchant, invoice_no, amount,
-                 to_char(expense_date, 'YYYY-MM-DD') AS date, payment_method, notes, created_at, updated_at`,
+                 to_char(expense_date, 'YYYY-MM-DD') AS date, payment_method, payment_status,
+                 paid_at, to_char(paid_date, 'YYYY-MM-DD') AS paid_date, paid_via, paid_notes,
+                 (paid_proof IS NOT NULL AND paid_proof <> '') AS has_paid_proof,
+                 notes, created_at, updated_at`,
       [
         validCat,
         validCat === "belian_kedai" ? (subCategory || "stok_parts") : null,
@@ -1209,16 +1523,39 @@ app.put("/api/expenses/:id", ensureDb, requireAuth, async (req, res) => {
         (invoiceNo || "").trim(),
         numAmount.toFixed(2),
         expenseDate || null,
-        (paymentMethod || "Tunai Kedai").trim(),
+        nextPayMethod,
+        nextPayStatus,
+        nextPaidAt,
+        nextPaidDate,
+        nextPaidVia,
         (notes || "").trim(),
         expenseId,
         req.session.shopId
       ]
     );
     const expense = result.rows[0];
-    if (!expense) {
-      await client.query("ROLLBACK");
-      return res.status(404).json({ error: "Rekod perbelanjaan tidak ditemui untuk kedai ini." });
+
+    const changes = [];
+    if (Number(prev.amount).toFixed(2) !== Number(expense.amount).toFixed(2)) {
+      changes.push({ field: "Jumlah", from: `RM ${Number(prev.amount).toFixed(2)}`, to: `RM ${Number(expense.amount).toFixed(2)}` });
+    }
+    if ((prev.merchant || "") !== (expense.merchant || "")) {
+      changes.push({ field: "Supplier/Kedai", from: prev.merchant || "-", to: expense.merchant || "-" });
+    }
+    if ((prev.category || "") !== (expense.category || "")) {
+      changes.push({ field: "Kategori", from: prev.category, to: expense.category });
+    }
+    if ((prev.payment_method || "") !== (expense.payment_method || "")) {
+      changes.push({ field: "Sumber Duit", from: prev.payment_method || "-", to: expense.payment_method || "-" });
+    }
+    if ((prev.invoice_no || "") !== (expense.invoice_no || "")) {
+      changes.push({ field: "No. Invois", from: prev.invoice_no || "-", to: expense.invoice_no || "-" });
+    }
+    if ((prev.notes || "") !== (expense.notes || "")) {
+      changes.push({ field: "Nota", from: prev.notes || "-", to: expense.notes || "-" });
+    }
+    if ((prev.date || "") !== (expense.date || "")) {
+      changes.push({ field: "Tarikh", from: prev.date || "-", to: expense.date || "-" });
     }
 
     await writeAuditLog(client, {
@@ -1229,7 +1566,32 @@ app.put("/api/expenses/:id", ensureDb, requireAuth, async (req, res) => {
       action: "UPDATE_EXPENSE",
       entityType: "expenses",
       entityId: expense.id,
-      details: { category: expense.category, merchant: expense.merchant, amount: expense.amount }
+      details: {
+        category: expense.category,
+        merchant: expense.merchant,
+        amount: expense.amount,
+        payment_method: expense.payment_method,
+        payment_status: expense.payment_status,
+        before: {
+          category: prev.category,
+          merchant: prev.merchant,
+          amount: Number(prev.amount).toFixed(2),
+          payment_method: prev.payment_method,
+          invoice_no: prev.invoice_no,
+          notes: prev.notes,
+          date: prev.date
+        },
+        after: {
+          category: expense.category,
+          merchant: expense.merchant,
+          amount: Number(expense.amount).toFixed(2),
+          payment_method: expense.payment_method,
+          invoice_no: expense.invoice_no,
+          notes: expense.notes,
+          date: expense.date
+        },
+        changes
+      }
     });
 
     await client.query("COMMIT");
@@ -1240,6 +1602,344 @@ app.put("/api/expenses/:id", ensureDb, requireAuth, async (req, res) => {
     res.status(500).json({ error: "Gagal mengemas kini rekod perbelanjaan." });
   } finally {
     client.release();
+  }
+});
+
+// --- PENGURUSAN ORDER SPARE PART (NAK DI-ORDER & DAH DI-ORDER — LEVEL 3 PLUS+ SAHAJA) ---
+app.get("/api/spare-parts", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT sp.id, sp.shop_id, sp.user_id, sp.part_name, sp.qty, sp.supplier_name,
+              sp.estimated_cost, sp.customer_ref, sp.jobsheet_no, sp.urgency, sp.status,
+              sp.order_ref, sp.tracking_no,
+              to_char(sp.ordered_date, 'YYYY-MM-DD') AS ordered_date,
+              sp.ordered_at,
+              to_char(sp.expected_date, 'YYYY-MM-DD') AS expected_date,
+              sp.received_at, sp.notes, sp.created_at, sp.updated_at,
+              u.name AS created_by_name, u.role AS created_by_role
+       FROM spare_part_orders sp
+       LEFT JOIN users u ON u.id = sp.user_id
+       WHERE sp.shop_id = $1 AND sp.deleted_at IS NULL
+       ORDER BY
+         CASE sp.status WHEN 'to_order' THEN 0 WHEN 'ordered' THEN 1 WHEN 'received' THEN 2 ELSE 3 END,
+         CASE sp.urgency WHEN 'urgent' THEN 0 ELSE 1 END,
+         sp.created_at DESC`,
+      [req.session.shopId]
+    );
+    res.json({ orders: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal mendapatkan senarai order spare part." });
+  }
+});
+
+app.post("/api/spare-parts", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const {
+    partName,
+    qty,
+    supplierName,
+    estimatedCost,
+    customerRef,
+    jobsheetNo,
+    urgency,
+    status,
+    orderRef,
+    trackingNo,
+    orderedDate,
+    expectedDate,
+    notes
+  } = req.body || {};
+
+  const cleanPart = String(partName || "").trim().slice(0, 200);
+  if (!cleanPart) {
+    return res.status(400).json({ error: "Nama barang / spare part diperlukan." });
+  }
+  const cleanQty = Math.max(1, parseInt(qty, 10) || 1);
+  const cleanCost = Math.max(0, Number(estimatedCost || 0) || 0);
+  const cleanUrgency = urgency === "urgent" ? "urgent" : "normal";
+  const cleanStatus = ["to_order", "ordered", "received"].includes(status) ? status : "to_order";
+  const cleanOrderedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(orderedDate || ""))
+    ? String(orderedDate)
+    : (cleanStatus !== "to_order" ? new Date().toISOString().slice(0, 10) : null);
+  const cleanExpectedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(expectedDate || "")) ? String(expectedDate) : null;
+
+  try {
+    const ins = await pool.query(
+      `INSERT INTO spare_part_orders (
+         shop_id, user_id, part_name, qty, supplier_name, estimated_cost,
+         customer_ref, jobsheet_no, urgency, status, order_ref, tracking_no,
+         ordered_date, ordered_at, expected_date, received_at, notes
+       )
+       VALUES (
+         $1, $2, $3, $4, $5, $6,
+         $7, $8, $9, $10, $11, $12,
+         $13::date, CASE WHEN $10 IN ('ordered', 'received') THEN NOW() ELSE NULL END,
+         $14::date, CASE WHEN $10 = 'received' THEN NOW() ELSE NULL END, $15
+       )
+       RETURNING id, shop_id, user_id, part_name, qty, supplier_name, estimated_cost,
+                 customer_ref, jobsheet_no, urgency, status, order_ref, tracking_no,
+                 to_char(ordered_date, 'YYYY-MM-DD') AS ordered_date, ordered_at,
+                 to_char(expected_date, 'YYYY-MM-DD') AS expected_date, received_at,
+                 notes, created_at, updated_at`,
+      [
+        req.session.shopId,
+        req.session.userId,
+        cleanPart,
+        cleanQty,
+        String(supplierName || "").trim().slice(0, 150),
+        cleanCost.toFixed(2),
+        String(customerRef || "").trim().slice(0, 160),
+        String(jobsheetNo || "").trim().slice(0, 40),
+        cleanUrgency,
+        cleanStatus,
+        String(orderRef || "").trim().slice(0, 120),
+        String(trackingNo || "").trim().slice(0, 120),
+        cleanOrderedDate,
+        cleanExpectedDate,
+        String(notes || "").trim().slice(0, 500)
+      ]
+    );
+    const order = ins.rows[0];
+
+    await writeAuditLog(pool, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "CREATE_SPARE_PART_ORDER",
+      entityType: "spare_part_orders",
+      entityId: order.id,
+      details: {
+        part_name: order.part_name,
+        qty: order.qty,
+        supplier_name: order.supplier_name || undefined,
+        amount: cleanCost > 0 ? order.estimated_cost : undefined,
+        status: order.status,
+        customer_name: order.customer_ref || undefined,
+        job_no: order.jobsheet_no || undefined
+      }
+    });
+
+    res.status(201).json({ order });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal menyimpan rekod spare part." });
+  }
+});
+
+app.put("/api/spare-parts/:id", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const orderId = Number(req.params.id);
+  if (!orderId) return res.status(400).json({ error: "ID rekod spare part tidak sah." });
+
+  const {
+    partName,
+    qty,
+    supplierName,
+    estimatedCost,
+    customerRef,
+    jobsheetNo,
+    urgency,
+    status,
+    orderRef,
+    trackingNo,
+    orderedDate,
+    expectedDate,
+    notes
+  } = req.body || {};
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const prevRes = await client.query(
+      `SELECT id, part_name, qty, supplier_name, estimated_cost, customer_ref, jobsheet_no,
+              urgency, status, order_ref, tracking_no,
+              to_char(ordered_date, 'YYYY-MM-DD') AS ordered_date, ordered_at,
+              to_char(expected_date, 'YYYY-MM-DD') AS expected_date, received_at, notes
+       FROM spare_part_orders
+       WHERE id = $1 AND shop_id = $2 AND deleted_at IS NULL`,
+      [orderId, req.session.shopId]
+    );
+    const prev = prevRes.rows[0];
+    if (!prev) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Rekod spare part tidak ditemui." });
+    }
+
+    const nextPart = partName !== undefined ? String(partName || "").trim().slice(0, 200) : prev.part_name;
+    if (!nextPart) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Nama barang / spare part diperlukan." });
+    }
+    const nextQty = qty !== undefined ? Math.max(1, parseInt(qty, 10) || 1) : prev.qty;
+    const nextSupplier = supplierName !== undefined ? String(supplierName || "").trim().slice(0, 150) : prev.supplier_name;
+    const nextCost = estimatedCost !== undefined ? Math.max(0, Number(estimatedCost || 0) || 0) : Number(prev.estimated_cost || 0);
+    const nextCustomer = customerRef !== undefined ? String(customerRef || "").trim().slice(0, 160) : prev.customer_ref;
+    const nextJobsheet = jobsheetNo !== undefined ? String(jobsheetNo || "").trim().slice(0, 40) : prev.jobsheet_no;
+    const nextUrgency = urgency !== undefined ? (urgency === "urgent" ? "urgent" : "normal") : prev.urgency;
+    const nextStatus = ["to_order", "ordered", "received", "cancelled"].includes(status) ? status : prev.status;
+    const nextOrderRef = orderRef !== undefined ? String(orderRef || "").trim().slice(0, 120) : prev.order_ref;
+    const nextTracking = trackingNo !== undefined ? String(trackingNo || "").trim().slice(0, 120) : prev.tracking_no;
+    const nextNotes = notes !== undefined ? String(notes || "").trim().slice(0, 500) : prev.notes;
+
+    let nextOrderedDate = orderedDate !== undefined
+      ? (/^\d{4}-\d{2}-\d{2}$/.test(String(orderedDate || "")) ? String(orderedDate) : null)
+      : prev.ordered_date;
+    if ((nextStatus === "ordered" || nextStatus === "received") && !nextOrderedDate) {
+      nextOrderedDate = new Date().toISOString().slice(0, 10);
+    }
+    if (nextStatus === "to_order" && orderedDate === undefined && prev.status !== "to_order") {
+      nextOrderedDate = null;
+    }
+
+    const nextExpectedDate = expectedDate !== undefined
+      ? (/^\d{4}-\d{2}-\d{2}$/.test(String(expectedDate || "")) ? String(expectedDate) : null)
+      : prev.expected_date;
+
+    const nextOrderedAt = nextStatus === "to_order"
+      ? null
+      : (prev.ordered_at || new Date());
+    const nextReceivedAt = nextStatus === "received"
+      ? (prev.received_at || new Date())
+      : null;
+
+    const upd = await client.query(
+      `UPDATE spare_part_orders
+       SET part_name = $1,
+           qty = $2,
+           supplier_name = $3,
+           estimated_cost = $4,
+           customer_ref = $5,
+           jobsheet_no = $6,
+           urgency = $7,
+           status = $8,
+           order_ref = $9,
+           tracking_no = $10,
+           ordered_date = $11::date,
+           ordered_at = $12,
+           expected_date = $13::date,
+           received_at = $14,
+           notes = $15,
+           updated_at = NOW()
+       WHERE id = $16 AND shop_id = $17 AND deleted_at IS NULL
+       RETURNING id, shop_id, user_id, part_name, qty, supplier_name, estimated_cost,
+                 customer_ref, jobsheet_no, urgency, status, order_ref, tracking_no,
+                 to_char(ordered_date, 'YYYY-MM-DD') AS ordered_date, ordered_at,
+                 to_char(expected_date, 'YYYY-MM-DD') AS expected_date, received_at,
+                 notes, created_at, updated_at`,
+      [
+        nextPart,
+        nextQty,
+        nextSupplier,
+        nextCost.toFixed(2),
+        nextCustomer,
+        nextJobsheet,
+        nextUrgency,
+        nextStatus,
+        nextOrderRef,
+        nextTracking,
+        nextOrderedDate,
+        nextOrderedAt,
+        nextExpectedDate,
+        nextReceivedAt,
+        nextNotes,
+        orderId,
+        req.session.shopId
+      ]
+    );
+    const order = upd.rows[0];
+
+    let actionCode = "UPDATE_SPARE_PART_ORDER";
+    if (prev.status !== "ordered" && order.status === "ordered") {
+      actionCode = "MARK_SPARE_PART_ORDERED";
+    } else if (prev.status !== "received" && order.status === "received") {
+      actionCode = "MARK_SPARE_PART_RECEIVED";
+    }
+
+    const changes = [];
+    if (prev.status !== order.status) {
+      changes.push({ field: "Status Order", from: prev.status, to: order.status });
+    }
+    if (prev.part_name !== order.part_name) {
+      changes.push({ field: "Spare Part", from: prev.part_name, to: order.part_name });
+    }
+    if (Number(prev.qty) !== Number(order.qty)) {
+      changes.push({ field: "Kuantiti", from: String(prev.qty), to: String(order.qty) });
+    }
+    if ((prev.supplier_name || "") !== (order.supplier_name || "")) {
+      changes.push({ field: "Supplier", from: prev.supplier_name || "-", to: order.supplier_name || "-" });
+    }
+    if (Number(prev.estimated_cost || 0).toFixed(2) !== Number(order.estimated_cost || 0).toFixed(2)) {
+      changes.push({
+        field: "Kos",
+        from: `RM ${Number(prev.estimated_cost || 0).toFixed(2)}`,
+        to: `RM ${Number(order.estimated_cost || 0).toFixed(2)}`
+      });
+    }
+
+    await writeAuditLog(client, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: actionCode,
+      entityType: "spare_part_orders",
+      entityId: order.id,
+      details: {
+        part_name: order.part_name,
+        qty: order.qty,
+        supplier_name: order.supplier_name || undefined,
+        amount: Number(order.estimated_cost) > 0 ? order.estimated_cost : undefined,
+        status: order.status,
+        tracking_no: order.tracking_no || undefined,
+        changes: changes.length ? changes : undefined
+      }
+    });
+
+    await client.query("COMMIT");
+    res.json({ order });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Gagal mengemas kini rekod spare part." });
+  } finally {
+    client.release();
+  }
+});
+
+app.delete("/api/spare-parts/:id", ensureDb, requireAuth, requireOwner, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
+  const orderId = Number(req.params.id);
+  if (!orderId) return res.status(400).json({ error: "ID rekod spare part tidak sah." });
+  try {
+    const del = await pool.query(
+      `UPDATE spare_part_orders
+       SET deleted_at = NOW(), deleted_by = $1
+       WHERE id = $2 AND shop_id = $3 AND deleted_at IS NULL
+       RETURNING id, part_name, qty, supplier_name, status`,
+      [req.session.userId, orderId, req.session.shopId]
+    );
+    const deleted = del.rows[0];
+    if (!deleted) {
+      return res.status(404).json({ error: "Rekod spare part tidak ditemui atau sudah dipadam." });
+    }
+    await writeAuditLog(pool, {
+      shopId: req.session.shopId,
+      userId: req.session.userId,
+      userEmail: req.session.email,
+      userRole: req.session.role,
+      action: "SOFT_DELETE_SPARE_PART_ORDER",
+      entityType: "spare_part_orders",
+      entityId: deleted.id,
+      details: {
+        part_name: deleted.part_name,
+        qty: deleted.qty,
+        supplier_name: deleted.supplier_name || undefined,
+        status: deleted.status
+      }
+    });
+    res.json({ ok: true, id: deleted.id });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal memadam rekod spare part." });
   }
 });
 
@@ -1457,6 +2157,13 @@ Panduan pengkelasan:
       [ym, req.session.shopId]
     );
 
+    const isStaff = req.session.role !== "owner";
+    const resolvedCategory = !isStaff && parsed.category === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
+    let resolvedReason = parsed.reason || "Dianalisis secara pintar.";
+    if (isStaff && /ambilan|peribadi/i.test(resolvedReason)) {
+      resolvedReason = "Resit diimbas sebagai rekod Belian Kedai. Sila semak jumlah & butiran.";
+    }
+
     res.json({
       ok: true,
       result: {
@@ -1465,9 +2172,9 @@ Panduan pengkelasan:
         date: parsed.date || new Date().toISOString().slice(0, 10),
         amount: !isNaN(cleanAmt) && cleanAmt > 0 ? cleanAmt.toFixed(2) : "",
         notes: parsed.notes || "",
-        category: parsed.category === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai",
+        category: resolvedCategory,
         subCategory: parsed.subCategory || "stok_parts",
-        reason: parsed.reason || "Dianalisis secara pintar."
+        reason: resolvedReason
       }
     });
   } catch (err) {
@@ -1726,7 +2433,7 @@ Penting:
 
 // Simpan pukal stok dari imbasan invois (+ pilihan rekod terus ke Belian Kedai)
 app.post("/api/plus/inventory/bulk-in", ensureDb, requireAuth, requireActiveSubscription, requirePlan(["plus"]), async (req, res) => {
-  const { supplier, invoiceNo, invoiceDate, recordExpense, items } = req.body || {};
+  const { supplier, invoiceNo, invoiceDate, recordExpense, expensePaymentMethod, items } = req.body || {};
   if (!Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ error: "Tiada item stok untuk disimpan." });
   }
@@ -1796,9 +2503,11 @@ app.post("/api/plus/inventory/bulk-in", ensureDb, requireAuth, requireActiveSubs
 
     let recordedExpense = false;
     if (recordExpense && totalCost > 0) {
+      const bulkPayMethod = String(expensePaymentMethod || "Akaun Bank Syarikat").trim().slice(0, 60) || "Akaun Bank Syarikat";
+      const bulkPayStatus = bulkPayMethod === "Hutang Supplier" ? "unpaid" : "paid";
       await client.query(
-        `INSERT INTO expenses (shop_id, user_id, category, sub_category, merchant, invoice_no, amount, expense_date, payment_method, notes)
-         VALUES ($1, $2, 'belian_kedai', 'stok_parts', $3, $4, $5, COALESCE($6::date, CURRENT_DATE), 'Akaun Bank Syarikat', $7)`,
+        `INSERT INTO expenses (shop_id, user_id, category, sub_category, merchant, invoice_no, amount, expense_date, payment_method, payment_status, notes)
+         VALUES ($1, $2, 'belian_kedai', 'stok_parts', $3, $4, $5, COALESCE($6::date, CURRENT_DATE), $7, $8, $9)`,
         [
           req.session.shopId,
           req.session.userId,
@@ -1806,6 +2515,8 @@ app.post("/api/plus/inventory/bulk-in", ensureDb, requireAuth, requireActiveSubs
           (invoiceNo || "").trim().slice(0, 80),
           totalCost.toFixed(2),
           invoiceDate || null,
+          bulkPayMethod,
+          bulkPayStatus,
           `Stok masuk (${saved.length} jenis barang)`
         ]
       );
@@ -3209,18 +3920,92 @@ app.post("/api/admin/r2-migrate", ensureDb, requireSuperAdmin, async (req, res) 
   }
 });
 
-// --- AUDIT LOG ---
-app.get("/api/audit-log", ensureDb, requireAuth, async (req, res) => {
+// --- AUDIT LOG (KHUSUS OWNER LEVEL 2 & LEVEL 3 — SEMAKAN AKTIVITI STAFF SIAP TARIKH & MASA) ---
+app.get("/api/audit-log", ensureDb, requireAuth, requireOwner, requireActiveSubscription, requirePlan(["pro", "plus"]), async (req, res) => {
   try {
-    const result = await pool.query(
-      `SELECT id, user_email, user_role, action, entity_type, entity_id, details, created_at
-       FROM audit_log
-       WHERE shop_id = $1
-       ORDER BY created_at DESC
-       LIMIT 50`,
-      [req.session.shopId]
-    );
-    res.json({ logs: result.rows });
+    const role = String(req.query.role || "all").trim().toLowerCase();
+    const userId = Number(req.query.userId || 0) || 0;
+    const category = String(req.query.category || "all").trim().toLowerCase();
+    const dateFrom = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.dateFrom || "")) ? String(req.query.dateFrom) : "";
+    const dateTo = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.dateTo || "")) ? String(req.query.dateTo) : "";
+    const q = String(req.query.q || "").trim().slice(0, 120);
+    const limit = Math.min(500, Math.max(10, Number(req.query.limit || 200) || 200));
+
+    const where = ["a.shop_id = $1"];
+    const params = [req.session.shopId];
+    let idx = 2;
+
+    if (role === "staff" || role === "owner") {
+      where.push(`a.user_role = $${idx++}`);
+      params.push(role);
+    }
+    if (userId > 0) {
+      where.push(`a.user_id = $${idx++}`);
+      params.push(userId);
+    }
+    if (category === "alerts") {
+      where.push(`(a.action LIKE 'UPDATE_%' OR a.action LIKE 'SOFT_DELETE_%' OR a.action LIKE 'DELETE_%')`);
+    } else if (category === "sales") {
+      where.push(`a.entity_type = 'sales'`);
+    } else if (category === "expenses") {
+      where.push(`a.entity_type = 'expenses'`);
+    } else if (category === "auth") {
+      where.push(`a.action IN ('LOGIN', 'LOGOUT', 'REGISTER_SHOP', 'CREATE_STAFF', 'UPDATE_SHOP_SETTINGS')`);
+    } else if (category === "plus") {
+      where.push(`a.entity_type IN ('inventory_items', 'jobsheets', 'documents', 'document_payments', 'spare_part_orders')`);
+    } else if (category === "supplier") {
+      where.push(`(a.entity_type = 'spare_part_orders' OR a.action = 'PAY_SUPPLIER_EXPENSE')`);
+    }
+    if (dateFrom) {
+      where.push(`(a.created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date >= $${idx++}::date`);
+      params.push(dateFrom);
+    }
+    if (dateTo) {
+      where.push(`(a.created_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date <= $${idx++}::date`);
+      params.push(dateTo);
+    }
+    if (q) {
+      where.push(`(COALESCE(u.name, '') ILIKE $${idx} OR a.user_email ILIKE $${idx} OR a.action ILIKE $${idx} OR a.details::text ILIKE $${idx})`);
+      params.push(`%${q}%`);
+      idx++;
+    }
+
+    params.push(limit);
+    const [logsRes, usersRes] = await Promise.all([
+      pool.query(
+        `SELECT a.id, a.user_id, COALESCE(u.name, a.user_email) AS user_name,
+                a.user_email, a.user_role, a.action, a.entity_type, a.entity_id, a.details, a.created_at
+         FROM audit_log a
+         LEFT JOIN users u ON u.id = a.user_id
+         WHERE ${where.join(" AND ")}
+         ORDER BY a.created_at DESC
+         LIMIT $${idx}`,
+        params
+      ),
+      pool.query(
+        `SELECT id, name, email, role
+         FROM users
+         WHERE shop_id = $1
+         ORDER BY CASE WHEN role = 'owner' THEN 0 ELSE 1 END, name ASC`,
+        [req.session.shopId]
+      )
+    ]);
+
+    const logs = logsRes.rows;
+    const staffActions = logs.filter((l) => l.user_role !== "owner").length;
+    const staffEdits = logs.filter(
+      (l) => l.user_role !== "owner" && /^(UPDATE_|SOFT_DELETE_|DELETE_)/.test(String(l.action || ""))
+    ).length;
+
+    res.json({
+      logs,
+      summary: {
+        total: logs.length,
+        staffActions,
+        staffEdits
+      },
+      users: usersRes.rows
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Gagal membaca audit log." });

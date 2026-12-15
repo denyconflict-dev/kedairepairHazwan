@@ -154,10 +154,20 @@ function getCurrentPlan() {
   return currentUser?.subscription?.plan || "free";
 }
 
-function applyPaymentOptionsForPlan(isPersonal) {
-  const sel = $("recPayment");
+function isStaffUser() {
+  return Boolean(currentUser && currentUser.role !== "owner");
+}
+
+function isOwnerProOrPlus() {
+  const plan = getCurrentPlan();
+  return Boolean(currentUser && currentUser.role === "owner" && (plan === "pro" || plan === "plus"));
+}
+
+function applyPaymentOptionsForPlan(isPersonal, selectId = "recPayment", allowDebt = true) {
+  const sel = $(selectId);
   if (!sel) return;
   const current = sel.value;
+  const canUseDebt = Boolean(allowDebt && getCurrentPlan() === "plus");
   const opts = isPersonal
     ? [
         ["Tunai", "Tunai"],
@@ -167,10 +177,15 @@ function applyPaymentOptionsForPlan(isPersonal) {
     : [
         ["Tunai Kedai", "Tunai Kedai (Laci)"],
         ["Akaun Bank Syarikat", "Akaun Bank Syarikat"],
-        ["Duit Sendiri (Claim)", "Duit Sendiri (Nak Claim)"]
+        ["Duit Sendiri (Claim)", "Duit Sendiri (Nak Claim)"],
+        ...(canUseDebt ? [["Hutang Supplier", "Hutang Supplier (Belum Bayar)"]] : [])
       ];
   sel.innerHTML = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
-  if (opts.some(([v]) => v === current)) sel.value = current;
+  if (opts.some(([v]) => v === current)) {
+    sel.value = current;
+  } else {
+    sel.value = opts[0][0];
+  }
 }
 
 function updateSubscriptionUI() {
@@ -180,6 +195,8 @@ function updateSubscriptionUI() {
   const isPlus = plan === "plus";
   const isProOrPlus = plan === "pro" || plan === "plus";
   const isPersonal = !isProOrPlus;
+  const isStaff = isStaffUser();
+  const canViewAudit = isOwnerProOrPlus();
 
   // Kawalan UI mengikut Level 1 (free/personal), Level 2 (pro), Level 3 (plus)
   if ($("simpleIncomeCard")) $("simpleIncomeCard").classList.toggle("hidden", isProOrPlus);
@@ -191,12 +208,30 @@ function updateSubscriptionUI() {
   if ($("plusLockedCard")) $("plusLockedCard").classList.toggle("hidden", isPlus);
   if ($("plusMainWrap")) $("plusMainWrap").classList.toggle("hidden", !isPlus);
 
-  // Pengoptimuman Level 1 (Personal Use): sembunyikan medan kedai / supplier / Niagawan
-  if ($("kpiShopCard")) $("kpiShopCard").classList.toggle("hidden", isPersonal);
-  if ($("kpiSalesLabel")) $("kpiSalesLabel").textContent = isPersonal ? "Jumlah Duit Masuk" : "Jumlah Jualan (Masuk)";
-  if ($("kpiPersonalLabel")) $("kpiPersonalLabel").textContent = isPersonal ? "Jumlah Duit Keluar" : "Ambilan Peribadi";
-  if ($("kpiProfitLabel")) $("kpiProfitLabel").textContent = isPersonal ? "Baki Bersih (Masuk - Keluar)" : "Untung Kedai (Jualan - Belian)";
-  if ($("recCatToggleWrap")) $("recCatToggleWrap").classList.toggle("hidden", isPersonal);
+  // Kawalan Tab Khas Hutang Supplier & Order Spare Part (Khusus Level 3 Plus+ Sahaja)
+  const hasPlusSession = Boolean(currentUser && isPlus);
+  if ($("dashSupplierShortcut")) $("dashSupplierShortcut").classList.toggle("hidden", !hasPlusSession);
+  if ($("recordsSubNav")) $("recordsSubNav").classList.toggle("hidden", !hasPlusSession);
+  if ($("supplierPlusHubBar")) $("supplierPlusHubBar").classList.toggle("hidden", !hasPlusSession);
+  if ($("supplierSmeNav")) $("supplierSmeNav").classList.add("hidden");
+  if (!hasPlusSession && $("view-supplier")?.classList.contains("active")) {
+    switchView("dashboard");
+  }
+
+  // Kawalan butang Log Aktiviti / Audit (Owner Level 2 & Level 3 sahaja)
+  if ($("btnDashAuditLog")) $("btnDashAuditLog").classList.toggle("hidden", !canViewAudit);
+  if ($("btnViewAudit")) $("btnViewAudit").classList.toggle("hidden", !canViewAudit);
+
+  // Pengoptimuman Level 1 (Personal Use) & Sekatan Staff (Sembunyikan fungsi Ambilan Peribadi)
+  if ($("kpiShopCard")) $("kpiShopCard").classList.toggle("hidden", !isStaff && isPersonal);
+  if ($("kpiPersonalCard")) $("kpiPersonalCard").classList.remove("hidden");
+  if (!isStaff) {
+    if ($("kpiSalesLabel")) $("kpiSalesLabel").textContent = isPersonal ? "Jumlah Duit Masuk" : "Jumlah Jualan (Masuk)";
+    if ($("kpiShopLabel")) $("kpiShopLabel").textContent = "Belian Kedai (Kos)";
+    if ($("kpiPersonalLabel")) $("kpiPersonalLabel").textContent = isPersonal ? "Jumlah Duit Keluar" : "Ambilan Peribadi";
+    if ($("kpiProfitLabel")) $("kpiProfitLabel").textContent = isPersonal ? "Baki Bersih (Masuk - Keluar)" : "Untung Kedai (Jualan - Belian)";
+  }
+  if ($("recCatToggleWrap")) $("recCatToggleWrap").classList.toggle("hidden", isPersonal || isStaff);
   if ($("recInvoiceWrap")) $("recInvoiceWrap").classList.toggle("hidden", isPersonal);
   if ($("recMerchantLabel")) $("recMerchantLabel").textContent = isPersonal ? "Perbelanjaan (Pilihan)" : "Nama Supplier / Kedai";
   if ($("recMerchant")) {
@@ -206,10 +241,46 @@ function updateSubscriptionUI() {
   if ($("recNotes")) {
     $("recNotes").placeholder = isPersonal ? "cth: Makan tengahari / Bil elektrik" : "cth: Bateri Asus / Postage";
   }
+  if ($("receiptHintText")) {
+    $("receiptHintText").innerHTML = isStaff
+      ? "Tak perlu simpan kertas resit! Gambar resit disimpan terus ke sistem untuk rekod <strong>Belian Kedai</strong>."
+      : "Tak perlu simpan kertas resit! Gambar resit disimpan terus dalam telefon/pelayar dan sistem akan kesan automatik sama ada ia <strong>Belian Kedai</strong> atau <strong>Ambilan Peribadi</strong>.";
+  }
+  if ($("btnManualNoReceipt")) {
+    $("btnManualNoReceipt").textContent = isStaff
+      ? "Isi Manual (Tanpa Resit — Belian Kedai)"
+      : "Isi Manual (Tanpa Resit — cth: Makan Tepi Jalan)";
+  }
   document.querySelectorAll(".quick-manual-shop").forEach((b) => b.classList.toggle("hidden", isPersonal));
-  document.querySelectorAll(".quick-manual-personal").forEach((b) => b.classList.toggle("hidden", !isPersonal));
-  applyPaymentOptionsForPlan(isPersonal);
-  if (isPersonal && $("recCategory")) {
+  document.querySelectorAll(".quick-manual-personal").forEach((b) => b.classList.toggle("hidden", !isPersonal || isStaff));
+  document.querySelectorAll(".quick-manual-ambilan").forEach((b) => {
+    if (isStaff) {
+      b.classList.add("hidden");
+    } else if (!b.classList.contains("quick-manual-personal")) {
+      b.classList.remove("hidden");
+    }
+  });
+  const optAmbilan = $("optFilterAmbilan");
+  if (optAmbilan) {
+    optAmbilan.hidden = isStaff;
+    optAmbilan.disabled = isStaff;
+    if (isStaff && $("filterType")?.value === "ambilan_peribadi") {
+      $("filterType").value = "all";
+    }
+  }
+  const optHutang = $("optFilterHutang");
+  if (optHutang) {
+    optHutang.hidden = !isPlus;
+    optHutang.disabled = !isPlus;
+    if (!isPlus && $("filterType")?.value === "hutang_supplier") {
+      $("filterType").value = "all";
+    }
+  }
+  const allowRecDebt = isPlus && ($("recCategory")?.value !== "ambilan_peribadi" || isStaff);
+  applyPaymentOptionsForPlan(isPersonal, "recPayment", allowRecDebt);
+  if (isStaff && $("recCategory")) {
+    setReceiptCategory("belian_kedai");
+  } else if (isPersonal && $("recCategory")) {
     setReceiptCategory("ambilan_peribadi");
   }
   if ($("settingsPersonalWrap")) $("settingsPersonalWrap").classList.toggle("hidden", !isPersonal);
@@ -236,7 +307,7 @@ function updateSubscriptionUI() {
     banner.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <span><strong>Level 1 (Percuma)</strong>: Catat Duit Keluar/Masuk &amp; Imbas Resit${pendingNote}</span>
-        <button type="button" class="btn btn-primary btn-sm" onclick="openUpgradeModal()">Naik Taraf Level 2 / 3</button>
+        ${!isStaff ? `<button type="button" class="btn btn-primary btn-sm" onclick="openUpgradeModal()">Naik Taraf Level 2 / 3</button>` : ""}
       </div>
     `;
   } else if (sub.plan === "pro") {
@@ -247,7 +318,7 @@ function updateSubscriptionUI() {
     banner.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <span><strong>Level 2 (SME)</strong> Aktif${pendingNote}</span>
-        <button type="button" class="btn btn-accent btn-sm" onclick="openUpgradeModal()">Naik Taraf Plus+</button>
+        ${!isStaff ? `<button type="button" class="btn btn-accent btn-sm" onclick="openUpgradeModal()">Naik Taraf Plus+</button>` : ""}
       </div>
     `;
   } else {
@@ -255,15 +326,18 @@ function updateSubscriptionUI() {
   }
 }
 
+let staffDefaultPeriodApplied = false;
+
 function updateAuthUI() {
   const btn = $("btnAccount");
   if (currentUser) {
     const plan = getCurrentPlan();
     const isPersonal = plan === "free";
+    const isStaff = isStaffUser();
     btn.textContent = `${currentUser.role === "owner" ? "" : ""} ${currentUser.name}`;
     const displayTitle = isPersonal
       ? (currentUser.shopName && currentUser.shopName !== "Akaun Peribadi" ? currentUser.shopName : "Kewangan Peribadi")
-      : (currentUser.shopName || "Jualan • Belian Kedai • Ambilan");
+      : (currentUser.shopName || (isStaff ? "Jualan • Belian Kedai" : "Jualan • Belian Kedai • Ambilan"));
     $("shopTitle").textContent = displayTitle;
     $("settingShopName").value = currentUser.shopName || "";
     if ($("settingPersonalName")) {
@@ -292,13 +366,21 @@ function updateAuthUI() {
       <strong>Pengguna:</strong> ${escapeHtml(currentUser.name)} (${escapeHtml(currentUser.email)})<br/>
       <strong>Peranan:</strong> <span class="tag tag-jualan">${currentUser.role.toUpperCase()}</span>
       <span class="tag tag-kedai" style="margin-left:4px;">${planLabel}</span>
-      <div style="margin-top:8px;">
-        <button type="button" class="btn btn-primary btn-sm" onclick="openUpgradeModal()">Pilih / Naik Taraf Pelan</button>
-      </div>
+      ${!isStaff ? `<div style="margin-top:8px;"><button type="button" class="btn btn-primary btn-sm" onclick="openUpgradeModal()">Pilih / Naik Taraf Pelan</button></div>` : ""}
     `;
     const isProOrPlus = sub && (sub.plan === "pro" || sub.plan === "plus");
     $("ownerTools").classList.toggle("hidden", currentUser.role !== "owner" || !isProOrPlus);
+    if (isStaff && !staffDefaultPeriodApplied && $("dashPeriod")) {
+      $("dashPeriod").value = "today";
+      staffDefaultPeriodApplied = true;
+    }
+    if (isOwnerProOrPlus()) {
+      loadShopStaffList();
+    } else if ($("staffListWrap")) {
+      $("staffListWrap").innerHTML = "";
+    }
   } else {
+    staffDefaultPeriodApplied = false;
     btn.textContent = "Log Masuk";
     $("shopTitle").textContent = "Jualan • Belian Kedai • Ambilan";
     $("settingShopName").value = "";
@@ -306,6 +388,7 @@ function updateAuthUI() {
     $("authGuestPane").classList.remove("hidden");
     $("authUserPane").classList.add("hidden");
     $("auditLogBox").classList.add("hidden");
+    if ($("staffListWrap")) $("staffListWrap").innerHTML = "";
   }
   updateSubscriptionUI();
   renderPresets();
@@ -315,6 +398,7 @@ function updateAuthUI() {
 async function refreshTransactions() {
   if (!currentUser) {
     transactions = [];
+    if (typeof sparePartOrdersCache !== "undefined") sparePartOrdersCache = [];
     renderAll();
     return;
   }
@@ -323,6 +407,7 @@ async function refreshTransactions() {
       apiFetch("/api/sales"),
       apiFetch("/api/expenses")
     ]);
+    const isStaff = isStaffUser();
     const mappedSales = sales.map((s) => ({
       id: `sale_${s.id}`,
       dbId: s.id,
@@ -332,27 +417,42 @@ async function refreshTransactions() {
       paymentMethod: s.payment_method,
       amount: Number(s.amount),
       notes: s.notes,
-      createdAt: s.created_at
+      recordedByName: s.recorded_by_name || "",
+      recordedByRole: s.recorded_by_role || "",
+      createdAt: s.created_at,
+      updatedAt: s.updated_at
     }));
-    const mappedExpenses = expenses.map((ex) => ({
-      id: `exp_${ex.id}`,
-      dbId: ex.id,
-      type: ex.category,
-      subCategory: ex.sub_category,
-      date: ex.date,
-      merchant: ex.merchant,
-      invoiceNo: ex.invoice_no,
-      paymentMethod: ex.payment_method,
-      amount: Number(ex.amount),
-      notes: ex.notes,
-      hasReceipt: Boolean(ex.has_receipt),
-      createdAt: ex.created_at
-    }));
+    const mappedExpenses = expenses
+      .filter((ex) => !isStaff || ex.category !== "ambilan_peribadi")
+      .map((ex) => ({
+        id: `exp_${ex.id}`,
+        dbId: ex.id,
+        type: ex.category,
+        subCategory: ex.sub_category,
+        date: ex.date,
+        merchant: ex.merchant,
+        invoiceNo: ex.invoice_no,
+        paymentMethod: ex.payment_method,
+        paymentStatus: ex.payment_status || (ex.payment_method === "Hutang Supplier" ? "unpaid" : "paid"),
+        paidDate: ex.paid_date || "",
+        paidVia: ex.paid_via || "",
+        paidNotes: ex.paid_notes || "",
+        hasPaidProof: Boolean(ex.has_paid_proof),
+        amount: Number(ex.amount),
+        notes: ex.notes,
+        hasReceipt: Boolean(ex.has_receipt),
+        recordedByName: ex.recorded_by_name || "",
+        recordedByRole: ex.recorded_by_role || "",
+        createdAt: ex.created_at,
+        updatedAt: ex.updated_at
+      }));
     transactions = [...mappedSales, ...mappedExpenses].sort(
       (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
     );
-    if (getCurrentPlan() === "plus") {
+    const plan = getCurrentPlan();
+    if (plan === "plus") {
       loadPlusData();
+      loadSparePartOrders();
     }
   } catch (err) {
     console.warn("Gagal muat rekod dari pelayan:", err);
@@ -610,14 +710,21 @@ window.kkPrompt = function ({
 };
 
 // --- Navigation ---
-function switchView(viewName) {
+function switchView(viewName, navHint = "") {
+  if (viewName === "supplier" && getCurrentPlan() !== "plus") {
+    openUpgradeModal();
+    return;
+  }
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
   const target = $(`view-${viewName}`);
   if (target) target.classList.add("active");
-  document.querySelectorAll(`.nav-btn[data-goto="${viewName}"]`).forEach((b) => b.classList.add("active"));
+  const navKey = viewName === "supplier"
+    ? (navHint || "plus")
+    : viewName;
+  document.querySelectorAll(`.nav-btn[data-goto="${navKey}"]`).forEach((b) => b.classList.add("active"));
   if (viewName !== "receipt") stopCamera();
-  if ((viewName === "dashboard" || viewName === "records") && currentUser) {
+  if ((viewName === "dashboard" || viewName === "records" || viewName === "supplier") && currentUser) {
     renderAll();
     refreshTransactions();
   }
@@ -919,7 +1026,8 @@ window.printThermalReceipt = function (order, mode = "receipt") {
 };
 
 function loadSettings() {
-  const shopName = currentUser?.shopName || "Jualan • Belian Kedai • Ambilan";
+  const isStaff = isStaffUser();
+  const shopName = currentUser?.shopName || (isStaff ? "Jualan • Belian Kedai" : "Jualan • Belian Kedai • Ambilan");
   const bizType = currentUser?.businessType || "custom";
   $("shopTitle").textContent = shopName;
   $("settingShopName").value = currentUser?.shopName || "";
@@ -933,14 +1041,32 @@ function loadSettings() {
   renderPosOrderQueue();
 }
 
+function formatShortTimeMY(isoStr) {
+  if (!isoStr) return "";
+  try {
+    return new Intl.DateTimeFormat("ms-MY", {
+      timeZone: "Asia/Kuala_Lumpur",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true
+    }).format(new Date(isoStr));
+  } catch {
+    return "";
+  }
+}
+
 // --- Dashboard ---
 function renderDashboard() {
   const period = $("dashPeriod").value;
   const today = todayStr();
   const monthPrefix = today.slice(0, 7);
+  const weekRange = getReportRange("weekly", today);
+  const isStaff = isStaffUser();
 
   const filtered = transactions.filter((tx) => {
+    if (isStaff && tx.type === "ambilan_peribadi") return false;
     if (period === "today") return tx.date === today;
+    if (period === "week") return (tx.date || "") >= weekRange.start && (tx.date || "") <= weekRange.end;
     if (period === "month") return (tx.date || "").startsWith(monthPrefix);
     return true;
   });
@@ -963,48 +1089,97 @@ function renderDashboard() {
     }
   });
 
-  const isPersonal = getCurrentPlan() === "free";
-  const totalOut = shop + personal;
-  const totalOutCount = shopCount + personalCount;
-  const profit = isPersonal ? sales - totalOut : sales - shop;
-  const netCash = sales - shop - personal;
-
-  $("kpiSales").textContent = formatRM(sales);
-  $("kpiSalesCount").textContent = `${salesCount} transaksi`;
-  $("kpiShop").textContent = formatRM(shop);
-  $("kpiShopCount").textContent = `${shopCount} resit`;
-  $("kpiPersonal").textContent = formatRM(isPersonal ? totalOut : personal);
-  $("kpiPersonalCount").textContent = `${isPersonal ? totalOutCount : personalCount} resit`;
-  $("kpiProfit").textContent = formatRM(profit);
-  $("kpiNetAfterDraw").textContent = isPersonal
-    ? `Baki bersih tempoh ini: ${formatRM(profit)}`
-    : `Baki tunai lepas ambilan: ${formatRM(netCash)}`;
-
-  const barBase = Math.max(1, sales + totalOut);
-  const inPct = sales + totalOut === 0 ? 50 : Math.round((sales / barBase) * 100);
-  const outPct = sales + totalOut === 0 ? 0 : 100 - inPct;
-  if ($("heroInBar")) $("heroInBar").style.width = `${inPct}%`;
-  if ($("heroOutBar")) $("heroOutBar").style.width = `${outPct}%`;
-
   const allSales = transactions.filter((t) => t.type === "jualan");
-  const dailyTotal = allSales.filter((t) => t.date === today).reduce((s, t) => s + Number(t.amount || 0), 0);
-  const monthlyTotal = allSales.filter((t) => (t.date || "").startsWith(monthPrefix)).reduce((s, t) => s + Number(t.amount || 0), 0);
+  const dailySalesList = allSales.filter((t) => t.date === today);
+  const weeklySalesList = allSales.filter((t) => (t.date || "") >= weekRange.start && (t.date || "") <= weekRange.end);
+  const monthlySalesList = allSales.filter((t) => (t.date || "").startsWith(monthPrefix));
+
+  const dailyTotal = dailySalesList.reduce((s, t) => s + Number(t.amount || 0), 0);
+  const weeklyTotal = weeklySalesList.reduce((s, t) => s + Number(t.amount || 0), 0);
+  const monthlyTotal = monthlySalesList.reduce((s, t) => s + Number(t.amount || 0), 0);
+
   if ($("sumDailySales")) $("sumDailySales").textContent = formatRM(dailyTotal);
-  if ($("sumCurrentSales")) $("sumCurrentSales").textContent = formatRM(sales);
+  if ($("sumWeeklySales")) $("sumWeeklySales").textContent = formatRM(weeklyTotal);
   if ($("sumMonthlySales")) $("sumMonthlySales").textContent = formatRM(monthlyTotal);
+
+  if (isStaff) {
+    // Mod Staff: hanya paparkan jualan Harian, Mingguan & Bulanan tanpa sebarang tolakan ambilan
+    const periodTitleMap = {
+      today: "Jumlah Jualan (Hari Ini)",
+      week: "Jumlah Jualan (Minggu Ini)",
+      month: "Jumlah Jualan (Bulan Ini)",
+      all: "Jumlah Jualan (Semua Masa)"
+    };
+    if ($("heroCardTitle")) $("heroCardTitle").textContent = "Ringkasan Jualan";
+    if ($("heroCashflowBarWrap")) $("heroCashflowBarWrap").classList.add("hidden");
+    if ($("kpiProfitLabel")) $("kpiProfitLabel").textContent = periodTitleMap[period] || "Jumlah Jualan";
+    $("kpiProfit").textContent = formatRM(sales);
+    $("kpiNetAfterDraw").textContent = `${salesCount} transaksi jualan`;
+
+    if ($("kpiShopCard")) $("kpiShopCard").classList.remove("hidden");
+    if ($("kpiPersonalCard")) $("kpiPersonalCard").classList.remove("hidden");
+    if ($("kpiShopDot")) $("kpiShopDot").className = "dot dot-in";
+    if ($("kpiPersonalDot")) $("kpiPersonalDot").className = "dot dot-in";
+
+    if ($("kpiSalesLabel")) $("kpiSalesLabel").textContent = "Jualan Harian";
+    $("kpiSales").textContent = formatRM(dailyTotal);
+    $("kpiSalesCount").textContent = `${dailySalesList.length} transaksi`;
+
+    if ($("kpiShopLabel")) $("kpiShopLabel").textContent = "Jualan Mingguan";
+    $("kpiShop").textContent = formatRM(weeklyTotal);
+    $("kpiShopCount").textContent = `${weeklySalesList.length} transaksi`;
+
+    if ($("kpiPersonalLabel")) $("kpiPersonalLabel").textContent = "Jualan Bulanan";
+    $("kpiPersonal").textContent = formatRM(monthlyTotal);
+    $("kpiPersonalCount").textContent = `${monthlySalesList.length} transaksi`;
+  } else {
+    const isPersonal = getCurrentPlan() === "free";
+    const totalOut = shop + personal;
+    const totalOutCount = shopCount + personalCount;
+    const profit = isPersonal ? sales - totalOut : sales - shop;
+    const netCash = sales - shop - personal;
+
+    if ($("heroCardTitle")) $("heroCardTitle").textContent = "Ringkasan Kewangan";
+    if ($("heroCashflowBarWrap")) $("heroCashflowBarWrap").classList.remove("hidden");
+    if ($("kpiShopCard")) $("kpiShopCard").classList.toggle("hidden", isPersonal);
+    if ($("kpiShopDot")) $("kpiShopDot").className = "dot dot-shop";
+    if ($("kpiPersonalDot")) $("kpiPersonalDot").className = "dot dot-out";
+    if ($("kpiSalesLabel")) $("kpiSalesLabel").textContent = isPersonal ? "Jumlah Duit Masuk" : "Jumlah Jualan (Masuk)";
+    if ($("kpiShopLabel")) $("kpiShopLabel").textContent = "Belian Kedai (Kos)";
+    if ($("kpiPersonalLabel")) $("kpiPersonalLabel").textContent = isPersonal ? "Jumlah Duit Keluar" : "Ambilan Peribadi";
+    if ($("kpiProfitLabel")) $("kpiProfitLabel").textContent = isPersonal ? "Baki Bersih (Masuk - Keluar)" : "Untung Kedai (Jualan - Belian)";
+
+    $("kpiSales").textContent = formatRM(sales);
+    $("kpiSalesCount").textContent = `${salesCount} transaksi`;
+    $("kpiShop").textContent = formatRM(shop);
+    $("kpiShopCount").textContent = `${shopCount} resit`;
+    $("kpiPersonal").textContent = formatRM(isPersonal ? totalOut : personal);
+    $("kpiPersonalCount").textContent = `${isPersonal ? totalOutCount : personalCount} resit`;
+    $("kpiProfit").textContent = formatRM(profit);
+    $("kpiNetAfterDraw").textContent = isPersonal
+      ? `Baki bersih tempoh ini: ${formatRM(profit)}`
+      : `Baki tunai lepas ambilan: ${formatRM(netCash)}`;
+
+    const barBase = Math.max(1, sales + totalOut);
+    const inPct = sales + totalOut === 0 ? 50 : Math.round((sales / barBase) * 100);
+    const outPct = sales + totalOut === 0 ? 0 : 100 - inPct;
+    if ($("heroInBar")) $("heroInBar").style.width = `${inPct}%`;
+    if ($("heroOutBar")) $("heroOutBar").style.width = `${outPct}%`;
+  }
 
   renderChannelBreakdown(filtered.filter((t) => t.type === "jualan"));
 
+  const visibleTx = isStaff ? transactions.filter((t) => t.type !== "ambilan_peribadi") : transactions;
   const dashRecentEl = $("dashRecentList");
   if (dashRecentEl) {
-    const top4 = transactions.slice(0, 4);
+    const top4 = visibleTx.slice(0, 4);
     dashRecentEl.innerHTML = top4.length
       ? top4.map(renderTxRow).join("")
       : '<p class="empty-msg">Belum ada transaksi. Mula rekod jualan atau imbas resit!</p>';
   }
 
   const recentEl = $("recentList");
-  const recent = transactions.slice(0, 20);
+  const recent = visibleTx.slice(0, 20);
   if (recentEl) {
     recentEl.innerHTML = recent.length
       ? recent.map(renderTxRow).join("")
@@ -1031,30 +1206,53 @@ function getNiagawanCategory(tx) {
   return SUBCAT_LABELS[tx.subCategory]?.niagawan || "Belian / Kos Jualan";
 }
 
+function isUnpaidSupplierTx(tx) {
+  return Boolean(tx && tx.type === "belian_kedai" && (tx.paymentStatus === "unpaid" || tx.paymentMethod === "Hutang Supplier"));
+}
+
 function renderTxRow(tx) {
   const sign = tx.type === "jualan" ? "+" : "-";
   const title = tx.type === "jualan" ? (tx.customer || "Pelanggan Walk-in") : (tx.merchant || "Pembekal");
   const hasImg = Boolean(tx.imageData || tx.hasReceipt);
+  const isUnpaidDebt = isUnpaidSupplierTx(tx);
+  const isSettledDebt = Boolean(tx.type === "belian_kedai" && !isUnpaidDebt && tx.paidVia);
   const subLabel = tx.type === "belian_kedai" && tx.subCategory && SUBCAT_LABELS[tx.subCategory]
     ? `<span class="tag" style="background:rgba(245,158,11,.12);color:#fcd34d;">${SUBCAT_LABELS[tx.subCategory].short}</span>`
     : "";
+  const debtBadge = isUnpaidDebt
+    ? `<span class="tag tag-hutang-pending">Hutang Supplier • Belum Bayar</span>`
+    : isSettledDebt
+      ? `<span class="tag tag-hutang-settled">Hutang Lunas (${escapeHtml(tx.paidDate || tx.paidVia)})</span>`
+      : "";
   const editHandler = tx.type === "jualan" ? `openEditSale('${tx.id}')` : `openEditExpense('${tx.id}')`;
+  const showAuditMeta = isOwnerProOrPlus() && tx.dbId;
+  const timeStr = showAuditMeta ? formatShortTimeMY(tx.createdAt) : "";
+  const isEdited = showAuditMeta && tx.updatedAt && tx.createdAt && (new Date(tx.updatedAt) - new Date(tx.createdAt) > 5000);
+  const recorderMeta = showAuditMeta && tx.recordedByName
+    ? ` • Oleh: ${escapeHtml(tx.recordedByName)} (${tx.recordedByRole === "owner" ? "Owner" : "Staff"})`
+    : "";
+  const sourceMeta = tx.type !== "jualan" && tx.paymentMethod
+    ? ` • ${escapeHtml(tx.paymentMethod)}`
+    : "";
   return `
-    <div class="tx-item" data-id="${tx.id}">
+    <div class="tx-item ${isUnpaidDebt ? "tx-item-unpaid" : ""}" data-id="${tx.id}">
       <div class="tx-left">
         <div class="tx-title">${escapeHtml(title)}${tx.invoiceNo ? ` <small style="color:var(--muted);font-weight:400;">#${escapeHtml(tx.invoiceNo)}</small>` : ""}</div>
-        <div class="tx-meta">${tx.date}${tx.notes ? ` • ${escapeHtml(tx.notes)}` : tx.paymentMethod ? ` • ${escapeHtml(tx.paymentMethod)}` : ""}</div>
+        <div class="tx-meta">${tx.date}${timeStr ? ` • ${timeStr}` : ""}${tx.notes ? ` • ${escapeHtml(tx.notes)}` : ""}${sourceMeta}${recorderMeta}</div>
         <div>
           <span class="tag tag-${tx.type}">${getTypeLabel(tx.type)}</span>
           ${subLabel}
+          ${debtBadge}
           ${hasImg ? '<span class="tag" style="background:rgba(59,130,246,.15);color:#93c5fd;">Ada Resit</span>' : ""}
+          ${isEdited ? '<span class="tag tag-edited">Diedit</span>' : ""}
         </div>
       </div>
       <div class="tx-right">
         <span class="tx-amount amt-${tx.type}">${sign} ${formatRM(tx.amount)}</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          ${isUnpaidDebt && tx.dbId && getCurrentPlan() === "plus" ? `<button class="btn btn-primary btn-sm" onclick="openPaySupplierModal(${tx.dbId})" title="Selesaikan Bayaran Supplier">Bayar</button>` : ""}
           ${tx.type === "jualan" ? `<button class="btn btn-secondary btn-sm" onclick="reprintSaleThermal('${tx.id}')" title="Cetak Resit Thermal">Cetak</button>` : ""}
-          ${hasImg ? `<button class="btn btn-secondary btn-sm" onclick="viewReceipt('${tx.id}')">Resit</button>` : ""}
+          ${hasImg || tx.hasPaidProof ? `<button class="btn btn-secondary btn-sm" onclick="viewReceipt('${tx.id}')">Resit</button>` : ""}
           ${tx.dbId ? `<button class="btn btn-secondary btn-sm" onclick="${editHandler}" title="Edit">Edit</button>` : ""}
           ${(!tx.dbId || (currentUser && currentUser.role === "owner")) ? `<button class="btn btn-secondary btn-sm" onclick="removeTx('${tx.id}')" title="Padam">Padam</button>` : ""}
         </div>
@@ -1169,7 +1367,7 @@ function buildWhatsAppSalesReportText(periodType = reportPeriodType, refDate = r
     lines.push(`*Pecahan Saluran:*`);
     r.channels.forEach((c) => lines.push(`${c.label}: ${formatRM(c.total)} (${c.count} bil)`));
   }
-  if (r.shopExp > 0) {
+  if (!isStaffUser() && r.shopExp > 0) {
     lines.push(`-------------------------`);
     lines.push(`Belian Kedai: ${formatRM(r.shopExp)}`);
     lines.push(`*Untung Kasar:* ${formatRM(r.grossProfit)}`);
@@ -1192,6 +1390,7 @@ function openSalesReportModal(focusDate = null, periodType = null) {
 
 function renderSalesReportModal() {
   const r = buildPeriodReportData(reportPeriodType, reportRefDate);
+  const isStaff = isStaffUser();
   const tabBtn = (key, label) =>
     `<button type="button" class="btn btn-sm ${reportPeriodType === key ? "btn-primary" : "btn-secondary"}" onclick="setReportPeriod('${key}')">${label}</button>`;
   const channelRows = r.channels
@@ -1221,7 +1420,7 @@ function renderSalesReportModal() {
       ${channelRows}
     </div>` : `<p class="empty-msg" style="padding:8px;">Tiada jualan direkod untuk tempoh ini.</p>`}
 
-    ${r.shopExp > 0 ? `
+    ${!isStaff && r.shopExp > 0 ? `
     <div style="background:var(--glass-subtle);padding:10px 12px;border-radius:12px;">
       <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>Belian Kedai</span><strong>${formatRM(r.shopExp)}</strong></div>
       <div style="display:flex;justify-content:space-between;padding:4px 0 0;margin-top:4px;border-top:1px solid var(--border);"><span><strong>Untung Kasar</strong></span><strong>${formatRM(r.grossProfit)}</strong></div>
@@ -1544,19 +1743,23 @@ async function handleReceiptPDFSelected(file) {
 }
 
 function applyScanResult(res) {
+  const isStaff = isStaffUser();
   $("scanBadge").textContent = `Siap (${res.source})`;
   $("recMerchant").value = res.merchant || "";
   $("recInvoiceNo").value = res.invoiceNo || "";
   $("recAmount").value = res.amount || "";
   $("recDate").value = res.date || todayStr();
   $("recNotes").value = res.notes || "";
-  setReceiptCategory(res.category, res.subCategory);
+  setReceiptCategory(isStaff ? "belian_kedai" : res.category, res.subCategory);
 
   if (res.reason) {
     const isPersonal = getCurrentPlan() === "free";
-    const reasonText = isPersonal && /belian kedai/i.test(res.reason)
+    let reasonText = isPersonal && /belian kedai/i.test(res.reason)
       ? `Resit diimbas (${res.source}) — sila semak jumlah & butiran di bawah.`
       : res.reason;
+    if (isStaff && /ambilan|peribadi/i.test(reasonText)) {
+      reasonText = `Resit diimbas sebagai Belian Kedai (${res.source}) — sila semak jumlah & butiran di bawah.`;
+    }
     $("aiReasonBox").textContent = `Pengesanan Pintar: ${reasonText}`;
     $("aiReasonBox").classList.remove("hidden");
   }
@@ -1572,31 +1775,41 @@ function openManualNoReceipt() {
   $("aiReasonBox").classList.add("hidden");
   $("scanBadge").textContent = "Tanpa Resit (Manual)";
   $("receiptAnalyzerCard").classList.remove("hidden");
-  setReceiptCategory("ambilan_peribadi");
+  setReceiptCategory(isStaffUser() ? "belian_kedai" : "ambilan_peribadi");
 }
 
 function setReceiptCategory(cat, subCat) {
   const isPersonal = getCurrentPlan() === "free";
-  const valid = isPersonal || cat === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
+  const isStaff = isStaffUser();
+  const valid = isStaff
+    ? "belian_kedai"
+    : (isPersonal || cat === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai");
   $("recCategory").value = valid;
   $("subCategoryWrap").classList.toggle("hidden", isPersonal || valid !== "belian_kedai");
   if (subCat && $("recSubCategory").querySelector(`option[value="${subCat}"]`)) {
     $("recSubCategory").value = subCat;
   }
-  document.querySelectorAll(".cat-btn").forEach((b) => {
+  applyPaymentOptionsForPlan(isPersonal, "recPayment", !isPersonal && valid === "belian_kedai");
+  document.querySelectorAll("#recCatToggleWrap .cat-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.cat === valid);
   });
 }
 
 // --- Records & CSV Export ---
 function renderRecords() {
+  const isStaff = isStaffUser();
   const typeFilter = $("filterType").value;
   const query = $("searchRecords").value.trim().toLowerCase();
 
   const filtered = transactions.filter((tx) => {
-    if (typeFilter !== "all" && tx.type !== typeFilter) return false;
+    if (isStaff && tx.type === "ambilan_peribadi") return false;
+    if (typeFilter === "hutang_supplier") {
+      if (!isUnpaidSupplierTx(tx)) return false;
+    } else if (typeFilter !== "all" && tx.type !== typeFilter) {
+      return false;
+    }
     if (query) {
-      const hay = `${tx.merchant || ""} ${tx.invoiceNo || ""} ${tx.customer || ""} ${tx.notes || ""} ${tx.date}`.toLowerCase();
+      const hay = `${tx.merchant || ""} ${tx.invoiceNo || ""} ${tx.customer || ""} ${tx.notes || ""} ${tx.paymentMethod || ""} ${tx.date}`.toLowerCase();
       if (!hay.includes(query)) return false;
     }
     return true;
@@ -1619,17 +1832,49 @@ window.viewReceipt = async function (id) {
       showToast(err.message);
     }
   }
+  let paidProofSrc = "";
+  if (tx.hasPaidProof && tx.dbId) {
+    try {
+      const data = await apiFetch(`/api/expenses/${tx.dbId}/paid-proof`);
+      paidProofSrc = data?.proofImage || "";
+    } catch {}
+  }
+
+  const isUnpaidDebt = isUnpaidSupplierTx(tx);
   $("modalTitle").textContent = `${tx.merchant || "Resit"} (${formatRM(tx.amount)})`;
   const receiptPreviewHtml = imgSrc
     ? renderProofPreviewHtml(imgSrc, `resit-${tx.dbId || tx.id}`)
     : "";
+  const paidProofHtml = paidProofSrc
+    ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+         <p style="margin:0 0 6px;font-weight:700;font-size:0.84rem;color:var(--accent);">Slip / Bukti Bayaran Supplier:</p>
+         ${renderProofPreviewHtml(paidProofSrc, `slip-supplier-${tx.dbId || tx.id}`)}
+       </div>`
+    : "";
+  const debtStatusHtml = isUnpaidDebt
+    ? `<div class="pay-supplier-alert">
+         <div>
+           <strong>Status: BELUM BAYAR (Hutang Supplier)</strong>
+           <small style="display:block;color:var(--muted);">Resit telah direkod. Tekan butang di bawah apabila bayaran kepada supplier telah dibuat.</small>
+         </div>
+         ${tx.dbId && getCurrentPlan() === "plus" ? `<button type="button" class="btn btn-primary full-width" style="margin-top:8px;" onclick="$('receiptModal').classList.add('hidden');openPaySupplierModal(${tx.dbId});">Bayar Resit Supplier Ini Sekarang</button>` : ""}
+       </div>`
+    : tx.paidVia
+      ? `<div class="pay-supplier-settled-box">
+           <strong>Status Hutang: LUNAS</strong><br/>
+           <small>Dibayar pada <strong>${escapeHtml(tx.paidDate || "-")}</strong> melalui <strong>${escapeHtml(tx.paidVia)}</strong>${tx.paidNotes ? ` • Nota: ${escapeHtml(tx.paidNotes)}` : ""}</small>
+         </div>`
+      : "";
+
   $("modalBody").innerHTML = `
     ${receiptPreviewHtml}
+    ${debtStatusHtml}
     <p><strong>Kategori:</strong> ${getTypeLabel(tx.type)}</p>
     <p><strong>No. Invois / Resit:</strong> ${escapeHtml(tx.invoiceNo || "-")}</p>
-    <p><strong>Tarikh:</strong> ${tx.date}</p>
-    <p><strong>Sumber Duit:</strong> ${escapeHtml(tx.paymentMethod || "-")}</p>
+    <p><strong>Tarikh Resit:</strong> ${tx.date}</p>
+    <p><strong>Sumber Duit:</strong> ${escapeHtml(isUnpaidDebt ? "Hutang Supplier (Belum Bayar)" : (tx.paymentMethod || "-"))}</p>
     <p><strong>Nota:</strong> ${escapeHtml(tx.notes || "-")}</p>
+    ${paidProofHtml}
   `;
   $("receiptModal").classList.remove("hidden");
 };
@@ -1638,10 +1883,15 @@ window.openEditExpense = function (id) {
   const tx = transactions.find((t) => t.id === id);
   if (!tx || !tx.dbId) return;
   const isPersonal = getCurrentPlan() === "free";
+  const isStaff = isStaffUser();
+  if (isStaff && tx.type === "ambilan_peribadi") return;
   $("editExpId").value = tx.dbId;
-  $("editExpCat").value = isPersonal || tx.type === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai";
-  if ($("editExpCatWrap")) $("editExpCatWrap").classList.toggle("hidden", isPersonal);
-  $("editExpSubWrap").classList.toggle("hidden", isPersonal || $("editExpCat").value !== "belian_kedai");
+  const catVal = isStaff
+    ? "belian_kedai"
+    : (isPersonal || tx.type === "ambilan_peribadi" ? "ambilan_peribadi" : "belian_kedai");
+  $("editExpCat").value = catVal;
+  if ($("editExpCatWrap")) $("editExpCatWrap").classList.toggle("hidden", isPersonal || isStaff);
+  $("editExpSubWrap").classList.toggle("hidden", isPersonal || catVal !== "belian_kedai");
   if ($("editExpInvoiceWrap")) $("editExpInvoiceWrap").classList.toggle("hidden", isPersonal);
   if ($("editExpMerchantLabel")) $("editExpMerchantLabel").textContent = isPersonal ? "Perbelanjaan (Pilihan)" : "Nama Supplier / Kedai";
   $("editExpMerchant").required = !isPersonal;
@@ -1650,6 +1900,13 @@ window.openEditExpense = function (id) {
   $("editExpInvoice").value = tx.invoiceNo || "";
   $("editExpAmount").value = Number(tx.amount).toFixed(2);
   $("editExpDate").value = tx.date || todayStr();
+  applyPaymentOptionsForPlan(isPersonal, "editExpPayment", !isPersonal && catVal === "belian_kedai");
+  if ($("editExpPayment")) {
+    const targetPay = isUnpaidSupplierTx(tx) ? "Hutang Supplier" : (tx.paymentMethod || "");
+    if (Array.from($("editExpPayment").options).some((o) => o.value === targetPay)) {
+      $("editExpPayment").value = targetPay;
+    }
+  }
   $("editExpNotes").value = tx.notes || "";
   $("editExpenseModal").classList.remove("hidden");
 };
@@ -1696,19 +1953,22 @@ window.removeTx = async function (id) {
 };
 
 function exportCSV() {
-  if (!transactions.length) {
+  const exportList = isStaffUser()
+    ? transactions.filter((t) => t.type !== "ambilan_peribadi")
+    : transactions;
+  if (!exportList.length) {
     showToast("Tiada data untuk dieksport.");
     return;
   }
   const headers = ["Tarikh", "Jenis", "Kategori Akaun", "Nama/Supplier", "No. Invois/Resit", "Jumlah (RM)", "Kaedah Bayaran", "Nota", "Ada Resit Digital"];
-  const rows = transactions.map((t) => [
+  const rows = exportList.map((t) => [
     t.date,
     getTypeLabel(t.type),
     `"${getNiagawanCategory(t)}"`,
     `"${String(t.type === "jualan" ? t.customer || "Walk-in" : t.merchant || "").replace(/"/g, '""')}"`,
     `"${String(t.invoiceNo || "").replace(/"/g, '""')}"`,
     Number(t.amount || 0).toFixed(2),
-    `"${String(t.paymentMethod || "").replace(/"/g, '""')}"`,
+    `"${String(isUnpaidSupplierTx(t) ? "Hutang Supplier (Belum Bayar)" : (t.paymentMethod || "")).replace(/"/g, '""')}"`,
     `"${String(t.notes || "").replace(/"/g, '""')}"`,
     t.imageData || t.hasReceipt ? "Ya" : "Tidak"
   ]);
@@ -1727,6 +1987,7 @@ function exportCSV() {
 function renderAll() {
   renderDashboard();
   renderRecords();
+  if (typeof renderSupplierHub === "function") renderSupplierHub();
 }
 
 async function handleGoogleCredentialResponse(response) {
@@ -2046,7 +2307,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     e.target.value = "";
   });
 
-  document.querySelectorAll(".cat-btn").forEach((btn) => {
+  document.querySelectorAll("#recCatToggleWrap .cat-btn").forEach((btn) => {
     btn.addEventListener("click", () => setReceiptCategory(btn.dataset.cat));
   });
 
@@ -2063,7 +2324,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
     const isPersonal = getCurrentPlan() === "free";
-    const cat = isPersonal ? "ambilan_peribadi" : $("recCategory").value;
+    const isStaff = isStaffUser();
+    const cat = isStaff ? "belian_kedai" : (isPersonal ? "ambilan_peribadi" : $("recCategory").value);
+    const selectedPay = $("recPayment").value;
     const notesVal = $("recNotes").value.trim();
     const merchantVal = $("recMerchant").value.trim() || (isPersonal ? (notesVal || "Perbelanjaan Peribadi") : "");
     try {
@@ -2076,7 +2339,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           merchant: merchantVal,
           invoiceNo: isPersonal ? "" : $("recInvoiceNo").value.trim(),
           amount,
-          paymentMethod: $("recPayment").value,
+          paymentMethod: selectedPay,
           notes: notesVal,
           imageData: currentReceiptImage
         })
@@ -2084,10 +2347,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       await refreshTransactions();
       currentReceiptImage = null;
       $("receiptForm").reset();
-      if (isPersonal) setReceiptCategory("ambilan_peribadi");
+      if (isStaff) setReceiptCategory("belian_kedai");
+      else if (isPersonal) setReceiptCategory("ambilan_peribadi");
+      else setReceiptCategory("belian_kedai");
       $("receiptAnalyzerCard").classList.add("hidden");
-      showToast(`${isPersonal ? "Perbelanjaan" : getTypeLabel(cat)} (${formatRM(amount)}) berjaya disimpan!`);
-      switchView("dashboard");
+      if (cat === "belian_kedai" && selectedPay === "Hutang Supplier") {
+        showToast(`Hutang Supplier (${formatRM(amount)}) direkod ke Bayaran Pending Supplier!`);
+        openSupplierHub("pending_pay");
+      } else {
+        showToast(`${isPersonal ? "Perbelanjaan" : getTypeLabel(cat)} (${formatRM(amount)}) berjaya disimpan!`);
+        switchView("dashboard");
+      }
     } catch (err) {
       showToast(err.message);
     }
@@ -2461,16 +2731,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
   $("editExpCat").addEventListener("change", () => {
-    $("editExpSubWrap").classList.toggle("hidden", $("editExpCat").value !== "belian_kedai");
+    const isPersonal = getCurrentPlan() === "free";
+    const isBelian = $("editExpCat").value === "belian_kedai";
+    $("editExpSubWrap").classList.toggle("hidden", !isBelian);
+    applyPaymentOptionsForPlan(isPersonal, "editExpPayment", !isPersonal && isBelian);
   });
 
   $("editExpenseForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const isPersonal = getCurrentPlan() === "free";
+    const isStaff = isStaffUser();
     const expId = $("editExpId").value;
-    const cat = isPersonal ? "ambilan_peribadi" : $("editExpCat").value;
+    const cat = isStaff ? "belian_kedai" : (isPersonal ? "ambilan_peribadi" : $("editExpCat").value);
     const notesVal = $("editExpNotes").value.trim();
     const merchantVal = $("editExpMerchant").value.trim() || (isPersonal ? (notesVal || "Perbelanjaan Peribadi") : "");
+    const payVal = $("editExpPayment")?.value || undefined;
     try {
       await apiFetch(`/api/expenses/${expId}`, {
         method: "PUT",
@@ -2481,6 +2756,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           invoiceNo: isPersonal ? "" : $("editExpInvoice").value.trim(),
           amount: parseFloat($("editExpAmount").value),
           expenseDate: $("editExpDate").value,
+          paymentMethod: payVal,
           notes: notesVal
         })
       });
@@ -2574,6 +2850,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         })
       });
       $("addStaffForm").reset();
+      loadShopStaffList();
       showToast(`Akaun staff ${staff.name} dicipta!`);
     } catch (err) {
       showToast(err.message);
@@ -2589,19 +2866,65 @@ document.addEventListener("DOMContentLoaded", async () => {
     showToast("Berjaya log keluar.");
   });
 
-  $("btnViewAudit").addEventListener("click", async () => {
-    const box = $("auditLogBox");
-    box.classList.toggle("hidden");
-    if (box.classList.contains("hidden")) return;
-    try {
-      const { logs } = await apiFetch("/api/audit-log");
-      box.innerHTML = logs.length
-        ? logs.map((l) => `<div style="border-bottom:1px solid var(--border);padding:4px 0;"><strong>${escapeHtml(l.action)}</strong> • ${escapeHtml(l.user_email)} (${l.user_role})<br/><span style="color:var(--muted);">${new Date(l.created_at).toLocaleString()}</span></div>`).join("")
-        : "Tiada rekod audit lagi.";
-    } catch (err) {
-      box.textContent = err.message;
+  $("btnViewAudit")?.addEventListener("click", () => {
+    $("authModal")?.classList.add("hidden");
+    openAuditLogModal();
+  });
+
+  $("btnDashAuditLog")?.addEventListener("click", () => {
+    openAuditLogModal();
+  });
+
+  $("btnCloseAuditModal")?.addEventListener("click", () => {
+    $("auditLogModal")?.classList.add("hidden");
+  });
+
+  $("auditLogModal")?.querySelector(".modal-backdrop")?.addEventListener("click", () => {
+    $("auditLogModal")?.classList.add("hidden");
+  });
+
+  $("btnRefreshAudit")?.addEventListener("click", () => loadAuditLogs());
+  $("auditFilterRole")?.addEventListener("change", () => loadAuditLogs());
+  $("auditFilterCategory")?.addEventListener("change", () => loadAuditLogs());
+  $("auditDateFrom")?.addEventListener("change", () => {
+    document.querySelectorAll(".audit-date-preset").forEach((b) => b.classList.remove("active"));
+    loadAuditLogs();
+  });
+  $("auditDateTo")?.addEventListener("change", () => {
+    document.querySelectorAll(".audit-date-preset").forEach((b) => b.classList.remove("active"));
+    loadAuditLogs();
+  });
+  $("auditSearchInput")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      loadAuditLogs();
     }
   });
+  document.querySelectorAll(".audit-date-preset").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".audit-date-preset").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const preset = btn.dataset.preset;
+      const today = todayStr();
+      if (preset === "today") {
+        $("auditDateFrom").value = today;
+        $("auditDateTo").value = today;
+      } else if (preset === "7d") {
+        const d = new Date();
+        d.setDate(d.getDate() - 6);
+        $("auditDateFrom").value = ymdLocal(d);
+        $("auditDateTo").value = today;
+      } else if (preset === "month") {
+        $("auditDateFrom").value = `${today.slice(0, 7)}-01`;
+        $("auditDateTo").value = today;
+      } else {
+        $("auditDateFrom").value = "";
+        $("auditDateTo").value = "";
+      }
+      loadAuditLogs();
+    });
+  });
+  $("btnExportAuditCsv")?.addEventListener("click", exportAuditLogsCsv);
 
   $("editSaleForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -2917,10 +3240,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     if ($("invScanBadge")) $("invScanBadge").textContent = "AI Gemini";
   });
 
+  $("invScanRecordExpense")?.addEventListener("change", () => {
+    if ($("invScanPayMethod")) {
+      $("invScanPayMethod").disabled = !$("invScanRecordExpense").checked;
+    }
+  });
+
   $("btnConfirmInvScan")?.addEventListener("click", async () => {
     const valid = invScanDraftItems.filter((it) => it.name && it.qty > 0);
     if (!valid.length) return showToast("Sila pastikan sekurang-kurangnya 1 item mempunyai nama.");
     try {
+      const expPayMethod = $("invScanPayMethod")?.value || "Akaun Bank Syarikat";
       const res = await apiFetch("/api/plus/inventory/bulk-in", {
         method: "POST",
         body: JSON.stringify({
@@ -2928,6 +3258,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           invoiceNo: $("invScanNo")?.value.trim() || "",
           invoiceDate: $("invScanDate")?.value || todayStr(),
           recordExpense: Boolean($("invScanRecordExpense")?.checked),
+          expensePaymentMethod: expPayMethod,
           items: valid
         })
       });
@@ -2936,13 +3267,20 @@ document.addEventListener("DOMContentLoaded", async () => {
       if ($("invScanBadge")) $("invScanBadge").textContent = "AI Gemini";
       await loadPlusData();
       if (res.recordedExpense) await refreshTransactions();
-      showToast(`Berjaya! ${res.addedCount} item baru, ${res.updatedCount} stok ditambah${res.recordedExpense ? " & direkod ke Belian Kedai" : ""}!`);
+      const expNote = res.recordedExpense
+        ? (expPayMethod === "Hutang Supplier" ? " & direkod ke Hutang Supplier (Pending)" : " & direkod ke Belian Kedai")
+        : "";
+      showToast(`Berjaya! ${res.addedCount} item baru, ${res.updatedCount} stok ditambah${expNote}!`);
     } catch (err) {
       showToast(err.message);
     }
   });
   document.querySelectorAll(".plus-tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (btn.dataset.plustab === "supplier") {
+        openSupplierHub("all", "plus");
+        return;
+      }
       document.querySelectorAll(".plus-tab-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       document.querySelectorAll(".plus-subtab").forEach((p) => p.classList.add("hidden"));
@@ -5106,3 +5444,928 @@ window.sendPaymentReceiptWhatsApp = function (docId, paymentId) {
   const encoded = encodeURIComponent(lines.join("\n"));
   window.open(waPhone ? `https://wa.me/${waPhone}?text=${encoded}` : `https://wa.me/?text=${encoded}`, "_blank");
 };
+
+// --- LOG AKTIVITI & AUDIT REKOD (OWNER LEVEL 2 & LEVEL 3 SAHAJA) ---
+let auditLogsCache = [];
+
+const AUDIT_ACTION_META = {
+  LOGIN: { label: "Log Masuk", tone: "info" },
+  LOGOUT: { label: "Log Keluar", tone: "muted" },
+  REGISTER_SHOP: { label: "Daftar Akaun Kedai", tone: "info" },
+  CREATE_STAFF: { label: "Cipta Akaun Staff", tone: "info" },
+  UPDATE_SHOP_SETTINGS: { label: "Ubah Tetapan Kedai", tone: "warn" },
+  CREATE_SALE: { label: "Rekod Jualan POS", tone: "ok" },
+  CREATE_BULK_SALES: { label: "Rekod Jualan Manual (Pukal)", tone: "ok" },
+  UPDATE_SALE: { label: "Edit Rekod Jualan", tone: "warn" },
+  SOFT_DELETE_SALE: { label: "Padam Rekod Jualan", tone: "danger" },
+  CREATE_EXPENSE: { label: "Rekod Perbelanjaan", tone: "ok" },
+  PAY_SUPPLIER_EXPENSE: { label: "Bayar Hutang Supplier", tone: "ok" },
+  UPDATE_EXPENSE: { label: "Edit Perbelanjaan", tone: "warn" },
+  SOFT_DELETE_EXPENSE: { label: "Padam Perbelanjaan", tone: "danger" },
+  CREATE_SPARE_PART_ORDER: { label: "Tambah Spare Part (Order)", tone: "ok" },
+  MARK_SPARE_PART_ORDERED: { label: "Tandakan Part Dah Di-Order", tone: "info" },
+  MARK_SPARE_PART_RECEIVED: { label: "Tandakan Part Dah Sampai", tone: "ok" },
+  UPDATE_SPARE_PART_ORDER: { label: "Edit Rekod Spare Part", tone: "warn" },
+  SOFT_DELETE_SPARE_PART_ORDER: { label: "Padam Rekod Spare Part", tone: "danger" },
+  REQUEST_UPGRADE: { label: "Mohon Naik Taraf Pelan", tone: "info" },
+  BULK_STOCK_IN: { label: "Stok Masuk Pukal (AI)", tone: "ok" },
+  BULK_IN_INVENTORY: { label: "Stok Masuk Pukal", tone: "ok" },
+  CREATE_INVENTORY: { label: "Tambah Item Stok", tone: "ok" },
+  UPDATE_INVENTORY: { label: "Edit Item Stok", tone: "warn" },
+  SOFT_DELETE_INVENTORY: { label: "Padam Item Stok", tone: "danger" },
+  CREATE_JOBSHEET: { label: "Cipta Jobsheet", tone: "ok" },
+  UPDATE_JOBSHEET: { label: "Edit Jobsheet", tone: "warn" },
+  SOFT_DELETE_JOBSHEET: { label: "Padam Jobsheet", tone: "danger" },
+  CREATE_DOCUMENT: { label: "Cipta Dokumen", tone: "ok" },
+  CONVERT_QUOTATION_TO_INVOICE: { label: "Tukar Quotation ke Invois", tone: "ok" },
+  CREATE_DOCUMENT_PAYMENT: { label: "Rekod Bayaran Dokumen", tone: "ok" },
+  UPDATE_DOCUMENT: { label: "Edit Dokumen", tone: "warn" },
+  SOFT_DELETE_DOCUMENT: { label: "Padam Dokumen", tone: "danger" },
+  SOFT_DELETE_DOCUMENT_PAYMENT: { label: "Padam Bayaran Dokumen", tone: "danger" }
+};
+
+function formatAuditDateTimeMY(isoStr) {
+  if (!isoStr) return { date: "-", time: "-", full: "-" };
+  try {
+    const dt = new Date(isoStr);
+    const date = new Intl.DateTimeFormat("ms-MY", {
+      timeZone: "Asia/Kuala_Lumpur",
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    }).format(dt);
+    const time = new Intl.DateTimeFormat("ms-MY", {
+      timeZone: "Asia/Kuala_Lumpur",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true
+    }).format(dt);
+    return { date, time, full: `${date}, ${time}` };
+  } catch {
+    return { date: String(isoStr), time: "", full: String(isoStr) };
+  }
+}
+
+function summarizeAuditDetailsText(log) {
+  const d = log.details || {};
+  const parts = [];
+  if (Array.isArray(d.changes) && d.changes.length) {
+    parts.push("Perubahan: " + d.changes.map((c) => `${c.field} (${c.from} -> ${c.to})`).join("; "));
+  }
+  if (d.part_name) parts.push(`Spare Part: ${d.part_name}${d.qty ? ` x${d.qty}` : ""}`);
+  if (d.amount !== undefined && d.amount !== null && d.amount !== "") {
+    parts.push(`Jumlah: RM ${Number(d.amount).toFixed(2)}`);
+  }
+  if (d.totalAmount !== undefined) {
+    parts.push(`Jumlah Pukal: RM ${Number(d.totalAmount).toFixed(2)} (${d.count || 0} saluran)`);
+  }
+  if (d.customer_name) parts.push(`Pelanggan: ${d.customer_name}`);
+  if (d.merchant || d.supplier_name) parts.push(`Supplier/Kedai: ${d.merchant || d.supplier_name}`);
+  if (d.category) parts.push(`Kategori: ${d.category === "ambilan_peribadi" ? "Ambilan Peribadi" : "Belian Kedai"}`);
+  if (d.payment_method) parts.push(`Kaedah: ${d.payment_method}`);
+  if (d.tracking_no) parts.push(`Tracking: ${d.tracking_no}`);
+  if (d.staffName || d.staffEmail) parts.push(`Staff: ${d.staffName || ""} (${d.staffEmail || ""})`);
+  if (d.doc_no) parts.push(`Dokumen: ${d.doc_no}`);
+  if (d.job_no) parts.push(`Jobsheet: ${d.job_no}`);
+  if (d.notes) parts.push(`Nota: ${d.notes}`);
+  return parts.join(" | ") || "-";
+}
+
+function renderAuditDetailsHtml(log) {
+  const d = log.details || {};
+  const blocks = [];
+
+  if (Array.isArray(d.changes) && d.changes.length) {
+    const rows = d.changes
+      .map(
+        (c) =>
+          `<div class="audit-diff-row"><span class="audit-diff-field">${escapeHtml(c.field)}:</span> <span class="audit-diff-from">${escapeHtml(c.from)}</span> <span class="audit-diff-arrow">→</span> <span class="audit-diff-to">${escapeHtml(c.to)}</span></div>`
+      )
+      .join("");
+    blocks.push(`<div class="audit-diff-box">${rows}</div>`);
+  }
+
+  const metaBits = [];
+  if (d.part_name) {
+    metaBits.push(`Part: <strong>${escapeHtml(d.part_name)}${d.qty ? ` x${Number(d.qty)}` : ""}</strong>`);
+  }
+  if (d.amount !== undefined && d.amount !== null && d.amount !== "") {
+    metaBits.push(`<strong>RM ${Number(d.amount).toFixed(2)}</strong>`);
+  }
+  if (d.totalAmount !== undefined) {
+    metaBits.push(`<strong>RM ${Number(d.totalAmount).toFixed(2)}</strong> (${Number(d.count || 0)} saluran)`);
+  }
+  if (d.customer_name) metaBits.push(`Pelanggan: ${escapeHtml(d.customer_name)}`);
+  if (d.merchant || d.supplier_name) metaBits.push(`Supplier: ${escapeHtml(d.merchant || d.supplier_name)}`);
+  if (d.category) {
+    metaBits.push(`Kategori: ${d.category === "ambilan_peribadi" ? "Ambilan Peribadi" : "Belian Kedai"}`);
+  }
+  if (d.payment_method) metaBits.push(`Sumber/Kaedah: ${escapeHtml(d.payment_method)}`);
+  if (d.tracking_no) metaBits.push(`Tracking: ${escapeHtml(d.tracking_no)}`);
+  if (d.staffName || d.staffEmail) {
+    metaBits.push(`Akaun Staff: ${escapeHtml(d.staffName || "")} (${escapeHtml(d.staffEmail || "")})`);
+  }
+  if (d.doc_no) metaBits.push(`No. Dok: ${escapeHtml(d.doc_no)}`);
+  if (d.job_no) metaBits.push(`Jobsheet: ${escapeHtml(d.job_no)}`);
+  if (d.invoice_no) metaBits.push(`Invois: #${escapeHtml(d.invoice_no)}`);
+  if (d.notes) metaBits.push(`Nota: ${escapeHtml(d.notes)}`);
+  if (Array.isArray(d.channels) && d.channels.length) {
+    metaBits.push(
+      d.channels.map((c) => `${escapeHtml(c.paymentMethod)}: RM ${Number(c.amount || 0).toFixed(2)}`).join(", ")
+    );
+  }
+
+  if (metaBits.length) {
+    blocks.push(`<div class="audit-item-details">${metaBits.join(" &bull; ")}</div>`);
+  }
+  return blocks.join("");
+}
+
+async function loadShopStaffList() {
+  const wrap = $("staffListWrap");
+  if (!wrap || !isOwnerProOrPlus()) return;
+  try {
+    const { users } = await apiFetch("/api/auth/staff");
+    const staffOnly = (users || []).filter((u) => u.role !== "owner");
+    if (!staffOnly.length) {
+      wrap.innerHTML = `<p style="color:var(--muted);margin:4px 0 0;">Belum ada akaun staff dicipta.</p>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <div style="font-weight:600;margin-bottom:4px;color:var(--muted);">Senarai Akaun Staff Aktif (${staffOnly.length}):</div>
+      ${staffOnly
+        .map(
+          (u) =>
+            `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);">
+              <span><strong>${escapeHtml(u.name)}</strong> <small style="color:var(--muted);">(${escapeHtml(u.email)})</small></span>
+              <span class="tag tag-kedai">STAFF</span>
+            </div>`
+        )
+        .join("")}
+    `;
+  } catch {
+    wrap.innerHTML = "";
+  }
+}
+
+async function openAuditLogModal() {
+  if (!isOwnerProOrPlus()) {
+    showToast("Fungsi Log Aktiviti hanya tersedia untuk akaun Owner Level 2 (SME) & Level 3 (Plus+).");
+    return;
+  }
+  $("auditLogModal")?.classList.remove("hidden");
+  await loadAuditLogs();
+}
+
+async function loadAuditLogs() {
+  const listEl = $("auditLogList");
+  if (!listEl || !isOwnerProOrPlus()) return;
+  listEl.innerHTML = `<p class="empty-msg">Memuatkan log aktiviti...</p>`;
+
+  const roleSelectVal = $("auditFilterRole")?.value || "all";
+  const category = $("auditFilterCategory")?.value || "all";
+  const dateFrom = $("auditDateFrom")?.value || "";
+  const dateTo = $("auditDateTo")?.value || "";
+  const q = ($("auditSearchInput")?.value || "").trim();
+
+  const qs = new URLSearchParams();
+  if (roleSelectVal.startsWith("user:")) {
+    qs.set("userId", roleSelectVal.slice(5));
+  } else if (roleSelectVal === "staff" || roleSelectVal === "owner") {
+    qs.set("role", roleSelectVal);
+  }
+  if (category && category !== "all") qs.set("category", category);
+  if (dateFrom) qs.set("dateFrom", dateFrom);
+  if (dateTo) qs.set("dateTo", dateTo);
+  if (q) qs.set("q", q);
+  qs.set("limit", "300");
+
+  try {
+    const data = await apiFetch(`/api/audit-log?${qs.toString()}`);
+    const logs = Array.isArray(data.logs) ? data.logs : [];
+    const summary = data.summary || { total: logs.length, staffActions: 0, staffEdits: 0 };
+    auditLogsCache = logs;
+
+    if ($("auditStatTotal")) $("auditStatTotal").textContent = String(summary.total || 0);
+    if ($("auditStatStaff")) $("auditStatStaff").textContent = String(summary.staffActions || 0);
+    if ($("auditStatAlerts")) $("auditStatAlerts").textContent = String(summary.staffEdits || 0);
+
+    // Populate individual user options while keeping current selection
+    const roleSel = $("auditFilterRole");
+    if (roleSel && Array.isArray(data.users)) {
+      const prevVal = roleSel.value;
+      const baseOpts = [
+        `<option value="all">Semua Pengguna</option>`,
+        `<option value="staff">Staff Sahaja</option>`,
+        `<option value="owner">Owner Sahaja</option>`
+      ];
+      const userOpts = data.users.map(
+        (u) =>
+          `<option value="user:${u.id}">${escapeHtml(u.name)} (${u.role === "owner" ? "Owner" : "Staff"})</option>`
+      );
+      roleSel.innerHTML = [...baseOpts, ...userOpts].join("");
+      if (Array.from(roleSel.options).some((o) => o.value === prevVal)) {
+        roleSel.value = prevVal;
+      }
+    }
+
+    if (!logs.length) {
+      listEl.innerHTML = `<p class="empty-msg">Tiada rekod aktiviti ditemui untuk penapis yang dipilih.</p>`;
+      return;
+    }
+
+    listEl.innerHTML = logs
+      .map((l) => {
+        const meta = AUDIT_ACTION_META[l.action] || { label: l.action, tone: "info" };
+        const ts = formatAuditDateTimeMY(l.created_at);
+        const isStaffActor = l.user_role !== "owner";
+        const isSuspicious = isStaffActor && /^(UPDATE_|SOFT_DELETE_|DELETE_)/.test(String(l.action || ""));
+        const recIdTag = l.entity_id ? `<span class="audit-id-chip">#${l.entity_id}</span>` : "";
+        return `
+          <div class="audit-item audit-tone-${meta.tone} ${isSuspicious ? "audit-item-flag" : ""}">
+            <div class="audit-item-top">
+              <div class="audit-item-title">
+                <span class="audit-badge audit-badge-${meta.tone}">${escapeHtml(meta.label)}</span>
+                ${recIdTag}
+                ${isSuspicious ? '<span class="audit-badge audit-badge-flag">SEMAK</span>' : ""}
+              </div>
+              <div class="audit-item-time">
+                <strong>${escapeHtml(ts.date)}</strong>
+                <span>${escapeHtml(ts.time)}</span>
+              </div>
+            </div>
+            <div class="audit-item-actor">
+              <span class="audit-role-chip ${isStaffActor ? "role-staff" : "role-owner"}">${isStaffActor ? "STAFF" : "OWNER"}</span>
+              <strong>${escapeHtml(l.user_name || l.user_email)}</strong>
+              <span class="audit-actor-email">${escapeHtml(l.user_email)}</span>
+            </div>
+            ${renderAuditDetailsHtml(l)}
+          </div>
+        `;
+      })
+      .join("");
+  } catch (err) {
+    listEl.innerHTML = `<p class="empty-msg">${escapeHtml(err.message || "Gagal memuatkan log aktiviti.")}</p>`;
+  }
+}
+
+function exportAuditLogsCsv() {
+  if (!auditLogsCache.length) {
+    showToast("Tiada rekod log untuk dieksport.");
+    return;
+  }
+  const headers = ["Tarikh & Masa (MYT)", "Nama Pengguna", "Emel", "Peranan", "Tindakan", "Kod", "ID Rekod", "Butiran / Perubahan"];
+  const rows = auditLogsCache.map((l) => {
+    const ts = formatAuditDateTimeMY(l.created_at);
+    const meta = AUDIT_ACTION_META[l.action] || { label: l.action };
+    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    return [
+      esc(ts.full),
+      esc(l.user_name || l.user_email),
+      esc(l.user_email),
+      esc(String(l.user_role || "").toUpperCase()),
+      esc(meta.label),
+      esc(l.action),
+      esc(l.entity_id || ""),
+      esc(summarizeAuditDetailsText(l))
+    ].join(",");
+  });
+  const csv = [headers.join(","), ...rows].join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  const safeShopSlug = (currentUser?.shopName || "kirakedai").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "kirakedai";
+  a.download = `audit-log-${safeShopSlug}-${todayStr()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Fail CSV Log Aktiviti berjaya dimuat turun!");
+}
+
+// --- TAB KHAS: BAYARAN PENDING SUPPLIER (HUTANG) & PENGURUSAN SPARE PART (NAK ORDER / DAH ORDER) ---
+let sparePartOrdersCache = [];
+let supplierActiveSection = "all";
+let draftSupplierPayProof = null;
+
+async function loadSparePartOrders() {
+  const plan = getCurrentPlan();
+  if (!currentUser || plan !== "plus") {
+    sparePartOrdersCache = [];
+    renderSupplierHub();
+    return;
+  }
+  try {
+    const { orders } = await apiFetch("/api/spare-parts");
+    sparePartOrdersCache = Array.isArray(orders) ? orders : [];
+  } catch (err) {
+    console.warn("Gagal memuatkan senarai spare part:", err);
+  }
+  renderSupplierHub();
+}
+
+function formatRelativeDaysLabel(ymdStr) {
+  if (!ymdStr || !/^\d{4}-\d{2}-\d{2}$/.test(ymdStr)) return "";
+  const [y, m, d] = ymdStr.split("-").map(Number);
+  const target = new Date(y, m - 1, d);
+  const now = new Date();
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.round((todayMidnight - target) / 86400000);
+  if (diffDays === 0) return "Hari ini";
+  if (diffDays === 1) return "Semalam";
+  if (diffDays > 1) return `${diffDays} hari lepas`;
+  if (diffDays === -1) return "Esok";
+  return `Dalam ${Math.abs(diffDays)} hari`;
+}
+
+function populateActiveJobsheetHints() {
+  const dl = $("activeJobsheetHints");
+  if (!dl) return;
+  if (typeof plusJobsheetsCache === "undefined" || !Array.isArray(plusJobsheetsCache)) {
+    dl.innerHTML = "";
+    return;
+  }
+  const activeJs = plusJobsheetsCache
+    .filter((j) => !["diambil", "case_closed", "cancel_repair", "disposed"].includes(j.status))
+    .slice(0, 40);
+  dl.innerHTML = activeJs
+    .map((j) => {
+      const val = `${j.job_no} • ${j.customer_name}${j.device_model ? ` (${j.device_model})` : ""}`;
+      return `<option value="${escapeHtml(val)}"></option>`;
+    })
+    .join("");
+}
+
+window.openSupplierHub = function (section = "all", navHint = "") {
+  const plan = getCurrentPlan();
+  if (!currentUser) {
+    showToast("Sila log masuk akaun kedai dahulu.");
+    $("authModal")?.classList.remove("hidden");
+    return;
+  }
+  if (plan !== "plus") {
+    openUpgradeModal();
+    return;
+  }
+  supplierActiveSection = ["all", "pending_pay", "to_order", "ordered"].includes(section) ? section : "all";
+  switchView("supplier", navHint);
+  setSupplierSectionFilter(supplierActiveSection);
+};
+
+window.jumpBackToPlusSubtab = function (tabKey = "jobsheet") {
+  switchView("plus");
+  document.querySelectorAll(".plus-tab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.plustab === tabKey);
+  });
+  document.querySelectorAll(".plus-subtab").forEach((p) => p.classList.add("hidden"));
+  $(`plus-tab-${tabKey}`)?.classList.remove("hidden");
+};
+
+window.setSupplierSectionFilter = function (sec = "all", allowToggle = false) {
+  if (allowToggle && sec !== "all" && supplierActiveSection === sec) {
+    supplierActiveSection = "all";
+  } else {
+    supplierActiveSection = ["all", "pending_pay", "to_order", "ordered"].includes(sec) ? sec : "all";
+  }
+  const s = supplierActiveSection;
+  document.querySelectorAll(".sup-sec-btn").forEach((btn) => {
+    const active = btn.dataset.sec === s;
+    btn.classList.toggle("active", active);
+    btn.classList.toggle("btn-primary", active);
+    btn.classList.toggle("btn-secondary", !active);
+  });
+  document.querySelectorAll(".supplier-kpi-tile").forEach((tile) => {
+    tile.classList.toggle("active", tile.dataset.supfilter === s);
+  });
+  $("supCardPendingPay")?.classList.toggle("hidden", s !== "all" && s !== "pending_pay");
+  $("supCardToOrder")?.classList.toggle("hidden", s !== "all" && s !== "to_order");
+  $("supCardOrdered")?.classList.toggle("hidden", s !== "all" && s !== "ordered");
+};
+
+function updateSupplierBadges(count) {
+  ["plusSupplierBadge", "supHubBadge", "recordsSupplierBadge"].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = String(count);
+    el.classList.toggle("hidden", count <= 0);
+  });
+}
+
+function renderSupplierHub() {
+  const unpaidList = transactions.filter(isUnpaidSupplierTx);
+  const settledList = transactions.filter(
+    (t) => t.type === "belian_kedai" && !isUnpaidSupplierTx(t) && Boolean(t.paidVia)
+  );
+  const unpaidTotal = unpaidList.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+  const toOrderList = sparePartOrdersCache.filter((o) => o.status === "to_order");
+  const orderedList = sparePartOrdersCache.filter((o) => o.status === "ordered");
+  const receivedList = sparePartOrdersCache.filter((o) => o.status === "received");
+  const toOrderEst = toOrderList.reduce((sum, o) => sum + Number(o.estimated_cost || 0), 0);
+
+  // Kemas kini ringkasan pantas di Dashboard & lencana tab
+  if ($("dashSupDebtVal")) $("dashSupDebtVal").textContent = `${formatRM(unpaidTotal)} (${unpaidList.length})`;
+  if ($("dashSupToOrderVal")) $("dashSupToOrderVal").textContent = `${toOrderList.length} item`;
+  if ($("dashSupOrderedVal")) $("dashSupOrderedVal").textContent = `${orderedList.length} item`;
+  updateSupplierBadges(unpaidList.length + toOrderList.length + orderedList.length);
+
+  // Kemas kini 3 kad KPI di atas Tab Supplier & Order
+  if ($("supKpiDebtAmt")) $("supKpiDebtAmt").textContent = formatRM(unpaidTotal);
+  if ($("supKpiDebtCount")) $("supKpiDebtCount").textContent = `${unpaidList.length} resit belum bayar`;
+  if ($("supKpiToOrderCount")) $("supKpiToOrderCount").textContent = `${toOrderList.length} item`;
+  if ($("supKpiToOrderEst")) {
+    $("supKpiToOrderEst").textContent = toOrderEst > 0 ? `Anggaran ${formatRM(toOrderEst)}` : "Menunggu di-order";
+  }
+  if ($("supKpiOrderedCount")) $("supKpiOrderedCount").textContent = `${orderedList.length} item`;
+  if ($("supKpiOrderedSub")) {
+    $("supKpiOrderedSub").textContent = receivedList.length
+      ? `${orderedList.length} dalam perjalanan • ${receivedList.length} sampai`
+      : "Dalam perjalanan";
+  }
+
+  populateActiveJobsheetHints();
+
+  // 1. Senarai Bayaran Pending Supplier
+  const payListEl = $("pendingSupplierPayList");
+  if (payListEl) {
+    const payFilter = $("filterSupplierPayState")?.value || "unpaid";
+    const targetPayRows = payFilter === "settled" ? settledList : unpaidList;
+    if (!targetPayRows.length) {
+      payListEl.innerHTML = `<p class="empty-msg">${
+        payFilter === "settled"
+          ? "Belum ada sejarah hutang supplier yang diselesaikan."
+          : "Tiada resit hutang supplier yang belum dibayar."
+      }</p>`;
+    } else {
+      payListEl.innerHTML = targetPayRows
+        .map((tx) => {
+          const isUnpaid = isUnpaidSupplierTx(tx);
+          const relAge = formatRelativeDaysLabel(tx.date);
+          const hasDoc = Boolean(tx.hasReceipt || tx.imageData || tx.hasPaidProof);
+          const subShort = tx.subCategory && SUBCAT_LABELS[tx.subCategory] ? SUBCAT_LABELS[tx.subCategory].short : "Belian Kedai";
+          return `
+            <div class="tx-item ${isUnpaid ? "tx-item-unpaid" : ""}">
+              <div class="tx-left">
+                <div class="tx-title">
+                  ${escapeHtml(tx.merchant || "Supplier")}
+                  ${tx.invoiceNo ? `<small style="color:var(--muted);font-weight:500;">#${escapeHtml(tx.invoiceNo)}</small>` : ""}
+                </div>
+                <div class="tx-meta">
+                  Tarikh Resit: <strong>${escapeHtml(tx.date)}</strong>${relAge ? ` (${escapeHtml(relAge)})` : ""}
+                  ${tx.notes ? ` • ${escapeHtml(tx.notes)}` : ""}
+                </div>
+                ${
+                  !isUnpaid && tx.paidVia
+                    ? `<div class="tx-meta" style="color:var(--accent);font-weight:600;">Selesai dibayar pada ${escapeHtml(tx.paidDate || "-")} melalui ${escapeHtml(tx.paidVia)}${tx.paidNotes ? ` (${escapeHtml(tx.paidNotes)})` : ""}</div>`
+                    : ""
+                }
+                <div>
+                  <span class="tag ${isUnpaid ? "tag-hutang-pending" : "tag-hutang-settled"}">${isUnpaid ? "Belum Bayar • Hutang Supplier" : "Selesai Dibayar"}</span>
+                  <span class="tag tag-belian_kedai">${escapeHtml(subShort)}</span>
+                  ${tx.hasReceipt ? '<span class="tag" style="background:rgba(59,130,246,.15);color:#93c5fd;">Ada Invois/Resit</span>' : ""}
+                  ${tx.hasPaidProof ? '<span class="tag" style="background:rgba(16,185,129,.15);color:#34d399;">Ada Slip Bayar</span>' : ""}
+                </div>
+              </div>
+              <div class="tx-right">
+                <span class="tx-amount amt-belian_kedai">${formatRM(tx.amount)}</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                  ${isUnpaid && tx.dbId ? `<button type="button" class="btn btn-primary btn-sm" onclick="openPaySupplierModal(${tx.dbId})">Bayar Sekarang</button>` : ""}
+                  ${hasDoc ? `<button type="button" class="btn btn-secondary btn-sm" onclick="viewReceipt('${tx.id}')">Lihat Resit</button>` : ""}
+                  ${tx.dbId ? `<button type="button" class="btn btn-secondary btn-sm" onclick="openEditExpense('${tx.id}')">Edit</button>` : ""}
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+  }
+
+  // 2. Senarai Barang Spare Part Nak Di-Order
+  const toOrderEl = $("sparePartsToOrderList");
+  if (toOrderEl) {
+    const isOwner = currentUser?.role === "owner";
+    if (!toOrderList.length) {
+      toOrderEl.innerHTML = `<p class="empty-msg">Tiada spare part dalam senarai menunggu order.</p>`;
+    } else {
+      toOrderEl.innerHTML = toOrderList
+        .map((o) => {
+          const costNum = Number(o.estimated_cost || 0);
+          const createdDate = o.created_at ? String(o.created_at).slice(0, 10) : "";
+          const custLabel = o.customer_ref || o.jobsheet_no || "";
+          return `
+            <div class="tx-item sp-order-item ${o.urgency === "urgent" ? "sp-order-urgent" : ""}">
+              <div class="tx-left">
+                <div class="tx-title">
+                  ${escapeHtml(o.part_name)}
+                  <span class="sp-qty-badge">x${Number(o.qty || 1)}</span>
+                </div>
+                <div class="tx-meta">
+                  ${o.supplier_name ? `Supplier: <strong>${escapeHtml(o.supplier_name)}</strong> • ` : ""}
+                  Ditambah: ${escapeHtml(createdDate)}
+                  ${o.notes ? ` • ${escapeHtml(o.notes)}` : ""}
+                </div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
+                  <span class="tag tag-sp-toorder">NAK DI-ORDER</span>
+                  ${o.urgency === "urgent" ? '<span class="tag tag-sp-urgent">SEGERA (URGENT)</span>' : ""}
+                  ${custLabel ? `<span class="tag tag-sp-customer">${escapeHtml(custLabel)}</span>` : ""}
+                </div>
+              </div>
+              <div class="tx-right">
+                <span class="tx-amount" style="color:var(--text);">${costNum > 0 ? formatRM(costNum) : "<small style='color:var(--muted);font-weight:500;'>Kos belum diisi</small>"}</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="openMarkOrderedModal(${o.id})">Tandakan Dah Order</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="openEditSparePartModal(${o.id})">Edit</button>
+                  ${isOwner ? `<button type="button" class="btn btn-secondary btn-sm" onclick="deleteSparePartOrder(${o.id})">Padam</button>` : ""}
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+  }
+
+  // 3. Paparan Barang Spare Part Dah Di-Order (Dalam Perjalanan & Sudah Sampai)
+  const orderedEl = $("sparePartsOrderedList");
+  if (orderedEl) {
+    const isOwner = currentUser?.role === "owner";
+    const stateFilter = $("filterOrderedPartsState")?.value || "ordered";
+    const q = ($("searchOrderedParts")?.value || "").trim().toLowerCase();
+    const rows = sparePartOrdersCache.filter((o) => {
+      if (stateFilter === "ordered" && o.status !== "ordered") return false;
+      if (stateFilter === "received" && o.status !== "received") return false;
+      if (stateFilter === "all_ordered" && o.status !== "ordered" && o.status !== "received") return false;
+      if (q) {
+        const hay = `${o.part_name || ""} ${o.supplier_name || ""} ${o.tracking_no || ""} ${o.order_ref || ""} ${o.customer_ref || ""} ${o.jobsheet_no || ""} ${o.notes || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (!rows.length) {
+      orderedEl.innerHTML = `<p class="empty-msg">${
+        stateFilter === "received"
+          ? "Tiada rekod spare part yang sudah ditandakan sampai kedai."
+          : "Tiada spare part dalam senarai dah di-order buat masa ini."
+      }</p>`;
+    } else {
+      orderedEl.innerHTML = rows
+        .map((o) => {
+          const isReceived = o.status === "received";
+          const costNum = Number(o.estimated_cost || 0);
+          const custLabel = o.customer_ref || o.jobsheet_no || "";
+          const trackVal = o.tracking_no || o.order_ref || "";
+          const relOrdered = o.ordered_date ? formatRelativeDaysLabel(o.ordered_date) : "";
+          const receivedDate = o.received_at ? String(o.received_at).slice(0, 10) : "";
+          return `
+            <div class="tx-item sp-order-item ${isReceived ? "sp-order-received" : "sp-order-transit"}">
+              <div class="tx-left">
+                <div class="tx-title">
+                  ${escapeHtml(o.part_name)}
+                  <span class="sp-qty-badge">x${Number(o.qty || 1)}</span>
+                </div>
+                <div class="tx-meta">
+                  Supplier: <strong>${escapeHtml(o.supplier_name || "Tidak dinyatakan")}</strong>
+                  • Tarikh Order: <strong>${escapeHtml(o.ordered_date || "-")}</strong>${relOrdered ? ` (${escapeHtml(relOrdered)})` : ""}
+                  ${o.expected_date && !isReceived ? ` • Jangka Sampai: <strong>${escapeHtml(o.expected_date)}</strong>` : ""}
+                  ${isReceived && receivedDate ? ` • Sampai Kedai: <strong>${escapeHtml(receivedDate)}</strong>` : ""}
+                </div>
+                ${
+                  trackVal
+                    ? `<div class="sp-tracking-line">
+                         <span>No. Order / Tracking: <code>${escapeHtml(trackVal)}</code></span>
+                         <button type="button" class="link-btn" style="font-size:0.74rem;" onclick="copyTrackingNo('${escapeHtml(trackVal).replace(/'/g, "\\'")}')">Salin</button>
+                       </div>`
+                    : ""
+                }
+                ${o.notes ? `<div class="tx-meta">Nota: ${escapeHtml(o.notes)}</div>` : ""}
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
+                  <span class="tag ${isReceived ? "tag-sp-received" : "tag-sp-ordered"}">${isReceived ? "SUDAH SAMPAI KEDAI" : "DAH DI-ORDER • DALAM PERJALANAN"}</span>
+                  ${o.urgency === "urgent" && !isReceived ? '<span class="tag tag-sp-urgent">URGENT</span>' : ""}
+                  ${custLabel ? `<span class="tag tag-sp-customer">${escapeHtml(custLabel)}</span>` : ""}
+                </div>
+              </div>
+              <div class="tx-right">
+                <span class="tx-amount" style="color:var(--text);">${costNum > 0 ? formatRM(costNum) : "<small style='color:var(--muted);font-weight:500;'>-</small>"}</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                  ${!isReceived ? `<button type="button" class="btn btn-accent btn-sm" onclick="markSparePartReceived(${o.id})">Dah Sampai</button>` : ""}
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="recordReceiptFromSparePart(${o.id})" title="Buka borang resit / hutang supplier dengan maklumat part ini">Rekod Resit</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="openEditSparePartModal(${o.id})">Edit</button>
+                  ${isOwner ? `<button type="button" class="btn btn-secondary btn-sm" onclick="deleteSparePartOrder(${o.id})">Padam</button>` : ""}
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+  }
+}
+
+window.openPaySupplierModal = function (expenseId) {
+  if (getCurrentPlan() !== "plus") {
+    openUpgradeModal();
+    return;
+  }
+  const tx = transactions.find((t) => t.dbId === Number(expenseId) && t.type === "belian_kedai");
+  if (!tx) return;
+  draftSupplierPayProof = null;
+  $("paySupExpenseId").value = String(tx.dbId);
+  $("paySupVia").value = "Akaun Bank Syarikat";
+  $("paySupDate").value = todayStr();
+  $("paySupNotes").value = "";
+  if ($("paySupProofInput")) $("paySupProofInput").value = "";
+  if ($("paySupProofPreview")) {
+    $("paySupProofPreview").textContent = "";
+    $("paySupProofPreview").classList.add("hidden");
+  }
+  $("paySupplierSummaryBox").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+      <div>
+        <strong style="font-size:0.96rem;display:block;">${escapeHtml(tx.merchant || "Supplier")}</strong>
+        <small style="color:var(--muted);">
+          ${tx.invoiceNo ? `No. Invois: <strong>#${escapeHtml(tx.invoiceNo)}</strong> • ` : ""}Tarikh Resit: ${escapeHtml(tx.date)}
+        </small>
+        ${tx.notes ? `<small style="display:block;color:var(--muted);margin-top:2px;">Item: ${escapeHtml(tx.notes)}</small>` : ""}
+      </div>
+      <div style="text-align:right;">
+        <span style="font-size:0.7rem;color:var(--muted);display:block;">JUMLAH HUTANG</span>
+        <strong style="font-size:1.18rem;color:#f59e0b;">${formatRM(tx.amount)}</strong>
+      </div>
+    </div>
+  `;
+  $("paySupplierModal")?.classList.remove("hidden");
+};
+
+window.openMarkOrderedModal = function (orderId) {
+  const o = sparePartOrdersCache.find((x) => x.id === Number(orderId));
+  if (!o) return;
+  populateActiveJobsheetHints();
+  $("spModalTitle").textContent = "Tandakan Spare Part Dah Di-Order";
+  $("btnSubmitSpModal").textContent = "Sahkan Sudah Di-Order";
+  $("spEditId").value = String(o.id);
+  $("spEditPartName").value = o.part_name || "";
+  $("spEditQty").value = Number(o.qty || 1);
+  $("spEditUrgency").value = o.urgency || "normal";
+  $("spEditSupplier").value = o.supplier_name || "";
+  $("spEditCost").value = Number(o.estimated_cost || 0) > 0 ? Number(o.estimated_cost).toFixed(2) : "";
+  $("spEditStatus").value = "ordered";
+  $("spEditOrderedDate").value = o.ordered_date || todayStr();
+  $("spEditTracking").value = o.tracking_no || o.order_ref || "";
+  $("spEditExpected").value = o.expected_date || "";
+  $("spEditCustomer").value = o.customer_ref || o.jobsheet_no || "";
+  $("spEditNotes").value = o.notes || "";
+  $("sparePartActionModal")?.classList.remove("hidden");
+  setTimeout(() => {
+    if (!$("spEditSupplier").value) $("spEditSupplier").focus();
+    else $("spEditTracking").focus();
+  }, 50);
+};
+
+window.openEditSparePartModal = function (orderId) {
+  const o = sparePartOrdersCache.find((x) => x.id === Number(orderId));
+  if (!o) return;
+  populateActiveJobsheetHints();
+  $("spModalTitle").textContent = "Edit Rekod Spare Part";
+  $("btnSubmitSpModal").textContent = "Simpan Perubahan";
+  $("spEditId").value = String(o.id);
+  $("spEditPartName").value = o.part_name || "";
+  $("spEditQty").value = Number(o.qty || 1);
+  $("spEditUrgency").value = o.urgency || "normal";
+  $("spEditSupplier").value = o.supplier_name || "";
+  $("spEditCost").value = Number(o.estimated_cost || 0) > 0 ? Number(o.estimated_cost).toFixed(2) : "";
+  $("spEditStatus").value = o.status || "to_order";
+  $("spEditOrderedDate").value = o.ordered_date || (o.status !== "to_order" ? todayStr() : "");
+  $("spEditTracking").value = o.tracking_no || o.order_ref || "";
+  $("spEditExpected").value = o.expected_date || "";
+  $("spEditCustomer").value = o.customer_ref || o.jobsheet_no || "";
+  $("spEditNotes").value = o.notes || "";
+  $("sparePartActionModal")?.classList.remove("hidden");
+};
+
+window.markSparePartReceived = async function (orderId) {
+  const o = sparePartOrdersCache.find((x) => x.id === Number(orderId));
+  if (!o) return;
+  try {
+    await apiFetch(`/api/spare-parts/${o.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ status: "received" })
+    });
+    await loadSparePartOrders();
+    showToast(`"${o.part_name}" ditandakan sudah sampai kedai!`);
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
+window.recordReceiptFromSparePart = function (orderId) {
+  const o = sparePartOrdersCache.find((x) => x.id === Number(orderId));
+  if (!o) return;
+  switchView("receipt");
+  openManualNoReceipt();
+  setReceiptCategory("belian_kedai", "stok_parts");
+  $("recMerchant").value = o.supplier_name || "";
+  if (Number(o.estimated_cost || 0) > 0) {
+    $("recAmount").value = Number(o.estimated_cost).toFixed(2);
+  }
+  if (o.tracking_no || o.order_ref) {
+    $("recInvoiceNo").value = o.tracking_no || o.order_ref;
+  }
+  const custBit = o.customer_ref ? ` (${o.customer_ref})` : "";
+  $("recNotes").value = `${o.part_name} x${o.qty || 1}${custBit}`;
+  showToast("Maklumat spare part diisi. Pilih Sumber Duit (cth: Hutang Supplier / Bank) & simpan.");
+};
+
+window.copyTrackingNo = async function (tracking) {
+  if (!tracking) return;
+  try {
+    await navigator.clipboard.writeText(tracking);
+    showToast(`No. Tracking "${tracking}" disalin!`);
+  } catch {
+    showToast(tracking);
+  }
+};
+
+window.deleteSparePartOrder = async function (orderId) {
+  const o = sparePartOrdersCache.find((x) => x.id === Number(orderId));
+  if (!o) return;
+  const ok = await kkConfirm({
+    title: "Padam Rekod Spare Part?",
+    message: `Padam "${o.part_name} (x${o.qty || 1})" daripada senarai order spare part kedai anda?`,
+    confirmText: "Ya, Padam",
+    cancelText: "Batal",
+    variant: "danger"
+  });
+  if (!ok) return;
+  try {
+    await apiFetch(`/api/spare-parts/${o.id}`, { method: "DELETE" });
+    await loadSparePartOrders();
+    showToast("Rekod spare part dipadam.");
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  $("filterSupplierPayState")?.addEventListener("change", renderSupplierHub);
+  $("filterOrderedPartsState")?.addEventListener("change", renderSupplierHub);
+  $("searchOrderedParts")?.addEventListener("input", renderSupplierHub);
+
+  $("btnQuickNewDebtReceipt")?.addEventListener("click", () => {
+    switchView("receipt");
+    openManualNoReceipt();
+    setReceiptCategory("belian_kedai", "stok_parts");
+    if ($("recPayment")) $("recPayment").value = "Hutang Supplier";
+    showToast("Pilih gambar/PDF invois supplier atau isi manual dengan Sumber Duit: Hutang Supplier.");
+  });
+
+  $("btnToggleSparePartForm")?.addEventListener("click", () => {
+    const f = $("sparePartForm");
+    if (!f) return;
+    f.classList.toggle("hidden");
+    if (!f.classList.contains("hidden")) $("spPartName")?.focus();
+  });
+
+  $("spInitialStatus")?.addEventListener("change", () => {
+    const isOrdered = $("spInitialStatus").value === "ordered";
+    $("spInitialOrderedFields")?.classList.toggle("hidden", !isOrdered);
+  });
+
+  $("sparePartForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!currentUser) {
+      showToast("Sila log masuk akaun kedai dahulu.");
+      $("authModal")?.classList.remove("hidden");
+      return;
+    }
+    const partName = $("spPartName").value.trim();
+    if (!partName) return showToast("Sila masukkan nama spare part.");
+    const initStatus = $("spInitialStatus")?.value || "to_order";
+    try {
+      await apiFetch("/api/spare-parts", {
+        method: "POST",
+        body: JSON.stringify({
+          partName,
+          qty: parseInt($("spQty").value, 10) || 1,
+          urgency: $("spUrgency").value || "normal",
+          supplierName: $("spSupplier").value.trim(),
+          estimatedCost: parseFloat($("spEstCost").value) || 0,
+          customerRef: $("spCustomerRef").value.trim(),
+          status: initStatus,
+          trackingNo: initStatus === "ordered" ? ($("spTrackingNo")?.value.trim() || "") : "",
+          orderedDate: initStatus === "ordered" ? todayStr() : null,
+          expectedDate: initStatus === "ordered" ? ($("spExpectedDate")?.value || null) : null,
+          notes: $("spNotes").value.trim()
+        })
+      });
+      $("sparePartForm").reset();
+      $("spQty").value = "1";
+      $("spInitialOrderedFields")?.classList.add("hidden");
+      await loadSparePartOrders();
+      showToast(
+        initStatus === "ordered"
+          ? `"${partName}" disimpan terus ke Paparan Spare Part Dah Di-Order!`
+          : `"${partName}" ditambah ke senarai Spare Part Nak Di-Order!`
+      );
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("btnClosePaySupplier")?.addEventListener("click", () => $("paySupplierModal")?.classList.add("hidden"));
+  $("paySupplierModal")?.querySelector(".modal-backdrop")?.addEventListener("click", () => {
+    $("paySupplierModal")?.classList.add("hidden");
+  });
+
+  $("paySupProofInput")?.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    const prev = $("paySupProofPreview");
+    if (!file) {
+      draftSupplierPayProof = null;
+      prev?.classList.add("hidden");
+      return;
+    }
+    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+    if (isPdf && file.size > 4 * 1024 * 1024) {
+      showToast("Fail PDF terlalu besar (maksimum 4MB).");
+      e.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      draftSupplierPayProof = isPdf ? reader.result : await compressImage(reader.result, 1500, 0.85);
+      if (prev) {
+        prev.textContent = `Lampiran dipilih: ${file.name}`;
+        prev.classList.remove("hidden");
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+
+  $("paySupplierForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const expenseId = Number($("paySupExpenseId").value);
+    if (!expenseId) return;
+    try {
+      await apiFetch(`/api/expenses/${expenseId}/pay`, {
+        method: "POST",
+        body: JSON.stringify({
+          paidVia: $("paySupVia").value,
+          paidDate: $("paySupDate").value || todayStr(),
+          paidNotes: $("paySupNotes").value.trim(),
+          proofImage: draftSupplierPayProof
+        })
+      });
+      draftSupplierPayProof = null;
+      $("paySupplierModal")?.classList.add("hidden");
+      await refreshTransactions();
+      showToast("Bayaran resit hutang supplier berjaya diselesaikan!");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("btnCloseSpModal")?.addEventListener("click", () => $("sparePartActionModal")?.classList.add("hidden"));
+  $("sparePartActionModal")?.querySelector(".modal-backdrop")?.addEventListener("click", () => {
+    $("sparePartActionModal")?.classList.add("hidden");
+  });
+
+  $("sparePartActionForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = Number($("spEditId").value);
+    if (!id) return;
+    const nextStatus = $("spEditStatus").value;
+    try {
+      await apiFetch(`/api/spare-parts/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          partName: $("spEditPartName").value.trim(),
+          qty: parseInt($("spEditQty").value, 10) || 1,
+          urgency: $("spEditUrgency").value,
+          supplierName: $("spEditSupplier").value.trim(),
+          estimatedCost: parseFloat($("spEditCost").value) || 0,
+          status: nextStatus,
+          orderedDate: $("spEditOrderedDate").value || (nextStatus !== "to_order" ? todayStr() : null),
+          trackingNo: $("spEditTracking").value.trim(),
+          expectedDate: $("spEditExpected").value || null,
+          customerRef: $("spEditCustomer").value.trim(),
+          notes: $("spEditNotes").value.trim()
+        })
+      });
+      $("sparePartActionModal")?.classList.add("hidden");
+      await loadSparePartOrders();
+      showToast(
+        nextStatus === "ordered"
+          ? "Spare part ditandakan Dah Di-Order!"
+          : nextStatus === "received"
+            ? "Spare part ditandakan Sudah Sampai Kedai!"
+            : "Rekod spare part dikemas kini!"
+      );
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+});
+
+

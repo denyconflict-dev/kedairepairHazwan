@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css?v=20261210d" />
+  <link rel="stylesheet" href="styles.css?v=20261215b" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.css" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- Tesseract.js untuk bacaan resit OCR gambar secara percuma di pelayar -->
@@ -79,9 +79,10 @@
       <section id="view-dashboard" class="view active">
         <div class="bento-hero-card">
           <div class="bento-hero-top">
-            <span class="period-label bento-hero-title">Ringkasan Kewangan</span>
+            <span id="heroCardTitle" class="period-label bento-hero-title">Ringkasan Kewangan</span>
             <select id="dashPeriod" class="select-sm bento-period-select">
               <option value="today">Hari Ini</option>
+              <option value="week">Minggu Ini</option>
               <option value="month" selected>Bulan Ini</option>
               <option value="all">Semua Masa</option>
             </select>
@@ -93,7 +94,7 @@
             <span id="kpiNetAfterDraw" class="bento-balance-pill">Baki tunai: RM 0.00</span>
           </div>
 
-          <div class="cashflow-bar-wrap" aria-hidden="true">
+          <div id="heroCashflowBarWrap" class="cashflow-bar-wrap" aria-hidden="true">
             <div class="cashflow-bar-track">
               <div id="heroInBar" class="cashflow-bar-in" style="width:50%;"></div>
               <div id="heroOutBar" class="cashflow-bar-out" style="width:0%;"></div>
@@ -107,12 +108,12 @@
               <small id="kpiSalesCount">0 transaksi</small>
             </div>
             <div id="kpiShopCard" class="bento-stat-tile kpi-shop">
-              <div class="bento-stat-head"><span class="dot dot-shop"></span><span>Belian Kedai (Kos)</span></div>
+              <div class="bento-stat-head"><span id="kpiShopDot" class="dot dot-shop"></span><span id="kpiShopLabel">Belian Kedai (Kos)</span></div>
               <strong id="kpiShop">RM 0.00</strong>
               <small id="kpiShopCount">0 resit</small>
             </div>
-            <div class="bento-stat-tile kpi-personal">
-              <div class="bento-stat-head"><span class="dot dot-out"></span><span id="kpiPersonalLabel">Ambilan Peribadi</span></div>
+            <div id="kpiPersonalCard" class="bento-stat-tile kpi-personal">
+              <div class="bento-stat-head"><span id="kpiPersonalDot" class="dot dot-out"></span><span id="kpiPersonalLabel">Ambilan Peribadi</span></div>
               <strong id="kpiPersonal">RM 0.00</strong>
               <small id="kpiPersonalCount">0 resit</small>
             </div>
@@ -140,6 +141,35 @@
           </button>
         </div>
 
+        <div id="dashSupplierShortcut" class="supplier-shortcut-card hidden">
+          <div class="supplier-shortcut-head" onclick="openSupplierHub('all')">
+            <div class="supplier-shortcut-title">
+              <span class="supplier-shortcut-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16h6"/><path d="M19 13v6"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+              </span>
+              <div>
+                <strong>Supplier &amp; Order Spare Part</strong>
+                <small>Hutang belum bayar, part nak order &amp; dah di-order</small>
+              </div>
+            </div>
+            <span class="supplier-shortcut-cta">Buka Tab →</span>
+          </div>
+          <div class="supplier-shortcut-pills">
+            <button type="button" class="sup-mini-pill sup-mini-warn" onclick="openSupplierHub('pending_pay')">
+              <span>Hutang Pending</span>
+              <strong id="dashSupDebtVal">RM 0.00 (0)</strong>
+            </button>
+            <button type="button" class="sup-mini-pill sup-mini-blue" onclick="openSupplierHub('to_order')">
+              <span>Nak Di-Order</span>
+              <strong id="dashSupToOrderVal">0 item</strong>
+            </button>
+            <button type="button" class="sup-mini-pill sup-mini-ok" onclick="openSupplierHub('ordered')">
+              <span>Dah Di-Order</span>
+              <strong id="dashSupOrderedVal">0 item</strong>
+            </button>
+          </div>
+        </div>
+
         <div class="card" id="channelBreakdownCard">
           <div class="card-header" style="flex-wrap:wrap;gap:8px;">
             <h2>Pecahan Jualan (6 Saluran)</h2>
@@ -150,15 +180,15 @@
             </div>
           </div>
 
-          <!-- Ringkasan pantas Harian / Semasa / Bulanan -->
+          <!-- Ringkasan pantas Harian / Mingguan / Bulanan -->
           <div id="salesPeriodSummary" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
             <div class="kpi-card" style="padding:10px;border-left:4px solid #10b981;">
               <span class="kpi-label" style="font-size:0.72rem;">Harian (Hari Ini)</span>
               <strong id="sumDailySales" class="kpi-value" style="font-size:1rem;">RM 0.00</strong>
             </div>
             <div class="kpi-card" style="padding:10px;border-left:4px solid #3b82f6;">
-              <span class="kpi-label" style="font-size:0.72rem;">Semasa (Dipilih)</span>
-              <strong id="sumCurrentSales" class="kpi-value" style="font-size:1rem;">RM 0.00</strong>
+              <span id="sumMiddleSalesLabel" class="kpi-label" style="font-size:0.72rem;">Mingguan (Minggu Ini)</span>
+              <strong id="sumWeeklySales" class="kpi-value" style="font-size:1rem;">RM 0.00</strong>
             </div>
             <div class="kpi-card" style="padding:10px;border-left:4px solid #8b5cf6;">
               <span class="kpi-label" style="font-size:0.72rem;">Bulanan (Bulan Ini)</span>
@@ -225,9 +255,12 @@
         </div>
 
         <div class="card" id="dashRecentCard">
-          <div class="card-header">
+          <div class="card-header" style="flex-wrap:wrap;gap:8px;">
             <h2>Aktiviti Terkini</h2>
-            <button type="button" class="btn btn-secondary btn-sm" data-goto="records">Lihat Semua →</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" id="btnDashAuditLog" class="btn btn-secondary btn-sm hidden">Log Aktiviti</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-goto="records">Lihat Semua →</button>
+            </div>
           </div>
           <div id="dashRecentList" class="tx-list">
             <p class="empty-msg">Belum ada transaksi. Mula rekod jualan atau imbas resit!</p>
@@ -364,7 +397,7 @@
       <section id="view-receipt" class="view">
         <div class="card permission-card">
           <h2>Muat Naik / Ambil Gambar Resit</h2>
-          <p class="hint">
+          <p id="receiptHintText" class="hint">
             Tak perlu simpan kertas resit! Gambar resit disimpan terus dalam telefon/pelayar dan sistem akan kesan automatik sama ada ia <strong>Belian Kedai</strong> atau <strong>Ambilan Peribadi</strong>.
           </p>
 
@@ -399,10 +432,10 @@
           <div id="manualQuickFill" class="hidden" style="margin-bottom: 12px;">
             <label>Isian Pantas Tanpa Resit (Pilihan)</label>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="ambilan_peribadi" data-merchant="Gerai / Restoran" data-notes="Makan / Minum">Makan / Minum</button>
-              <button type="button" class="btn btn-secondary btn-sm quick-manual" data-cat="ambilan_peribadi" data-merchant="Stesen Minyak" data-notes="Petrol / Tol">Petrol / Tol</button>
-              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-personal hidden" data-cat="ambilan_peribadi" data-merchant="Pasaraya" data-notes="Barang dapur / harian">Barang Dapur</button>
-              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-personal hidden" data-cat="ambilan_peribadi" data-merchant="Bil Utiliti" data-notes="Bil api / air / internet">Bil / Utiliti</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-ambilan" data-cat="ambilan_peribadi" data-merchant="Gerai / Restoran" data-notes="Makan / Minum">Makan / Minum</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-ambilan" data-cat="ambilan_peribadi" data-merchant="Stesen Minyak" data-notes="Petrol / Tol">Petrol / Tol</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-personal quick-manual-ambilan hidden" data-cat="ambilan_peribadi" data-merchant="Pasaraya" data-notes="Barang dapur / harian">Barang Dapur</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-personal quick-manual-ambilan hidden" data-cat="ambilan_peribadi" data-merchant="Bil Utiliti" data-notes="Bil api / air / internet">Bil / Utiliti</button>
               <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-shop" data-cat="belian_kedai" data-sub="stok_parts" data-merchant="Belian Tunai" data-notes="Alat ganti / barang kedai">Barang Kedai</button>
               <button type="button" class="btn btn-secondary btn-sm quick-manual quick-manual-shop" data-cat="belian_kedai" data-sub="pos_sub_repair" data-merchant="Kurier / Runner" data-notes="Kos pos sub-repair motherboard">Postage Tunai</button>
             </div>
@@ -465,6 +498,7 @@
                   <option value="Tunai Kedai">Tunai Kedai (Laci)</option>
                   <option value="Akaun Bank Syarikat">Akaun Bank Syarikat</option>
                   <option value="Duit Sendiri (Claim)">Duit Sendiri (Nak Claim)</option>
+                  <option value="Hutang Supplier">Hutang Supplier (Belum Bayar)</option>
                 </select>
               </div>
               <div>
@@ -495,6 +529,13 @@
 
       <!-- 5. REKOD & EKSPORT (UNTUK NIAGAWAN) -->
       <section id="view-records" class="view">
+        <div id="recordsSubNav" class="records-subnav hidden">
+          <button type="button" class="records-subnav-btn active">Semua Rekod &amp; Resit</button>
+          <button type="button" class="records-subnav-btn" onclick="openSupplierHub('all', 'records')">
+            Supplier &amp; Order Part
+            <span id="recordsSupplierBadge" class="tab-count-pill hidden">0</span>
+          </button>
+        </div>
         <div class="card">
           <div class="card-header" style="flex-wrap:wrap;gap:8px;">
             <h2>Semua Rekod &amp; Arkib Resit</h2>
@@ -508,7 +549,8 @@
               <option value="all">Semua Transaksi</option>
               <option value="jualan">Jualan POS Sahaja</option>
               <option value="belian_kedai">Belian Kedai Sahaja</option>
-              <option value="ambilan_peribadi">Ambilan Peribadi Sahaja</option>
+              <option value="hutang_supplier" id="optFilterHutang">Hutang Supplier (Belum Bayar)</option>
+              <option value="ambilan_peribadi" id="optFilterAmbilan">Ambilan Peribadi Sahaja</option>
             </select>
             <input type="search" id="searchRecords" placeholder="Cari kedai, pelanggan, item..." />
           </div>
@@ -570,10 +612,11 @@
               <span class="spotify-pill-badge">PLUS+ AKTIF</span>
               <h2>Ruang Kerja Pro</h2>
             </div>
-            <div class="spotify-hub-tabs">
+            <div class="spotify-hub-tabs spotify-hub-tabs-4">
               <button type="button" class="cat-btn active plus-tab-btn" data-plustab="jobsheet">Jobsheet</button>
               <button type="button" class="cat-btn plus-tab-btn" data-plustab="docs">Invois/Quote</button>
               <button type="button" class="cat-btn plus-tab-btn" data-plustab="inventory">Inventori</button>
+              <button type="button" class="cat-btn plus-tab-btn" data-plustab="supplier">Supplier &amp; Part <span id="plusSupplierBadge" class="tab-count-pill hidden">0</span></button>
             </div>
           </div>
 
@@ -917,9 +960,17 @@
                 <label>Semak / Ubah Item Dikesan (SKU, Nama, Qty, Kos &amp; Harga Jual):</label>
                 <div id="invScanItemsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>
                 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-                  <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:0.82rem;">
-                    <input type="checkbox" id="invScanRecordExpense" checked style="width:auto;" /> Rekod sekali jumlah kos ke <strong>Belian Kedai</strong>
-                  </label>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:0.82rem;">
+                      <input type="checkbox" id="invScanRecordExpense" checked style="width:auto;" /> Rekod sekali jumlah kos ke <strong>Belian Kedai</strong>
+                    </label>
+                    <select id="invScanPayMethod" class="select-sm" style="width:auto;padding:5px 8px;font-size:0.78rem;">
+                      <option value="Akaun Bank Syarikat">Akaun Bank Syarikat</option>
+                      <option value="Tunai Kedai">Tunai Kedai (Laci)</option>
+                      <option value="Duit Sendiri (Claim)">Duit Sendiri (Nak Claim)</option>
+                      <option value="Hutang Supplier">Hutang Supplier (Belum Bayar)</option>
+                    </select>
+                  </div>
                   <button type="button" id="btnInvScanAddRow" class="link-btn" style="font-size:0.8rem;">+ Tambah Baris</button>
                 </div>
                 <div style="display:flex;gap:8px;">
@@ -975,6 +1026,173 @@
               </div>
               <div id="inventoryList" class="tx-list"></div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. TAB KHAS: BAYARAN PENDING SUPPLIER & PENGURUSAN ORDER SPARE PART -->
+      <section id="view-supplier" class="view">
+        <!-- Jika pengguna Pelan Plus+ (Level 3), paparkan bar 4-tab Plus+ supaya pertukaran tab lancar -->
+        <div id="supplierPlusHubBar" class="spotify-hub-bar hidden">
+          <div class="spotify-hub-head">
+            <span class="spotify-pill-badge">PLUS+ AKTIF</span>
+            <h2>Ruang Kerja Pro</h2>
+          </div>
+          <div class="spotify-hub-tabs spotify-hub-tabs-4">
+            <button type="button" class="cat-btn" onclick="jumpBackToPlusSubtab('jobsheet')">Jobsheet</button>
+            <button type="button" class="cat-btn" onclick="jumpBackToPlusSubtab('docs')">Invois/Quote</button>
+            <button type="button" class="cat-btn" onclick="jumpBackToPlusSubtab('inventory')">Inventori</button>
+            <button type="button" class="cat-btn active">Supplier &amp; Part <span id="supHubBadge" class="tab-count-pill hidden">0</span></button>
+          </div>
+        </div>
+
+        <!-- Jika pengguna Pelan SME (Level 2), paparkan sub-nav Rekod / Supplier -->
+        <div id="supplierSmeNav" class="records-subnav hidden">
+          <button type="button" class="records-subnav-btn" data-goto="records">Semua Rekod &amp; Resit</button>
+          <button type="button" class="records-subnav-btn active">Supplier &amp; Order Part</button>
+        </div>
+
+        <!-- 3 Kad Ringkasan Live (Klik untuk fokus setiap bahagian) -->
+        <div class="supplier-kpi-grid">
+          <button type="button" class="supplier-kpi-tile sup-kpi-warn" data-supfilter="pending_pay" onclick="setSupplierSectionFilter('pending_pay', true)">
+            <span class="supplier-kpi-eyebrow">1. HUTANG SUPPLIER</span>
+            <strong id="supKpiDebtAmt">RM 0.00</strong>
+            <small id="supKpiDebtCount">0 resit belum bayar</small>
+          </button>
+          <button type="button" class="supplier-kpi-tile sup-kpi-blue" data-supfilter="to_order" onclick="setSupplierSectionFilter('to_order', true)">
+            <span class="supplier-kpi-eyebrow">2. PART NAK ORDER</span>
+            <strong id="supKpiToOrderCount">0 item</strong>
+            <small id="supKpiToOrderEst">Menunggu di-order</small>
+          </button>
+          <button type="button" class="supplier-kpi-tile sup-kpi-ok" data-supfilter="ordered" onclick="setSupplierSectionFilter('ordered', true)">
+            <span class="supplier-kpi-eyebrow">3. PART DAH ORDER</span>
+            <strong id="supKpiOrderedCount">0 item</strong>
+            <small id="supKpiOrderedSub">Dalam perjalanan</small>
+          </button>
+        </div>
+
+        <!-- Penapis Bahagian Pantas -->
+        <div class="supplier-section-pills">
+          <button type="button" class="btn btn-primary btn-sm sup-sec-btn active" data-sec="all" onclick="setSupplierSectionFilter('all')">Semua Sekali</button>
+          <button type="button" class="btn btn-secondary btn-sm sup-sec-btn" data-sec="pending_pay" onclick="setSupplierSectionFilter('pending_pay')">Bayaran Pending</button>
+          <button type="button" class="btn btn-secondary btn-sm sup-sec-btn" data-sec="to_order" onclick="setSupplierSectionFilter('to_order')">Nak Di-Order</button>
+          <button type="button" class="btn btn-secondary btn-sm sup-sec-btn" data-sec="ordered" onclick="setSupplierSectionFilter('ordered')">Dah Di-Order</button>
+        </div>
+
+        <!-- BAHAGIAN 1: KES BAYARAN PENDING SUPPLIER (HUTANG RESIT DAH REKOD) -->
+        <div id="supCardPendingPay" class="card">
+          <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+            <div>
+              <h2>Bayaran Pending Supplier</h2>
+              <p class="hint" style="margin:2px 0 0;font-size:0.77rem;">Resit yang direkod di bawah Sumber Duit <strong>Hutang Supplier</strong> — tekan <strong>Bayar</strong> apabila sudah dijelaskan.</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <select id="filterSupplierPayState" class="select-sm">
+                <option value="unpaid" selected>Belum Bayar (Pending)</option>
+                <option value="settled">Selesai Dibayar (Sejarah Hutang)</option>
+              </select>
+              <button type="button" id="btnQuickNewDebtReceipt" class="btn btn-secondary btn-sm">+ Rekod Resit Hutang</button>
+            </div>
+          </div>
+          <div id="pendingSupplierPayList" class="tx-list">
+            <p class="empty-msg">Tiada bayaran pending kepada supplier.</p>
+          </div>
+        </div>
+
+        <!-- BAHAGIAN 2: BARANG SPARE PART YANG NAK DI-ORDER -->
+        <div id="supCardToOrder" class="card">
+          <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+            <div>
+              <h2>Barang Spare Part Nak Di-Order</h2>
+              <p class="hint" style="margin:2px 0 0;font-size:0.77rem;">Senarai alat ganti yang perlu dibeli untuk pembaikan pelanggan atau stok kedai.</p>
+            </div>
+            <button type="button" id="btnToggleSparePartForm" class="btn btn-primary btn-sm">+ Tambah Part</button>
+          </div>
+
+          <form id="sparePartForm" class="spare-part-form">
+            <div class="form-grid">
+              <div>
+                <label for="spPartName">Nama Barang / Spare Part *</label>
+                <input type="text" id="spPartName" required placeholder="cth: Bateri Acer AS16A5K / LCD 15.6 30pin" />
+              </div>
+              <div style="display:grid;grid-template-columns:86px 1fr;gap:8px;">
+                <div>
+                  <label for="spQty">Qty</label>
+                  <input type="number" id="spQty" value="1" min="1" required />
+                </div>
+                <div>
+                  <label for="spUrgency">Keutamaan</label>
+                  <select id="spUrgency">
+                    <option value="normal">Biasa</option>
+                    <option value="urgent">Segera (Urgent)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div>
+                <label for="spSupplier">Supplier / Platform (Pilihan)</label>
+                <input type="text" id="spSupplier" placeholder="cth: Rascotec / Shopee / S Laptop" />
+              </div>
+              <div>
+                <label for="spEstCost">Anggaran Kos Jumlah (RM)</label>
+                <input type="number" id="spEstCost" step="0.01" min="0" placeholder="0.00" />
+              </div>
+            </div>
+            <div class="form-grid">
+              <div>
+                <label for="spCustomerRef">Untuk Pelanggan / No. Jobsheet (Pilihan)</label>
+                <input type="text" id="spCustomerRef" list="activeJobsheetHints" placeholder="cth: JS-0012 • Hazwan (Acer Nitro)" />
+                <datalist id="activeJobsheetHints"></datalist>
+              </div>
+              <div>
+                <label for="spInitialStatus">Status Rekod</label>
+                <select id="spInitialStatus">
+                  <option value="to_order" selected>Masuk Senarai Nak Di-Order</option>
+                  <option value="ordered">Terus Tandakan Dah Di-Order</option>
+                </select>
+              </div>
+            </div>
+            <div id="spInitialOrderedFields" class="form-grid hidden">
+              <div>
+                <label for="spTrackingNo">No. Order / No. Tracking (Pilihan)</label>
+                <input type="text" id="spTrackingNo" placeholder="cth: SPXMY048... / INV-8968" />
+              </div>
+              <div>
+                <label for="spExpectedDate">Jangkaan Sampai (Pilihan)</label>
+                <input type="date" id="spExpectedDate" />
+              </div>
+            </div>
+            <div>
+              <label for="spNotes">Nota / Spesifikasi / Link Barang (Pilihan)</label>
+              <input type="text" id="spNotes" placeholder="cth: Connector kanan 30-pin / Link Shopee" style="margin-bottom:10px;" />
+            </div>
+            <button type="submit" class="btn btn-primary full-width">Simpan Rekod Spare Part</button>
+          </form>
+
+          <div id="sparePartsToOrderList" class="tx-list" style="margin-top:12px;">
+            <p class="empty-msg">Tiada spare part dalam senarai menunggu order.</p>
+          </div>
+        </div>
+
+        <!-- BAHAGIAN 3: PAPARAN BARANG SPARE PART DAH DI-ORDER -->
+        <div id="supCardOrdered" class="card">
+          <div class="card-header" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div>
+              <h2>Paparan Spare Part Dah Di-Order</h2>
+              <p class="hint" style="margin:2px 0 0;font-size:0.77rem;">Jejak barang yang sudah di-order daripada supplier sehingga selamat sampai ke kedai.</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select id="filterOrderedPartsState" class="select-sm">
+                <option value="ordered" selected>Dalam Perjalanan (Dah Order)</option>
+                <option value="received">Sudah Sampai Kedai</option>
+                <option value="all_ordered">Semua Dah Order &amp; Sampai</option>
+              </select>
+              <input type="search" id="searchOrderedParts" placeholder="Cari part, tracking, pelanggan..." style="max-width:210px;padding:7px 10px;font-size:0.82rem;" />
+            </div>
+          </div>
+          <div id="sparePartsOrderedList" class="tx-list">
+            <p class="empty-msg">Belum ada spare part yang ditandakan dah di-order.</p>
           </div>
         </div>
       </section>
@@ -1127,10 +1345,11 @@
               <input type="password" id="staffPassword" required minlength="6" placeholder="Kata Laluan (min 6)" style="margin-bottom:8px;" />
               <button type="submit" class="btn btn-secondary full-width btn-sm">Cipta Akaun Staff</button>
             </form>
+            <div id="staffListWrap" style="margin-top:10px;font-size:0.78rem;"></div>
           </div>
 
           <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px;display:flex;gap:8px;">
-            <button type="button" id="btnViewAudit" class="btn btn-secondary btn-sm" style="flex:1;">Audit Log</button>
+            <button type="button" id="btnViewAudit" class="btn btn-primary btn-sm hidden" style="flex:1;">Log Aktiviti &amp; Audit</button>
             <button type="button" id="btnLogout" class="btn btn-secondary btn-sm" style="flex:1;color:#f87171;">Log Keluar</button>
           </div>
           <div id="auditLogBox" class="hidden" style="margin-top:10px;max-height:200px;overflow-y:auto;font-size:0.75rem;background:var(--bg);padding:8px;border-radius:8px;"></div>
@@ -1209,6 +1428,13 @@
           <input type="number" id="editExpAmount" step="0.01" min="0.01" required style="margin-bottom:8px;" />
           <label for="editExpDate">Tarikh</label>
           <input type="date" id="editExpDate" required style="margin-bottom:8px;" />
+          <label for="editExpPayment">Sumber Duit</label>
+          <select id="editExpPayment" style="margin-bottom:8px;">
+            <option value="Tunai Kedai">Tunai Kedai (Laci)</option>
+            <option value="Akaun Bank Syarikat">Akaun Bank Syarikat</option>
+            <option value="Duit Sendiri (Claim)">Duit Sendiri (Nak Claim)</option>
+            <option value="Hutang Supplier">Hutang Supplier (Belum Bayar)</option>
+          </select>
           <label for="editExpNotes">Nota Ringkas</label>
           <input type="text" id="editExpNotes" style="margin-bottom:12px;" />
           <button type="submit" class="btn btn-primary full-width">Simpan Perubahan</button>
@@ -1636,6 +1862,7 @@
             <li>Jobsheet Servis &amp; Pautan Status Pelanggan</li>
             <li>Invois, Quotation, Resit Rasmi &amp; PDF A4</li>
             <li>Inventori AI Scan Invois Supplier</li>
+            <li>Hutang Supplier &amp; Pengurusan Order Spare Part</li>
           </ul>
           <button type="button" class="spotify-cta-btn full-width" style="justify-content:center;" onclick="requestPlanUpgrade('plus')">Pilih &amp; Langgan Plus+ →</button>
         </div>
@@ -1652,6 +1879,188 @@
         <button id="btnCloseDocPreview" class="icon-btn">✕</button>
       </div>
       <div id="docPreviewBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Log Aktiviti & Audit Rekod (Owner Level 2 & Level 3 Sahaja) -->
+  <div id="auditLogModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content audit-modal-content">
+      <div class="card-header">
+        <div>
+          <h3>Log Aktiviti &amp; Audit Rekod</h3>
+          <p class="hint" style="margin:2px 0 0;font-size:0.74rem;">Semak setiap transaksi, ubah suai &amp; log masuk staff siap tarikh dan masa tepat (MYT).</p>
+        </div>
+        <button id="btnCloseAuditModal" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="auditSummaryStrip" class="audit-summary-strip">
+          <div class="audit-stat-pill">
+            <span>Jumlah Rekod</span>
+            <strong id="auditStatTotal">0</strong>
+          </div>
+          <div class="audit-stat-pill audit-stat-staff">
+            <span>Aktiviti Staff</span>
+            <strong id="auditStatStaff">0</strong>
+          </div>
+          <div class="audit-stat-pill audit-stat-warn">
+            <span>Edit / Padam Staff</span>
+            <strong id="auditStatAlerts">0</strong>
+          </div>
+        </div>
+
+        <div class="audit-quick-dates">
+          <button type="button" class="btn btn-secondary btn-sm audit-date-preset" data-preset="today">Hari Ini</button>
+          <button type="button" class="btn btn-secondary btn-sm audit-date-preset" data-preset="7d">7 Hari</button>
+          <button type="button" class="btn btn-secondary btn-sm audit-date-preset" data-preset="month">Bulan Ini</button>
+          <button type="button" class="btn btn-secondary btn-sm audit-date-preset active" data-preset="all">Semua Masa</button>
+        </div>
+
+        <div class="audit-filter-grid">
+          <div>
+            <label for="auditFilterRole">Pengguna</label>
+            <select id="auditFilterRole">
+              <option value="all">Semua Pengguna</option>
+              <option value="staff">Staff Sahaja</option>
+              <option value="owner">Owner Sahaja</option>
+            </select>
+          </div>
+          <div>
+            <label for="auditFilterCategory">Jenis Aktiviti</label>
+            <select id="auditFilterCategory">
+              <option value="all">Semua Aktiviti</option>
+              <option value="alerts">Edit &amp; Padam (Semakan Penting)</option>
+              <option value="sales">Jualan POS</option>
+              <option value="expenses">Belian &amp; Perbelanjaan</option>
+              <option value="supplier">Hutang Supplier &amp; Order Part</option>
+              <option value="auth">Log Masuk / Keluar &amp; Akaun</option>
+              <option value="plus">Plus+ (Stok / Jobsheet / Dokumen)</option>
+            </select>
+          </div>
+          <div>
+            <label for="auditDateFrom">Dari Tarikh</label>
+            <input type="date" id="auditDateFrom" />
+          </div>
+          <div>
+            <label for="auditDateTo">Hingga Tarikh</label>
+            <input type="date" id="auditDateTo" />
+          </div>
+        </div>
+
+        <div class="audit-search-row">
+          <input type="search" id="auditSearchInput" placeholder="Cari nama staff, jumlah RM, pelanggan, nota..." />
+          <button type="button" id="btnRefreshAudit" class="btn btn-primary btn-sm">Semak</button>
+          <button type="button" id="btnExportAuditCsv" class="btn btn-secondary btn-sm">CSV</button>
+        </div>
+
+        <div id="auditLogList" class="audit-log-list">
+          <p class="empty-msg">Memuatkan log aktiviti...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Selesaikan Bayaran Resit Hutang Supplier -->
+  <div id="paySupplierModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content" style="max-width:460px;">
+      <div class="card-header">
+        <div>
+          <h3>Bayar Resit Supplier</h3>
+          <p class="hint" style="margin:2px 0 0;font-size:0.75rem;">Selesaikan bayaran pada resit hutang yang telah direkod.</p>
+        </div>
+        <button id="btnClosePaySupplier" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="paySupplierSummaryBox" class="pay-supplier-summary"></div>
+        <form id="paySupplierForm">
+          <input type="hidden" id="paySupExpenseId" />
+          <label for="paySupVia">Bayar Guna Sumber Duit *</label>
+          <select id="paySupVia" style="margin-bottom:8px;">
+            <option value="Akaun Bank Syarikat" selected>Akaun Bank Syarikat (Transfer / QR)</option>
+            <option value="Tunai Kedai">Tunai Kedai (Laci)</option>
+            <option value="Duit Sendiri (Claim)">Duit Sendiri (Nak Claim)</option>
+          </select>
+          <label for="paySupDate">Tarikh Bayaran *</label>
+          <input type="date" id="paySupDate" required style="margin-bottom:8px;" />
+          <label for="paySupNotes">No. Rujukan / Nota Bayaran (Pilihan)</label>
+          <input type="text" id="paySupNotes" placeholder="cth: Ref Maybank2u / Bayar penuh" style="margin-bottom:8px;" />
+          <label for="paySupProofInput">Lampir Slip / Resit Bayaran (Gambar / PDF — Pilihan)</label>
+          <input type="file" id="paySupProofInput" accept="image/*,application/pdf,.pdf" style="margin-bottom:8px;" />
+          <div id="paySupProofPreview" class="hidden" style="margin-bottom:10px;font-size:0.78rem;color:var(--accent);font-weight:600;"></div>
+          <button type="submit" class="btn btn-primary full-width">Sahkan Sudah Bayar Supplier</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Tandakan Dah Order / Edit Rekod Spare Part -->
+  <div id="sparePartActionModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content" style="max-width:480px;">
+      <div class="card-header">
+        <h3 id="spModalTitle">Tandakan Spare Part Dah Di-Order</h3>
+        <button id="btnCloseSpModal" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="sparePartActionForm">
+          <input type="hidden" id="spEditId" />
+          <label for="spEditPartName">Nama Barang / Spare Part *</label>
+          <input type="text" id="spEditPartName" required style="margin-bottom:8px;" />
+          <div class="form-grid" style="margin-bottom:8px;">
+            <div>
+              <label for="spEditQty">Kuantiti</label>
+              <input type="number" id="spEditQty" min="1" value="1" required />
+            </div>
+            <div>
+              <label for="spEditUrgency">Keutamaan</label>
+              <select id="spEditUrgency">
+                <option value="normal">Biasa</option>
+                <option value="urgent">Segera (Urgent)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid" style="margin-bottom:8px;">
+            <div>
+              <label for="spEditSupplier">Supplier / Platform</label>
+              <input type="text" id="spEditSupplier" placeholder="cth: Rascotec / Shopee" />
+            </div>
+            <div>
+              <label for="spEditCost">Harga Kos Jumlah (RM)</label>
+              <input type="number" id="spEditCost" step="0.01" min="0" placeholder="0.00" />
+            </div>
+          </div>
+          <div class="form-grid" style="margin-bottom:8px;">
+            <div>
+              <label for="spEditStatus">Status Order</label>
+              <select id="spEditStatus">
+                <option value="to_order">Nak Di-Order (Belum Order)</option>
+                <option value="ordered">Dah Di-Order (Dalam Perjalanan)</option>
+                <option value="received">Sudah Sampai Kedai</option>
+              </select>
+            </div>
+            <div>
+              <label for="spEditOrderedDate">Tarikh Di-Order</label>
+              <input type="date" id="spEditOrderedDate" />
+            </div>
+          </div>
+          <div class="form-grid" style="margin-bottom:8px;">
+            <div>
+              <label for="spEditTracking">No. Order / Tracking Kurier</label>
+              <input type="text" id="spEditTracking" placeholder="cth: SPXMY048... / INV-8968" />
+            </div>
+            <div>
+              <label for="spEditExpected">Jangkaan Sampai (Pilihan)</label>
+              <input type="date" id="spEditExpected" />
+            </div>
+          </div>
+          <label for="spEditCustomer">Untuk Pelanggan / No. Jobsheet (Pilihan)</label>
+          <input type="text" id="spEditCustomer" list="activeJobsheetHints" placeholder="cth: JS-0012 • Hazwan" style="margin-bottom:8px;" />
+          <label for="spEditNotes">Nota / Spesifikasi</label>
+          <input type="text" id="spEditNotes" style="margin-bottom:12px;" />
+          <button type="submit" id="btnSubmitSpModal" class="btn btn-primary full-width">Simpan Perubahan</button>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -1673,7 +2082,7 @@
   <script src="db.js"></script>
   <script src="classifier.js"></script>
   <input type="file" id="attachPaymentProofInput" accept="image/*,application/pdf,.pdf" style="display:none;" />
-  <script src="app.js?v=20261210e"></script>
+  <script src="app.js?v=20261215b"></script>
   <script src="animations.js?v=20261209e" defer></script>
   <script>
     (function () {

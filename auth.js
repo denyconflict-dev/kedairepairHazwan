@@ -70,10 +70,16 @@ function clearSessionCookie(res) {
   res.setHeader("Set-Cookie", `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
 }
 
-function requireAuth(req, res, next) {
+function getSessionFromRequest(req) {
   const cookies = parseCookies(req);
   const session = verifyToken(cookies[COOKIE_NAME]);
-  if (!session || !session.userId || !session.shopId) {
+  if (!session || !session.userId || !session.shopId) return null;
+  return session;
+}
+
+function requireAuth(req, res, next) {
+  const session = getSessionFromRequest(req);
+  if (!session) {
     return res.status(401).json({ error: "Sesi tidak sah atau tamat tempoh. Sila log masuk." });
   }
   req.session = session;
@@ -82,7 +88,7 @@ function requireAuth(req, res, next) {
 
 function requireOwner(req, res, next) {
   if (!req.session || req.session.role !== "owner") {
-    return res.status(403).json({ error: "Akses ditolak. Hanya Owner dibenarkan memadam rekod." });
+    return res.status(403).json({ error: "Akses ditolak. Hanya Owner dibenarkan melakukan tindakan ini." });
   }
   next();
 }
@@ -128,6 +134,7 @@ function requireSuperAdmin(req, res, next) {
 module.exports = {
   setSessionCookie,
   clearSessionCookie,
+  getSessionFromRequest,
   requireAuth,
   requireOwner,
   isSuperAdminEmail,
