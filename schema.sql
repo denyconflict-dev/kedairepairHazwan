@@ -305,3 +305,8 @@ CREATE TABLE IF NOT EXISTS spare_part_orders (
 
 CREATE INDEX IF NOT EXISTS idx_spare_part_orders_shop ON spare_part_orders(shop_id, deleted_at, status, created_at DESC);
 
+-- INDEX PRESTASI TAMBAHAN (ELAK SEQUENTIAL SCAN BILA REKOD RESIT & PENGGUNA BERTAMBAH)
+CREATE INDEX IF NOT EXISTS idx_receipts_shop_expense_active ON receipts(shop_id, expense_id) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_users_shop_id ON users(shop_id);
+CREATE INDEX IF NOT EXISTS idx_documents_shop_docdate ON documents(shop_id, deleted_at, doc_date DESC, id DESC);
+UPDATE jobsheets SET share_token = substr(md5(id::text || '-' || random()::text || '-' || clock_timestamp()::text), 1, 24) WHERE share_token IS NULL;

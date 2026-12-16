@@ -395,72 +395,94 @@ function updateAuthUI() {
   renderSettingsPresetsList();
 }
 
-async function refreshTransactions() {
+let lastTransactionsFetchAt = 0;
+let transactionsFetchPromise = null;
+let lastPlusDataFetchAt = 0;
+
+async function refreshTransactions(options = {}) {
+  const { force = true } = options;
   if (!currentUser) {
     transactions = [];
+    lastTransactionsFetchAt = 0;
     if (typeof sparePartOrdersCache !== "undefined") sparePartOrdersCache = [];
     renderAll();
     return;
   }
-  try {
-    const [{ sales }, { expenses }] = await Promise.all([
-      apiFetch("/api/sales"),
-      apiFetch("/api/expenses")
-    ]);
-    const isStaff = isStaffUser();
-    const mappedSales = sales.map((s) => ({
-      id: `sale_${s.id}`,
-      dbId: s.id,
-      type: "jualan",
-      date: s.date,
-      customer: s.customer_name,
-      paymentMethod: s.payment_method,
-      amount: Number(s.amount),
-      notes: s.notes,
-      recordedByName: s.recorded_by_name || "",
-      recordedByRole: s.recorded_by_role || "",
-      createdAt: s.created_at,
-      updatedAt: s.updated_at
-    }));
-    const mappedExpenses = expenses
-      .filter((ex) => !isStaff || ex.category !== "ambilan_peribadi")
-      .map((ex) => ({
-        id: `exp_${ex.id}`,
-        dbId: ex.id,
-        type: ex.category,
-        subCategory: ex.sub_category,
-        date: ex.date,
-        merchant: ex.merchant,
-        invoiceNo: ex.invoice_no,
-        paymentMethod: ex.payment_method,
-        paymentStatus: ex.payment_status || (ex.payment_method === "Hutang Supplier" ? "unpaid" : "paid"),
-        paidDate: ex.paid_date || "",
-        paidVia: ex.paid_via || "",
-        paidNotes: ex.paid_notes || "",
-        hasPaidProof: Boolean(ex.has_paid_proof),
-        amount: Number(ex.amount),
-        notes: ex.notes,
-        hasReceipt: Boolean(ex.has_receipt),
-        recordedByName: ex.recorded_by_name || "",
-        recordedByRole: ex.recorded_by_role || "",
-        createdAt: ex.created_at,
-        updatedAt: ex.updated_at
-      }));
-    transactions = [...mappedSales, ...mappedExpenses].sort(
-      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-    );
-    const plan = getCurrentPlan();
-    if (plan === "plus") {
-      loadPlusData();
-      loadSparePartOrders();
-    }
-  } catch (err) {
-    console.warn("Gagal muat rekod dari pelayan:", err);
-    if (err.status === 401) {
-      transactions = [];
-    }
+  if (!force && lastTransactionsFetchAt > 0 && Date.now() - lastTransactionsFetchAt < 25000) {
+    return;
   }
-  renderAll();
+  if (transactionsFetchPromise && !force) {
+    return transactionsFetchPromise;
+  }
+  const run = (async () => {
+    try {
+      const [{ sales }, { expenses }] = await Promise.all([
+        apiFetch("/api/sales"),
+        apiFetch("/api/expenses")
+      ]);
+      const isStaff = isStaffUser();
+      const mappedSales = sales.map((s) => ({
+        id: `sale_${s.id}`,
+        dbId: s.id,
+        type: "jualan",
+        date: s.date,
+        customer: s.customer_name,
+        paymentMethod: s.payment_method,
+        amount: Number(s.amount),
+        notes: s.notes,
+        recordedByName: s.recorded_by_name || "",
+        recordedByRole: s.recorded_by_role || "",
+        createdAt: s.created_at,
+        updatedAt: s.updated_at
+      }));
+      const mappedExpenses = expenses
+        .filter((ex) => !isStaff || ex.category !== "ambilan_peribadi")
+        .map((ex) => ({
+          id: `exp_${ex.id}`,
+          dbId: ex.id,
+          type: ex.category,
+          subCategory: ex.sub_category,
+          date: ex.date,
+          merchant: ex.merchant,
+          invoiceNo: ex.invoice_no,
+          paymentMethod: ex.payment_method,
+          paymentStatus: ex.payment_status || (ex.payment_method === "Hutang Supplier" ? "unpaid" : "paid"),
+          paidDate: ex.paid_date || "",
+          paidVia: ex.paid_via || "",
+          paidNotes: ex.paid_notes || "",
+          hasPaidProof: Boolean(ex.has_paid_proof),
+          amount: Number(ex.amount),
+          notes: ex.notes,
+          hasReceipt: Boolean(ex.has_receipt),
+          recordedByName: ex.recorded_by_name || "",
+          recordedByRole: ex.recorded_by_role || "",
+          createdAt: ex.created_at,
+          updatedAt: ex.updated_at
+        }));
+      transactions = [...mappedSales, ...mappedExpenses].sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+      );
+      lastTransactionsFetchAt = Date.now();
+      const plan = getCurrentPlan();
+      if (plan === "plus") {
+        if (Date.now() - lastPlusDataFetchAt > 4000) {
+          loadPlusData();
+        }
+        loadSparePartOrders();
+      }
+    } catch (err) {
+      console.warn("Gagal muat rekod dari pelayan:", err);
+      if (err.status === 401) {
+        transactions = [];
+        lastTransactionsFetchAt = 0;
+      }
+    }
+    renderAll();
+  })();
+  transactionsFetchPromise = run.finally(() => {
+    if (transactionsFetchPromise === run) transactionsFetchPromise = null;
+  });
+  return transactionsFetchPromise;
 }
 
 const $ = (id) => document.getElementById(id);
@@ -723,10 +745,14 @@ function switchView(viewName, navHint = "") {
     ? (navHint || "plus")
     : viewName;
   document.querySelectorAll(`.nav-btn[data-goto="${navKey}"]`).forEach((b) => b.classList.add("active"));
-  if (viewName !== "receipt") stopCamera();
+  if (viewName === "receipt") {
+    if (typeof window.preloadReceiptScanners === "function") window.preloadReceiptScanners();
+  } else {
+    stopCamera();
+  }
   if ((viewName === "dashboard" || viewName === "records" || viewName === "supplier") && currentUser) {
     renderAll();
-    refreshTransactions();
+    refreshTransactions({ force: false });
   }
 }
 
@@ -1796,6 +1822,14 @@ function setReceiptCategory(cat, subCat) {
 }
 
 // --- Records & CSV Export ---
+const RECORDS_PAGE_STEP = 60;
+let recordsRenderLimit = RECORDS_PAGE_STEP;
+
+window.loadMoreRecords = function () {
+  recordsRenderLimit += RECORDS_PAGE_STEP;
+  renderRecords();
+};
+
 function renderRecords() {
   const isStaff = isStaffUser();
   const typeFilter = $("filterType").value;
@@ -1815,9 +1849,23 @@ function renderRecords() {
     return true;
   });
 
-  $("allRecordsList").innerHTML = filtered.length
-    ? filtered.map(renderTxRow).join("")
-    : '<p class="empty-msg">Tiada rekod ditemui.</p>';
+  if (!filtered.length) {
+    $("allRecordsList").innerHTML = '<p class="empty-msg">Tiada rekod ditemui.</p>';
+    return;
+  }
+
+  const visibleSlice = filtered.slice(0, recordsRenderLimit);
+  const remaining = filtered.length - visibleSlice.length;
+  const loadMoreHtml =
+    remaining > 0
+      ? `<div style="padding:10px 0 4px;text-align:center;">
+           <button type="button" class="btn btn-secondary full-width" onclick="loadMoreRecords()">
+             Paparkan Lagi Rekod (${Math.min(RECORDS_PAGE_STEP, remaining)} daripada ${remaining} baki)
+           </button>
+         </div>`
+      : "";
+
+  $("allRecordsList").innerHTML = visibleSlice.map(renderTxRow).join("") + loadMoreHtml;
 }
 
 window.viewReceipt = async function (id) {
@@ -2071,15 +2119,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   renderCart();
   checkCameraPermissionState();
 
-  await checkSystemMaintenance();
-  setInterval(checkSystemMaintenance, 20000);
+  setInterval(() => {
+    if (!document.hidden) checkSystemMaintenance();
+  }, 60000);
   $("btnRetryMaintenance")?.addEventListener("click", checkSystemMaintenance);
 
-  try {
-    const { user } = await apiFetch("/api/auth/me");
-    currentUser = user;
+  const [, authResult] = await Promise.all([
+    checkSystemMaintenance(),
+    apiFetch("/api/auth/me").catch(() => null)
+  ]);
+  if (authResult && authResult.user) {
+    currentUser = authResult.user;
     await migrateLocalPresetsIfNeeded();
-  } catch {
+  } else {
     currentUser = null;
   }
   initGoogleSignIn();
@@ -2095,8 +2147,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   $("dashPeriod").addEventListener("change", renderDashboard);
-  $("filterType").addEventListener("change", renderRecords);
-  $("searchRecords").addEventListener("input", renderRecords);
+  $("filterType").addEventListener("change", () => {
+    recordsRenderLimit = RECORDS_PAGE_STEP;
+    renderRecords();
+  });
+  let searchRecordsTimer = null;
+  $("searchRecords").addEventListener("input", () => {
+    recordsRenderLimit = RECORDS_PAGE_STEP;
+    if (searchRecordsTimer) clearTimeout(searchRecordsTimer);
+    searchRecordsTimer = setTimeout(renderRecords, 120);
+  });
 
   // POS events
   $("btnToggleQuickMenuEdit")?.addEventListener("click", () => {
@@ -3944,6 +4004,7 @@ async function loadPlusData() {
     ]);
     plusJobsheetsCache = jobsheets;
     plusDocsCache = documents;
+    lastPlusDataFetchAt = Date.now();
 
     renderJobsheetsList();
     renderDocumentsList();

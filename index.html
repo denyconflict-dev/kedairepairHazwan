@@ -11,25 +11,19 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css?v=20261215b" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" /></noscript>
+  <link rel="stylesheet" href="styles.css?v=20261216a" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <!-- Tesseract.js untuk bacaan resit OCR gambar secara percuma di pelayar -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <!-- PDF.js untuk bacaan resit format PDF secara automatik -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
-  <!-- Lenis Smooth Scroll, GSAP + ScrollTrigger & Motion -->
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/motion@11.15.0/dist/motion.js" defer></script>
 </head>
 <body>
-  <!-- Splash Screen (< 3 saat) -->
+  <!-- Splash Screen (Pantas & tidak menghalang LCP) -->
   <div id="splashScreen" class="splash-screen" aria-hidden="true">
     <div class="splash-inner">
       <div class="splash-logo-wrap">
-        <img src="icons/icon-192.png" alt="KiraKedai" class="splash-logo" />
+        <img src="icons/icon-192.png" alt="KiraKedai" class="splash-logo" width="64" height="64" decoding="async" />
       </div>
       <h2 class="splash-brand">Kira<span>Kedai</span></h2>
       <p class="splash-tagline">POS &bull; Resit &bull; Invois</p>
@@ -37,10 +31,21 @@
     </div>
   </div>
   <script>
-    setTimeout(function () {
+    (function () {
       var s = document.getElementById("splashScreen");
-      if (s && s.dataset.done !== "1") { s.dataset.done = "1"; s.style.display = "none"; }
-    }, 2600);
+      if (!s) return;
+      try {
+        if (sessionStorage.getItem("kr_splash_seen") === "1") {
+          s.dataset.done = "1";
+          s.style.display = "none";
+          return;
+        }
+        sessionStorage.setItem("kr_splash_seen", "1");
+      } catch (e) {}
+      setTimeout(function () {
+        if (s && s.dataset.done !== "1") { s.dataset.done = "1"; s.style.display = "none"; }
+      }, 480);
+    })();
   </script>
 
   <!-- Lapisan Parallax Latar Belakang -->
@@ -54,7 +59,7 @@
     <header class="topbar">
       <div class="brand">
         <div class="brand-icon" id="brandIcon">
-          <img src="icons/icon-192.png" alt="KiraKedai" class="brand-logo-img" />
+          <img src="icons/icon-192.png" alt="KiraKedai" class="brand-logo-img" width="38" height="38" decoding="async" />
         </div>
         <div class="brand-text">
           <h1 class="brand-wordmark">Kira<span>Kedai</span></h1>
@@ -2079,11 +2084,11 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="db.js"></script>
-  <script src="classifier.js"></script>
   <input type="file" id="attachPaymentProofInput" accept="image/*,application/pdf,.pdf" style="display:none;" />
-  <script src="app.js?v=20261215b"></script>
-  <script src="animations.js?v=20261209e" defer></script>
+  <script src="db.js?v=20261216a" defer></script>
+  <script src="classifier.js?v=20261216a" defer></script>
+  <script src="app.js?v=20261216a" defer></script>
+  <script src="animations.js?v=20261216a" defer></script>
   <script>
     (function () {
       const moonSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';

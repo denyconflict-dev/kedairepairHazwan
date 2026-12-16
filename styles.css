@@ -3,8 +3,6 @@
    Clean, crisp typography, tabular numerals, Light & Dark modes
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 :root {
   /* Default Light Mode — Crisp SaaS Slate & Emerald */
   --bg: #eaf0f6;
@@ -1598,25 +1596,23 @@ label {
 .parallax-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(70px);
-  opacity: 0.35;
-  will-change: transform;
+  opacity: 0.36;
 }
 
 .parallax-orb-1 {
-  width: 340px;
-  height: 340px;
-  top: -80px;
-  left: -90px;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.45), transparent 70%);
+  width: 440px;
+  height: 440px;
+  top: -120px;
+  left: -130px;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.36) 0%, rgba(16, 185, 129, 0.12) 42%, transparent 72%);
 }
 
 .parallax-orb-2 {
-  width: 380px;
-  height: 380px;
-  top: 280px;
-  right: -120px;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.32), transparent 70%);
+  width: 480px;
+  height: 480px;
+  top: 240px;
+  right: -160px;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.26) 0%, rgba(59, 130, 246, 0.08) 42%, transparent 72%);
 }
 
 /* ==========================================================================

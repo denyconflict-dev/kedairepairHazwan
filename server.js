@@ -1,5 +1,6 @@
 const path = require("path");
 const express = require("express");
+const compression = require("compression");
 const bcrypt = require("bcryptjs");
 const { pool, initDatabase, writeAuditLog } = require("./db-pg");
 const crypto = require("crypto");
@@ -22,11 +23,27 @@ const DEFAULT_AI_SCAN_LIMIT = 300;
 const SUPER_ADMIN_USER = (process.env.SUPER_ADMIN_USER || "admin").trim();
 const SUPER_ADMIN_PASSWORD = process.env.SUPER_ADMIN_PASSWORD || "KiraKedaiAdmin2026!";
 
+const STATIC_CACHEABLE_EXT_RE = /\.(?:css|js|png|jpg|jpeg|webp|svg|ico|woff2?)$/i;
+
 app.set("trust proxy", 1);
+app.use(compression({ threshold: 1024 }));
 app.use(express.json({ limit: "6mb" }));
-app.use(express.static(path.join(__dirname)));
+app.use(
+  express.static(path.join(__dirname), {
+    etag: true,
+    lastModified: true,
+    setHeaders(res, filePath) {
+      if (STATIC_CACHEABLE_EXT_RE.test(filePath)) {
+        res.setHeader("Cache-Control", "public, max-age=604800");
+      } else {
+        res.setHeader("Cache-Control", "no-cache");
+      }
+    }
+  })
+);
 
 app.get("/admin", (req, res) => {
+  res.setHeader("Cache-Control", "no-cache");
   res.sendFile(path.join(__dirname, "admin.html"));
 });
 
@@ -137,15 +154,33 @@ function formatSubscription(shopRow, includeAiUsage = false) {
   return { plan, trialEndsAt, daysLeft, isExpired, requestedPlan, upgradeRequestedAt, aiScanUsed, aiScanLimit };
 }
 
+const SHOP_SUB_CACHE_TTL_MS = 8000;
+const shopSubCache = new Map();
+
+function invalidateShopSubCache(shopId) {
+  if (shopId) shopSubCache.delete(Number(shopId));
+}
+
 async function requireActiveSubscription(req, res, next) {
   if (req.session?.isSuperAdmin) return next();
   try {
-    const r = await pool.query(
-      `SELECT plan, trial_ends_at, requested_plan, upgrade_requested_at, ai_scan_count, ai_scan_limit, ai_scan_month
-       FROM shops WHERE id = $1`,
-      [req.session.shopId]
-    );
-    const shop = r.rows[0];
+    const shopId = Number(req.session.shopId);
+    const now = Date.now();
+    let shop = null;
+    const cached = shopSubCache.get(shopId);
+    if (cached && cached.expiresAt > now) {
+      shop = cached.row;
+    } else {
+      const r = await pool.query(
+        `SELECT plan, trial_ends_at, requested_plan, upgrade_requested_at, ai_scan_count, ai_scan_limit, ai_scan_month
+         FROM shops WHERE id = $1`,
+        [shopId]
+      );
+      shop = r.rows[0] || null;
+      if (shop) {
+        shopSubCache.set(shopId, { row: shop, expiresAt: now + SHOP_SUB_CACHE_TTL_MS });
+      }
+    }
     if (!shop) return res.status(404).json({ error: "Kedai tidak ditemui." });
     const sub = formatSubscription(shop);
     if (sub.isExpired) {
@@ -190,7 +225,7 @@ let maintCache = { enabled: false, message: DEFAULT_MAINT_MSG, updatedAt: null, 
 
 async function getMaintenanceState(force = false) {
   if (!process.env.DATABASE_URL) return maintCache;
-  if (!force && Date.now() - maintCache.loadedAt < 5000) return maintCache;
+  if (!force && Date.now() - maintCache.loadedAt < 30000) return maintCache;
   try {
     const r = await pool.query(`SELECT value, updated_at FROM system_settings WHERE key = 'maintenance'`);
     const row = r.rows[0];
@@ -2199,6 +2234,7 @@ app.post("/api/subscription/request-upgrade", ensureDb, requireAuth, requireOwne
     );
     const shop = r.rows[0];
     if (!shop) return res.status(404).json({ error: "Kedai tidak ditemui." });
+    invalidateShopSubCache(req.session.shopId);
 
     await writeAuditLog(pool, {
       shopId: req.session.shopId,
@@ -3636,6 +3672,7 @@ app.patch("/api/admin/shops/:id", ensureDb, requireSuperAdmin, async (req, res) 
     );
     const updated = upd.rows[0];
     if (!updated) return res.status(404).json({ error: "Kedai tidak ditemui." });
+    invalidateShopSubCache(shopId);
 
     res.json({ ok: true, shop: { id: updated.id, name: updated.name, ...formatSubscription(updated, true) } });
   } catch (err) {
@@ -3652,6 +3689,7 @@ app.delete("/api/admin/shops/:id", ensureDb, requireSuperAdmin, async (req, res)
   try {
     const del = await pool.query(`DELETE FROM shops WHERE id = $1 RETURNING id, name`, [shopId]);
     if (!del.rows[0]) return res.status(404).json({ error: "Kedai tidak ditemui." });
+    invalidateShopSubCache(shopId);
     res.json({ ok: true, deleted: del.rows[0] });
   } catch (err) {
     console.error(err);

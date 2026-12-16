@@ -336,6 +336,48 @@ async function scanWithServerAI(base64DataUrl) {
   return data;
 }
 
+const _lazyScriptCache = {};
+function loadExternalScriptOnce(src) {
+  if (_lazyScriptCache[src]) return _lazyScriptCache[src];
+  _lazyScriptCache[src] = new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing && existing.dataset.loaded === "1") {
+      resolve();
+      return;
+    }
+    const s = existing || document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.onload = () => {
+      s.dataset.loaded = "1";
+      resolve();
+    };
+    s.onerror = () => {
+      delete _lazyScriptCache[src];
+      reject(new Error(`Gagal memuatkan pustaka: ${src}`));
+    };
+    if (!existing) document.head.appendChild(s);
+  });
+  return _lazyScriptCache[src];
+}
+
+function ensureTesseractLoaded() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  return loadExternalScriptOnce("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js").then(() => window.Tesseract);
+}
+
+function ensurePdfJsLoaded() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return loadExternalScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js").then(() => window.pdfjsLib);
+}
+
+window.preloadReceiptScanners = function () {
+  const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 350));
+  idle(() => {
+    ensurePdfJsLoaded().catch(() => {});
+  });
+};
+
 async function analyzeReceiptImage(base64DataUrl, isLoggedIn = false) {
   if (isLoggedIn) {
     const aiResp = await scanWithServerAI(base64DataUrl);
@@ -344,6 +386,7 @@ async function analyzeReceiptImage(base64DataUrl, isLoggedIn = false) {
     }
   }
 
+  await ensureTesseractLoaded().catch(() => null);
   if (window.Tesseract) {
     const ocrReadyImg = await preprocessImageForOCR(base64DataUrl);
     const result = await window.Tesseract.recognize(ocrReadyImg, "eng");
@@ -367,8 +410,9 @@ async function analyzeReceiptImage(base64DataUrl, isLoggedIn = false) {
 }
 
 async function analyzeReceiptPDF(arrayBuffer, isLoggedIn = false) {
+  await ensurePdfJsLoaded().catch(() => null);
   if (!window.pdfjsLib) {
-    throw new Error("Pustaka PDF.js belum dimuatkan.");
+    throw new Error("Pustaka PDF.js gagal dimuatkan. Sila semak sambungan internet anda.");
   }
   window.pdfjsLib.GlobalWorkerOptions.workerSrc =
     "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
