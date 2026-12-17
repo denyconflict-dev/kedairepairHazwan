@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="styles.css?v=20261216a" />
+  <link rel="stylesheet" href="styles.css?v=20261217a" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -67,6 +67,7 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <a href="/welcome" id="btnWelcomeInfo" class="btn btn-secondary btn-sm" style="text-decoration:none;">Info &amp; Harga</a>
         <button id="btnAccount" class="btn btn-secondary btn-sm">Log Masuk</button>
         <button id="btnThemeToggle" class="icon-btn" title="Tukar Mod (Default / Gelap)" aria-label="Tukar Mod"></button>
         <button id="btnSettings" class="icon-btn" title="Tetapan Kedai" aria-label="Tetapan">
@@ -1336,6 +1337,12 @@
             </div>
             <button type="submit" class="btn btn-accent btn-lg full-width auth-submit-btn">Daftar Akaun &amp; Mula →</button>
           </form>
+
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);text-align:center;">
+            <a href="/welcome" style="font-size:0.8rem;font-weight:700;color:var(--accent);text-decoration:none;">
+              Lihat Demo Fungsi &amp; Jadual Harga Pelan KiraKedai &rarr;
+            </a>
+          </div>
         </div>
 
         <!-- Jika sudah log masuk -->
@@ -1821,19 +1828,32 @@
   <!-- Modal: Naik Taraf Pelan (Level 1 / Level 2 / Level 3 Plus+) -->
   <div id="upgradeModal" class="modal hidden">
     <div class="modal-backdrop"></div>
-    <div class="modal-content">
+    <div class="modal-content" style="max-width:520px;">
       <div class="card-header">
-        <h3>Pilih Pelan KiraKedai</h3>
+        <div>
+          <h3 style="margin:0;">Pilih Pelan KiraKedai</h3>
+          <p class="hint" style="margin:2px 0 0;font-size:0.75rem;">Aktif serta-merta &bull; Sokong DuitNow QR &amp; Bank Transfer</p>
+        </div>
         <button id="btnCloseUpgrade" class="icon-btn">✕</button>
       </div>
       <div class="modal-body" style="display:flex;flex-direction:column;gap:12px;">
+        <!-- Kitaran Langganan (Bulanan / Tahunan) -->
+        <div class="sp-billing-switch" role="group" aria-label="Pilih Kitaran Langganan">
+          <button type="button" class="sp-cycle-btn active" id="btnUpCycleMonthly" onclick="setUpgradeBillingCycle('monthly')">
+            Bulanan
+          </button>
+          <button type="button" class="sp-cycle-btn" id="btnUpCycleYearly" onclick="setUpgradeBillingCycle('yearly')">
+            Tahunan <span class="sp-cycle-save" id="upCycleSaveBadge">Jimat RM 238</span>
+          </button>
+        </div>
+
         <div class="spotify-plan-card sp-plan-free">
           <div class="sp-plan-head">
             <div>
               <span class="sp-plan-eyebrow">LEVEL 1</span>
-              <strong>Personal / Suri Rumah</strong>
+              <strong>Personal / Mikro</strong>
             </div>
-            <span class="sp-plan-badge">PERCUMA</span>
+            <span class="sp-plan-badge">RM 0 &bull; PERCUMA</span>
           </div>
           <p class="sp-plan-desc">Catat duit keluar masuk, ringkasan kewangan &amp; imbas resit daripada kamera atau fail PDF.</p>
         </div>
@@ -1841,17 +1861,24 @@
         <div class="spotify-plan-card sp-plan-sme">
           <div class="sp-plan-head">
             <div>
-              <span class="sp-plan-eyebrow">LEVEL 2</span>
+              <span class="sp-plan-eyebrow">LEVEL 2 &bull; F&amp;B &amp; RUNCIT</span>
               <strong>Peniaga Kecil / SME</strong>
             </div>
-            <span class="sp-plan-badge sp-badge-blue">SME</span>
+            <span class="sp-plan-badge sp-badge-blue">RM 1 / HARI</span>
+          </div>
+          <div class="sp-price-row">
+            <span class="sp-price-val" id="upPriceSmeMain">RM 30<small>/bln</small></span>
+            <span class="sp-price-sub" id="upPriceSmeSub">Cuma RM 1 sehari! (Atau RM 300/thn)</span>
           </div>
           <ul class="sp-plan-list">
-            <li>Semua dalam Level 1</li>
-            <li>POS Jualan, 6 Saluran &amp; Resit Thermal</li>
-            <li>Menu Custom, Akaun Staff &amp; Eksport CSV</li>
+            <li>Semua fungsi dalam Level 1</li>
+            <li>POS Jualan, 6 Saluran, Resit Thermal &amp; Tiket Dapur</li>
+            <li>Asingkan Belian Kedai vs Ambilan Owner</li>
+            <li>Akaun Staff, Privasi Ambilan &amp; Log Audit Owner</li>
           </ul>
-          <button type="button" class="btn btn-primary full-width" onclick="requestPlanUpgrade('pro')">Pilih &amp; Langgan Level 2</button>
+          <button type="button" class="btn btn-primary full-width" onclick="requestPlanUpgrade('pro')">
+            Langgan Level 2 &amp; WhatsApp &rarr;
+          </button>
         </div>
 
         <div class="spotify-plan-card sp-plan-plus">
@@ -1862,14 +1889,33 @@
             </div>
             <span class="sp-plan-badge sp-badge-green">PLUS+</span>
           </div>
+          <div class="sp-price-row sp-price-row-dark">
+            <span class="sp-price-val" id="upPricePlusMain" style="color:#ffffff;">RM 69<small>/bln</small></span>
+            <span class="sp-price-sub" id="upPricePlusSub" style="color:#6ee7b7;">Atau pilih Tahunan RM 590/thn (Jimat RM 238)</span>
+          </div>
           <ul class="sp-plan-list sp-list-dark">
-            <li>Semua dalam Level 2</li>
-            <li>Jobsheet Servis &amp; Pautan Status Pelanggan</li>
-            <li>Invois, Quotation, Resit Rasmi &amp; PDF A4</li>
+            <li>Semua fungsi dalam Level 2 (SME)</li>
+            <li>Jobsheet Servis &amp; Pautan Status Live Pelanggan</li>
+            <li>Quotation, Invois, Deposit &amp; Resit Rasmi PDF A4</li>
             <li>Inventori AI Scan Invois Supplier</li>
             <li>Hutang Supplier &amp; Pengurusan Order Spare Part</li>
           </ul>
-          <button type="button" class="spotify-cta-btn full-width" style="justify-content:center;" onclick="requestPlanUpgrade('plus')">Pilih &amp; Langgan Plus+ →</button>
+          <div class="sp-promo-note" id="upPromoNoteText">
+            Bonus Tahunan: Percuma setup profil/logo kedai &amp; bantuan import rekod lama.
+          </div>
+          <button type="button" class="spotify-cta-btn full-width" style="justify-content:center;" onclick="requestPlanUpgrade('plus')">
+            Langgan Plus+ &amp; WhatsApp Sekarang &rarr;
+          </button>
+        </div>
+
+        <div class="sp-modal-footer-links">
+          <button type="button" class="sp-link-btn" onclick="openWhatsAppSalesInquiry()">
+            Tanya di WhatsApp dahulu
+          </button>
+          <span style="color:var(--muted);">&bull;</span>
+          <a href="/welcome#harga" class="sp-link-btn" style="text-decoration:none;">
+            Lihat Demo &amp; Perbandingan Penuh &nearr;
+          </a>
         </div>
       </div>
     </div>
@@ -2087,7 +2133,7 @@
   <input type="file" id="attachPaymentProofInput" accept="image/*,application/pdf,.pdf" style="display:none;" />
   <script src="db.js?v=20261216a" defer></script>
   <script src="classifier.js?v=20261216a" defer></script>
-  <script src="app.js?v=20261216a" defer></script>
+  <script src="app.js?v=20261217a" defer></script>
   <script src="animations.js?v=20261216a" defer></script>
   <script>
     (function () {

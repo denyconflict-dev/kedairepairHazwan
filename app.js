@@ -136,11 +136,28 @@ function applyMaintenanceState(maint) {
   }
 }
 
+let salesConfigState = {
+  whatsappNumber: "60177275653",
+  smeMonthly: 30,
+  smeYearly: 300,
+  plusMonthly: 69,
+  plusYearly: 590,
+  promoNote: "Langgan pelan Tahunan dan dapatkan bantuan setup profil/logo kedai serta migrasi rekod invois lama secara percuma."
+};
+let upgradeBillingCycle = "monthly";
+let pendingUpgradePlanFromUrl = null;
+
 async function checkSystemMaintenance() {
   try {
     const res = await fetch("/api/system/status", { credentials: "same-origin" });
     if (!res.ok) return;
     const data = await res.json();
+    if (data.salesConfig && typeof data.salesConfig === "object") {
+      salesConfigState = { ...salesConfigState, ...data.salesConfig };
+      if (typeof window.renderUpgradeModalPrices === "function") {
+        window.renderUpgradeModalPrices();
+      }
+    }
     const wasHidden = $("maintenanceOverlay")?.classList.contains("hidden");
     applyMaintenanceState(data.maintenance);
     if (!wasHidden && !data.maintenance?.enabled) {
@@ -334,6 +351,7 @@ function updateAuthUI() {
     const plan = getCurrentPlan();
     const isPersonal = plan === "free";
     const isStaff = isStaffUser();
+    $("btnWelcomeInfo")?.classList.toggle("hidden", isStaff);
     btn.textContent = `${currentUser.role === "owner" ? "" : ""} ${currentUser.name}`;
     const displayTitle = isPersonal
       ? (currentUser.shopName && currentUser.shopName !== "Akaun Peribadi" ? currentUser.shopName : "Kewangan Peribadi")
@@ -381,6 +399,7 @@ function updateAuthUI() {
     }
   } else {
     staffDefaultPeriodApplied = false;
+    $("btnWelcomeInfo")?.classList.remove("hidden");
     btn.textContent = "Log Masuk";
     $("shopTitle").textContent = "Jualan • Belian Kedai • Ambilan";
     $("settingShopName").value = "";
@@ -2142,6 +2161,46 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("authModal").classList.remove("hidden");
   }
 
+  // Sokong pautan terus dari halaman jualan /welcome (?register=1&mode=shop&biz=computer&plan=plus&cycle=yearly)
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const urlCycle = params.get("cycle");
+    if (urlCycle === "monthly" || urlCycle === "yearly") {
+      upgradeBillingCycle = urlCycle;
+      if (typeof window.renderUpgradeModalPrices === "function") window.renderUpgradeModalPrices();
+    }
+    const urlPlan = params.get("plan");
+    if (urlPlan === "pro" || urlPlan === "plus") {
+      pendingUpgradePlanFromUrl = urlPlan;
+    }
+    if (!currentUser) {
+      if (params.get("register") === "1") {
+        $("authModal")?.classList.remove("hidden");
+        setTimeout(() => {
+          $("tabRegister")?.click();
+          if (params.get("mode") === "personal") {
+            $("btnAuthModePersonal")?.click();
+          } else {
+            $("btnAuthModeShop")?.click();
+          }
+          const biz = params.get("biz");
+          if (biz && ["computer", "takoyaki", "custom"].includes(biz) && $("regBizType")) {
+            $("regBizType").value = biz;
+            $("regBizTypeWrap")?.classList.remove("hidden");
+          }
+        }, 40);
+      } else if (params.get("login") === "1") {
+        $("authModal")?.classList.remove("hidden");
+        setTimeout(() => $("tabLogin")?.click(), 40);
+      }
+    } else if (pendingUpgradePlanFromUrl && !isStaffUser()) {
+      window.openUpgradeModal();
+    }
+    if (params.has("register") || params.has("login") || params.has("plan") || params.has("mode")) {
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  } catch {}
+
   document.querySelectorAll("[data-goto]").forEach((btn) => {
     btn.addEventListener("click", () => switchView(btn.dataset.goto));
   });
@@ -2893,6 +2952,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       await refreshTransactions();
       $("authModal").classList.add("hidden");
       showToast(`Selamat datang, ${user.name}! Akaun berjaya didaftarkan.`);
+      if (pendingUpgradePlanFromUrl) {
+        pendingUpgradePlanFromUrl = null;
+        setTimeout(() => window.openUpgradeModal(), 250);
+      }
     } catch (err) {
       showToast(err.message);
     }
@@ -3743,25 +3806,136 @@ document.addEventListener("DOMContentLoaded", async () => {
 let docDraftItems = [];
 let plusDocsCache = [];
 
+function formatSalesWaPhone(raw) {
+  const digits = String(raw || "").replace(/\D+/g, "");
+  if (!digits) return "60177275653";
+  if (digits.startsWith("0")) return `6${digits}`;
+  if (digits.startsWith("1")) return `60${digits}`;
+  return digits;
+}
+
+function buildUpgradeWhatsAppUrl(targetPlan) {
+  const phone = formatSalesWaPhone(salesConfigState.whatsappNumber);
+  const smeM = Number(salesConfigState.smeMonthly) || 30;
+  const smeY = Number(salesConfigState.smeYearly) || 300;
+  const plusM = Number(salesConfigState.plusMonthly) || 69;
+  const plusY = Number(salesConfigState.plusYearly) || 590;
+
+  const isPlus = targetPlan === "plus";
+  const planName = isPlus ? "Level 3 (KiraKedai Plus+)" : "Level 2 (Peniaga Kecil / SME)";
+  const priceLabel = upgradeBillingCycle === "yearly"
+    ? `Tahunan — RM ${isPlus ? plusY : smeY}/tahun`
+    : `Bulanan — RM ${isPlus ? plusM : smeM}/bulan`;
+
+  const lines = [
+    `Salam Admin KiraKedai, saya ingin aktifkan langganan *${planName}*.`,
+    `• Pakej: ${priceLabel}`
+  ];
+  if (currentUser) {
+    if (currentUser.shopName) lines.push(`• Nama Kedai: ${currentUser.shopName}`);
+    if (currentUser.name) lines.push(`• Nama Pemilik: ${currentUser.name}`);
+    if (currentUser.email) lines.push(`• Emel Akaun: ${currentUser.email}`);
+  }
+  lines.push("", "Mohon kongsikan QR DuitNow / maklumat pembayaran untuk pengaktifan akaun.");
+  return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
+window.renderUpgradeModalPrices = function () {
+  const smeM = Number(salesConfigState.smeMonthly) || 30;
+  const smeY = Number(salesConfigState.smeYearly) || 300;
+  const plusM = Number(salesConfigState.plusMonthly) || 69;
+  const plusY = Number(salesConfigState.plusYearly) || 590;
+
+  const smeSave = Math.max(0, smeM * 12 - smeY);
+  const plusSave = Math.max(0, plusM * 12 - plusY);
+  const smePerDay = smeM / 30;
+  const dailyStr = Number.isInteger(smePerDay) ? `RM ${smePerDay}` : `RM ${smePerDay.toFixed(2)}`;
+
+  $("btnUpCycleMonthly")?.classList.toggle("active", upgradeBillingCycle === "monthly");
+  $("btnUpCycleYearly")?.classList.toggle("active", upgradeBillingCycle === "yearly");
+  if ($("upCycleSaveBadge")) {
+    $("upCycleSaveBadge").textContent = plusSave > 0 ? `Jimat RM ${plusSave}` : "Jimat";
+  }
+
+  if (upgradeBillingCycle === "yearly") {
+    const smePerM = smeY / 12;
+    const plusPerM = plusY / 12;
+    if ($("upPriceSmeMain")) {
+      $("upPriceSmeMain").innerHTML = `RM ${Number.isInteger(smePerM) ? smePerM : smePerM.toFixed(2)}<small>/bln</small>`;
+    }
+    if ($("upPriceSmeSub")) {
+      $("upPriceSmeSub").textContent = `Dibayar RM ${smeY}/tahun${smeSave > 0 ? ` (Jimat RM ${smeSave})` : ""}`;
+    }
+    if ($("upPricePlusMain")) {
+      $("upPricePlusMain").innerHTML = `RM ${Number.isInteger(plusPerM) ? plusPerM : Math.round(plusPerM)}<small>/bln</small>`;
+    }
+    if ($("upPricePlusSub")) {
+      $("upPricePlusSub").textContent = `Dibayar RM ${plusY}/tahun${plusSave > 0 ? ` (Jimat RM ${plusSave})` : ""}`;
+    }
+    if ($("upPromoNoteText")) {
+      $("upPromoNoteText").textContent = salesConfigState.promoNote
+        || "Bonus Tahunan: Percuma setup profil/logo kedai & bantuan import rekod lama.";
+      $("upPromoNoteText").classList.remove("hidden");
+    }
+  } else {
+    if ($("upPriceSmeMain")) {
+      $("upPriceSmeMain").innerHTML = `RM ${smeM}<small>/bln</small>`;
+    }
+    if ($("upPriceSmeSub")) {
+      $("upPriceSmeSub").textContent = `Cuma ${dailyStr} sehari! (Atau RM ${smeY}/thn — jimat RM ${smeSave})`;
+    }
+    if ($("upPricePlusMain")) {
+      $("upPricePlusMain").innerHTML = `RM ${plusM}<small>/bln</small>`;
+    }
+    if ($("upPricePlusSub")) {
+      $("upPricePlusSub").textContent = `Atau pilih Tahunan RM ${plusY}/thn (Jimat RM ${plusSave})`;
+    }
+    if ($("upPromoNoteText")) {
+      $("upPromoNoteText").textContent = `Tip: Pilih pelan Tahunan untuk jimat RM ${plusSave} + percuma setup logo & import rekod.`;
+    }
+  }
+};
+
+window.setUpgradeBillingCycle = function (cycle) {
+  upgradeBillingCycle = cycle === "monthly" ? "monthly" : "yearly";
+  window.renderUpgradeModalPrices();
+};
+
+window.openWhatsAppSalesInquiry = function () {
+  const phone = formatSalesWaPhone(salesConfigState.whatsappNumber);
+  const shopInfo = currentUser?.shopName ? ` (Kedai: ${currentUser.shopName})` : "";
+  const msg = `Salam Team KiraKedai, saya ingin bertanya lanjut mengenai pelan langganan KiraKedai${shopInfo}.`;
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+};
+
 window.openUpgradeModal = function () {
+  window.renderUpgradeModalPrices();
   $("upgradeModal")?.classList.remove("hidden");
 };
 
 window.requestPlanUpgrade = async function (targetPlan) {
+  const waUrl = buildUpgradeWhatsAppUrl(targetPlan);
   if (!currentUser) {
-    $("upgradeModal").classList.add("hidden");
-    $("authModal").classList.remove("hidden");
-    return showToast("Sila log masuk akaun kedai dahulu.");
+    pendingUpgradePlanFromUrl = targetPlan;
+    $("upgradeModal")?.classList.add("hidden");
+    $("authModal")?.classList.remove("hidden");
+    setTimeout(() => $("tabRegister")?.click(), 30);
+    window.open(waUrl, "_blank", "noopener");
+    return showToast("Sila daftar atau log masuk akaun kedai anda supaya pelan boleh terus diaktifkan.");
   }
+
+  // Buka WhatsApp closing terus dalam klik pengguna (elak sekatan popup pelayar)
+  window.open(waUrl, "_blank", "noopener");
+
   try {
     const { subscription } = await apiFetch("/api/subscription/request-upgrade", {
       method: "POST",
-      body: JSON.stringify({ targetPlan })
+      body: JSON.stringify({ targetPlan, billingCycle: upgradeBillingCycle })
     });
     currentUser.subscription = subscription;
     updateSubscriptionUI();
     $("upgradeModal").classList.add("hidden");
-    showToast(`Permintaan naik taraf ke ${targetPlan === "plus" ? "Level 3 (Plus+)" : "Level 2 (SME)"} berjaya dihantar! Admin akan aktifkan akaun anda.`);
+    showToast(`Permintaan naik taraf ke ${targetPlan === "plus" ? "Level 3 (Plus+)" : "Level 2 (SME)"} direkodkan & WhatsApp dibuka!`);
   } catch (err) {
     showToast(err.message);
   }

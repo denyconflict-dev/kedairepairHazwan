@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#059669" />
   <title>Super Admin — KiraKedai POS</title>
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
-  <link rel="stylesheet" href="styles.css?v=20261210d" />
+  <link rel="stylesheet" href="styles.css?v=20261217a" />
   <style>
     .admin-wrap { max-width: 920px; margin: 0 auto; padding: 18px 14px 48px; }
     .login-box { max-width: 400px; margin: 10vh auto 0; }
@@ -30,6 +30,7 @@
       </div>
     </div>
     <div style="display:flex;gap:8px;align-items:center;">
+      <a href="/welcome" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration:none;">Halaman Jualan ↗</a>
       <a href="/" class="btn btn-secondary btn-sm" style="text-decoration:none;">← Ke POS</a>
       <button id="btnAdminLogout" class="btn btn-secondary btn-sm hidden">Log Keluar</button>
     </div>
@@ -70,6 +71,48 @@
           <input type="text" id="maintMessage" style="flex:1;min-width:220px;" placeholder="Mesej notifikasi kepada pengguna..." />
           <button type="button" id="btnToggleMaint" class="btn btn-secondary btn-sm">Aktifkan Maintenance</button>
         </div>
+      </div>
+
+      <!-- Tetapan Jualan, Harga Pelan & WhatsApp Closing -->
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+          <h2>Harga Pelan &amp; Nombor WhatsApp Closing</h2>
+          <a href="/welcome#harga" target="_blank" class="plan-pill pro" style="text-decoration:none;">LIHAT LANDING PAGE ↗</a>
+        </div>
+        <p class="hint" style="margin-bottom:10px;">
+          Tetapan ini dikemas kini secara langsung pada halaman jualan <code>/welcome</code> dan modal Naik Taraf Pelan di dalam aplikasi POS.
+        </p>
+        <form id="salesConfigForm" style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
+            <div>
+              <label for="scWhatsapp">No. WhatsApp Closing</label>
+              <input type="text" id="scWhatsapp" placeholder="cth: 60177275653" required />
+            </div>
+            <div>
+              <label for="scSmeMonthly">Level 2 Bulanan (RM)</label>
+              <input type="number" id="scSmeMonthly" min="1" step="1" required />
+            </div>
+            <div>
+              <label for="scSmeYearly">Level 2 Tahunan (RM)</label>
+              <input type="number" id="scSmeYearly" min="1" step="1" required />
+            </div>
+            <div>
+              <label for="scPlusMonthly">Plus+ Bulanan (RM)</label>
+              <input type="number" id="scPlusMonthly" min="1" step="1" required />
+            </div>
+            <div>
+              <label for="scPlusYearly">Plus+ Tahunan (RM)</label>
+              <input type="number" id="scPlusYearly" min="1" step="1" required />
+            </div>
+          </div>
+          <div>
+            <label for="scPromoNote">Nota Promosi / Bonus Tahunan</label>
+            <input type="text" id="scPromoNote" placeholder="cth: Percuma setup logo kedai & bantuan import rekod lama" />
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary btn-sm">Simpan Harga &amp; WhatsApp</button>
+          </div>
+        </form>
       </div>
 
       <!-- Storan Awan Cloudflare R2 & Migrasi Fail -->
@@ -521,7 +564,41 @@
       }
     });
 
+    async function loadSalesConfigAdmin() {
+      try {
+        const { salesConfig } = await api("/api/admin/sales-config");
+        if (!salesConfig) return;
+        $("scWhatsapp").value = salesConfig.whatsappNumber || "60177275653";
+        $("scSmeMonthly").value = salesConfig.smeMonthly || 30;
+        $("scSmeYearly").value = salesConfig.smeYearly || 300;
+        $("scPlusMonthly").value = salesConfig.plusMonthly || 69;
+        $("scPlusYearly").value = salesConfig.plusYearly || 590;
+        $("scPromoNote").value = salesConfig.promoNote || "";
+      } catch {}
+    }
+
+    $("salesConfigForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/api/admin/sales-config", {
+          method: "PUT",
+          body: JSON.stringify({
+            whatsappNumber: $("scWhatsapp").value.trim(),
+            smeMonthly: Number($("scSmeMonthly").value),
+            smeYearly: Number($("scSmeYearly").value),
+            plusMonthly: Number($("scPlusMonthly").value),
+            plusYearly: Number($("scPlusYearly").value),
+            promoNote: $("scPromoNote").value.trim()
+          })
+        });
+        showToast("Harga pelan & nombor WhatsApp closing berjaya dikemas kini!");
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
     async function loadDashboard() {
+      loadSalesConfigAdmin();
       try {
         const [{ shops, summary }, { maintenance }] = await Promise.all([
           api("/api/admin/shops"),

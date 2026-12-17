@@ -47,6 +47,11 @@ app.get("/admin", (req, res) => {
   res.sendFile(path.join(__dirname, "admin.html"));
 });
 
+app.get(["/welcome", "/landing"], (req, res) => {
+  res.setHeader("Cache-Control", "no-cache");
+  res.sendFile(path.join(__dirname, "welcome.html"));
+});
+
 function safeEqualStr(a, b) {
   const bufA = Buffer.from(String(a || ""), "utf8");
   const bufB = Buffer.from(String(b || ""), "utf8");
@@ -245,13 +250,58 @@ async function getMaintenanceState(force = false) {
   return maintCache;
 }
 
+const DEFAULT_SALES_CONFIG = {
+  whatsappNumber: (process.env.SALES_WHATSAPP || "60177275653").trim(),
+  smeMonthly: 30,
+  smeYearly: 300,
+  plusMonthly: 69,
+  plusYearly: 590,
+  promoNote: "Langgan pelan Tahunan dan dapatkan bantuan setup profil/logo kedai serta migrasi rekod invois lama secara percuma."
+};
+let salesConfigCache = { ...DEFAULT_SALES_CONFIG, loadedAt: 0 };
+
+async function getSalesConfig(force = false) {
+  if (!process.env.DATABASE_URL) return salesConfigCache;
+  if (!force && Date.now() - salesConfigCache.loadedAt < 30000) return salesConfigCache;
+  try {
+    const r = await pool.query(`SELECT value FROM system_settings WHERE key = 'sales_config' LIMIT 1`);
+    const val = r.rows[0]?.value;
+    if (val && typeof val === "object") {
+      salesConfigCache = {
+        whatsappNumber: String(val.whatsappNumber || DEFAULT_SALES_CONFIG.whatsappNumber).trim(),
+        smeMonthly: Number(val.smeMonthly) > 0 ? Number(val.smeMonthly) : DEFAULT_SALES_CONFIG.smeMonthly,
+        smeYearly: Number(val.smeYearly) > 0 ? Number(val.smeYearly) : DEFAULT_SALES_CONFIG.smeYearly,
+        plusMonthly: Number(val.plusMonthly) > 0 ? Number(val.plusMonthly) : DEFAULT_SALES_CONFIG.plusMonthly,
+        plusYearly: Number(val.plusYearly) > 0 ? Number(val.plusYearly) : DEFAULT_SALES_CONFIG.plusYearly,
+        promoNote: typeof val.promoNote === "string" && val.promoNote.trim()
+          ? val.promoNote.trim()
+          : DEFAULT_SALES_CONFIG.promoNote,
+        loadedAt: Date.now()
+      };
+    } else {
+      salesConfigCache.loadedAt = Date.now();
+    }
+  } catch {
+    // Abaikan jika jadual belum wujud semasa startup
+  }
+  return salesConfigCache;
+}
+
 app.get("/api/system/status", async (req, res) => {
-  const maint = await getMaintenanceState();
+  const [maint, sales] = await Promise.all([getMaintenanceState(), getSalesConfig()]);
   res.json({
     maintenance: {
       enabled: maint.enabled,
       message: maint.message,
       updatedAt: maint.updatedAt
+    },
+    salesConfig: {
+      whatsappNumber: sales.whatsappNumber,
+      smeMonthly: sales.smeMonthly,
+      smeYearly: sales.smeYearly,
+      plusMonthly: sales.plusMonthly,
+      plusYearly: sales.plusYearly,
+      promoNote: sales.promoNote
     }
   });
 });
@@ -2220,10 +2270,11 @@ Panduan pengkelasan:
 
 // --- PERMINTAAN NAIK TARAF PELAN (LEVEL 1 -> LEVEL 2 / LEVEL 3) ---
 app.post("/api/subscription/request-upgrade", ensureDb, requireAuth, requireOwner, async (req, res) => {
-  const { targetPlan } = req.body || {};
+  const { targetPlan, billingCycle } = req.body || {};
   if (!["pro", "plus"].includes(targetPlan)) {
     return res.status(400).json({ error: "Pelan pilihan tidak sah (pro atau plus sahaja)." });
   }
+  const cleanCycle = billingCycle === "monthly" ? "monthly" : "yearly";
   try {
     const r = await pool.query(
       `UPDATE shops
@@ -2244,7 +2295,7 @@ app.post("/api/subscription/request-upgrade", ensureDb, requireAuth, requireOwne
       action: "REQUEST_UPGRADE",
       entityType: "shops",
       entityId: req.session.shopId,
-      details: { targetPlan }
+      details: { targetPlan, billingCycle: cleanCycle }
     });
 
     res.json({ ok: true, subscription: formatSubscription(shop, true) });
@@ -3726,6 +3777,47 @@ app.put("/api/admin/maintenance", ensureDb, requireSuperAdmin, async (req, res) 
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Gagal mengemas kini mod penyelenggaraan." });
+  }
+});
+
+app.get("/api/admin/sales-config", requireSuperAdmin, async (req, res) => {
+  const sales = await getSalesConfig(true);
+  res.json({
+    salesConfig: {
+      whatsappNumber: sales.whatsappNumber,
+      smeMonthly: sales.smeMonthly,
+      smeYearly: sales.smeYearly,
+      plusMonthly: sales.plusMonthly,
+      plusYearly: sales.plusYearly,
+      promoNote: sales.promoNote
+    }
+  });
+});
+
+app.put("/api/admin/sales-config", requireSuperAdmin, async (req, res) => {
+  const body = req.body || {};
+  const nextVal = {
+    whatsappNumber: String(body.whatsappNumber || DEFAULT_SALES_CONFIG.whatsappNumber).replace(/[^\d+]/g, "").slice(0, 20) || DEFAULT_SALES_CONFIG.whatsappNumber,
+    smeMonthly: Math.max(1, Number(body.smeMonthly) || DEFAULT_SALES_CONFIG.smeMonthly),
+    smeYearly: Math.max(1, Number(body.smeYearly) || DEFAULT_SALES_CONFIG.smeYearly),
+    plusMonthly: Math.max(1, Number(body.plusMonthly) || DEFAULT_SALES_CONFIG.plusMonthly),
+    plusYearly: Math.max(1, Number(body.plusYearly) || DEFAULT_SALES_CONFIG.plusYearly),
+    promoNote: (typeof body.promoNote === "string" && body.promoNote.trim() ? body.promoNote.trim() : DEFAULT_SALES_CONFIG.promoNote).slice(0, 300)
+  };
+  try {
+    if (process.env.DATABASE_URL) {
+      await pool.query(
+        `INSERT INTO system_settings (key, value, updated_at)
+         VALUES ('sales_config', $1::jsonb, NOW())
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+        [JSON.stringify(nextVal)]
+      );
+    }
+    salesConfigCache = { ...nextVal, loadedAt: Date.now() };
+    res.json({ ok: true, salesConfig: nextVal });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Gagal menyimpan tetapan jualan & WhatsApp." });
   }
 });
 

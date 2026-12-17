@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#059669" />
+  <title>KiraKedai — Sistem POS, Jobsheet Servis, Invois &amp; Imbas Resit AI Malaysia</title>
+  <meta name="description" content="Sistem POS, Jobsheet Kedai Repair, Quotation, Invois A4 &amp; Imbas Resit AI untuk peniaga Malaysia. Asingkan untung kedai dan ambilan peribadi dengan kemas." />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" />
+  <link rel="stylesheet" href="welcome.css?v=20261217a" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("kr_theme");
+        if (saved === "dark") document.documentElement.setAttribute("data-theme", "dark");
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="wk-header">
+    <div class="wk-container wk-nav-inner">
+      <a href="/welcome" class="wk-brand" id="navBrandLink">
+        <img src="icons/icon-192.png" alt="Logo KiraKedai" width="36" height="36" />
+        <div>Kira<span>Kedai</span></div>
+      </a>
+
+      <nav class="wk-nav-links" aria-label="Navigasi Utama">
+        <a href="#segmen" id="navLinkSegmen">Jenis Bisnes</a>
+        <a href="#kelebihan" id="navLinkKelebihan">Kelebihan</a>
+        <a href="#perbandingan" id="navLinkPerbandingan">Perbandingan</a>
+        <a href="#harga" id="navLinkHarga">Harga Pelan</a>
+        <a href="#soalan" id="navLinkSoalan">Soalan Lazim</a>
+      </nav>
+
+      <div class="wk-nav-actions">
+        <button type="button" class="wk-icon-btn" id="btnWelcomeTheme" title="Tukar Mod Cerah / Gelap" aria-label="Tukar Mod Tema">
+          <svg id="iconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.93 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="iconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        <a href="/?login=1" class="wk-btn wk-btn-outline" id="btnNavLogin">Log Masuk</a>
+        <a href="/?register=1&amp;mode=shop" class="wk-btn wk-btn-primary" id="btnNavRegister">Daftar Kedai</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="wk-hero">
+      <div class="wk-container wk-hero-grid">
+        <div class="wk-hero-copy">
+          <span class="wk-kicker">SISTEM POS &bull; JOBSHEET SERVIS &bull; INVOIS &amp; RESIT AI</span>
+          <h1>Asingkan untung kedai dengan ambilan sendiri. Urus kaunter &amp; servis dalam satu skrin.</h1>
+          <p class="wk-hero-lead">
+            Dibina daripada operasi kedai sebenar di Malaysia. Daripada cetak resit thermal &amp; imbas bil guna AI, hinggalah pautan status Jobsheet live ke WhatsApp pelanggan dan 1-klik tukar terus jadi Invois A4.
+          </p>
+
+          <div class="wk-hero-ctas">
+            <a href="/?register=1&amp;mode=shop" class="wk-btn wk-btn-primary wk-btn-lg" id="btnHeroStartFree">
+              Daftar Akaun Percuma &rarr;
+            </a>
+            <a href="#harga" class="wk-btn wk-btn-outline wk-btn-lg" id="btnHeroSeePricing">
+              Lihat Pakej &amp; Harga
+            </a>
+          </div>
+
+          <div class="wk-metrics-strip">
+            <div class="wk-metric">
+              <strong class="num">3-Dalam-1</strong>
+              <span>POS Kaunter + Jobsheet Servis + Quotation/Invois PDF</span>
+            </div>
+            <div class="wk-metric">
+              <strong class="num">58mm &amp; 80mm</strong>
+              <span>Cetak Resit Thermal &amp; Tiket Dapur terus dari telefon/PC</span>
+            </div>
+            <div class="wk-metric">
+              <strong>AI Imbas Resit</strong>
+              <span>Tangkap gambar bil &amp; invois supplier terus masuk rekod</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Simulator Stage -->
+        <div class="wk-stage" aria-label="Simulasi Interaktif KiraKedai">
+          <div class="wk-stage-topbar">
+            <div class="wk-stage-title">
+              <span class="wk-live-dot"></span>
+              <span>Simulasi Interaktif — Klik untuk cuba fungsi utama</span>
+            </div>
+            <span class="mono" style="font-size:0.73rem;color:var(--wk-muted);">KiraKedai v2</span>
+          </div>
+
+          <div class="wk-stage-tabs" role="tablist">
+            <button type="button" class="wk-stage-tab active" id="tabSimCashflow" data-sim="cashflow" role="tab" aria-selected="true">
+              1. Untung vs Ambilan
+            </button>
+            <button type="button" class="wk-stage-tab" id="tabSimJobsheet" data-sim="jobsheet" role="tab" aria-selected="false">
+              2. Jobsheet Live
+            </button>
+            <button type="button" class="wk-stage-tab" id="tabSimAiScan" data-sim="aiscan" role="tab" aria-selected="false">
+              3. AI Scan Supplier
+            </button>
+          </div>
+
+          <div class="wk-stage-body">
+            <!-- Pane 1: Untung Kedai vs Ambilan Peribadi -->
+            <div class="wk-demo-pane active" id="paneSimCashflow">
+              <div class="wk-sim-toolbar">
+                <span id="simRoleCaption">Paparan semasa: <strong>Owner Kedai</strong></span>
+                <button type="button" class="wk-role-switch" id="btnToggleStaffView">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span id="btnToggleStaffText">Uji Pandangan Staff</span>
+                </button>
+              </div>
+
+              <div class="wk-profit-box">
+                <span class="wk-profit-label" id="simProfitLabel">Untung Bersih Kedai (Jualan - Belian Kedai)</span>
+                <strong class="wk-profit-val num" id="simProfitVal">RM 9,430.00</strong>
+                <span class="wk-profit-sub num" id="simNetAfterDraw">Baki tunai selepas ambilan owner: RM 7,330.00</span>
+              </div>
+
+              <div class="wk-kpi-row">
+                <div class="wk-kpi-cell">
+                  <small>Jualan Masuk</small>
+                  <strong class="num" style="color:var(--wk-emerald);">RM 14,850</strong>
+                </div>
+                <div class="wk-kpi-cell">
+                  <small>Belian Kedai</small>
+                  <strong class="num" style="color:var(--wk-amber);">RM 5,420</strong>
+                </div>
+                <div class="wk-kpi-cell" id="simPersonalCell">
+                  <small>Ambilan Owner</small>
+                  <strong class="num" id="simPersonalVal" style="color:var(--wk-rose);">RM 2,100</strong>
+                </div>
+              </div>
+
+              <p class="wk-demo-caption" id="simCashflowHint">
+                Duit ambilan peribadi owner diasingkan daripada kos kedai supaya kiraan untung tak lari. Klik <strong>"Uji Pandangan Staff"</strong> di atas untuk lihat bagaimana rekod ambilan owner disembunyikan secara automatik daripada pekerja.
+              </p>
+            </div>
+
+            <!-- Pane 2: Jobsheet & WhatsApp Status -->
+            <div class="wk-demo-pane" id="paneSimJobsheet">
+              <div class="wk-js-header">
+                <div>
+                  <span class="wk-js-no mono">JS-000418 &bull; PAUTAN PELANGGAN AKTIF</span>
+                  <div class="wk-js-device">ASUS ROG Strix G15 (No Power)</div>
+                  <small style="color:var(--wk-muted);">Pelanggan: Encik Hafiz &bull; 012-748XXXX</small>
+                </div>
+                <span class="wk-status-pill wk-status-diagnose" id="simJsBadge">Dalam Pemeriksaan</span>
+              </div>
+
+              <div class="wk-step-track" aria-hidden="true">
+                <div class="wk-step-bar done" id="simBar1"></div>
+                <div class="wk-step-bar done" id="simBar2"></div>
+                <div class="wk-step-bar" id="simBar3"></div>
+                <div class="wk-step-bar" id="simBar4"></div>
+              </div>
+
+              <div style="font-size:0.78rem;font-weight:700;color:var(--wk-muted);margin-top:8px;">Tukar status juruteknik:</div>
+              <div class="wk-js-controls">
+                <button type="button" class="wk-chip-btn active" id="btnJsDiagnose" data-js-step="diagnose">Dalam Pemeriksaan</button>
+                <button type="button" class="wk-chip-btn" id="btnJsPart" data-js-step="part">Menunggu Spare Part</button>
+                <button type="button" class="wk-chip-btn" id="btnJsReady" data-js-step="ready">Siap — Sedia Diambil</button>
+              </div>
+
+              <p class="wk-demo-caption" id="simJsCustomerMsg">
+                <strong>Paparan Live Pelanggan:</strong> "Peranti anda sedang diperiksa oleh juruteknik untuk mengenal pasti punca kerosakan."
+              </p>
+
+              <div class="wk-js-actions-preview">
+                <div class="wk-mini-tag">1-Klik Hantar WhatsApp</div>
+                <div class="wk-mini-tag">1-Klik Jana Invois Rasmi</div>
+              </div>
+            </div>
+
+            <!-- Pane 3: AI Scan Supplier Invoice -->
+            <div class="wk-demo-pane" id="paneSimAiScan">
+              <div class="wk-scan-box">
+                <div class="wk-scan-top">
+                  <strong>Invois Supplier: TechZone Distribution Sdn Bhd</strong>
+                  <span class="wk-status-pill wk-status-ready">AI Siap Baca</span>
+                </div>
+                <div class="wk-scan-row">
+                  <span>SSD NVMe M.2 512GB Gen4 (x5)</span>
+                  <strong class="mono">RM 725.00</strong>
+                </div>
+                <div class="wk-scan-row">
+                  <span>Bateri Laptop OEM Gred A (x3)</span>
+                  <strong class="mono">RM 345.00</strong>
+                </div>
+                <div class="wk-scan-row">
+                  <span>Thermal Paste Kryonaut 5g (x6)</span>
+                  <strong class="mono">RM 180.00</strong>
+                </div>
+                <div class="wk-scan-row" style="border-top-style:solid;font-weight:800;">
+                  <span>Jumlah Bil Supplier (Status: Hutang 30 Hari)</span>
+                  <strong class="mono" style="color:var(--wk-amber);">RM 1,250.00</strong>
+                </div>
+              </div>
+
+              <p class="wk-demo-caption">
+                Tak perlu taip satu-satu. Tangkap gambar atau muat naik PDF bil supplier — AI KiraKedai terus masukkan kuantiti ke <strong>Inventori Stok</strong> dan rekodkan dalam jadual <strong>Hutang Supplier</strong> sehingga anda bayar.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Business Segment Section -->
+    <section class="wk-section wk-section-alt" id="segmen">
+      <div class="wk-container">
+        <div class="wk-section-head">
+          <span class="wk-kicker">DIREKA IKUT CARA KERJA SEBENAR</span>
+          <h2>Satu sistem yang menyesuaikan diri mengikut jenis perniagaan anda.</h2>
+          <p>Pilih kategori bisnes anda di bawah untuk lihat bagaimana KiraKedai memudahkan kerja harian di kaunter.</p>
+        </div>
+
+        <div class="wk-segment-bar" role="tablist">
+          <button type="button" class="wk-seg-btn active" id="btnSegRepair" data-seg="repair">Kedai Repair &amp; Servis</button>
+          <button type="button" class="wk-seg-btn" id="btnSegFnb" data-seg="fnb">Gerai F&amp;B, Kiosk &amp; Runcit</button>
+          <button type="button" class="wk-seg-btn" id="btnSegPersonal" data-seg="personal">Peniaga Mikro &amp; Personal</button>
+        </div>
+
+        <!-- Panel 1: Repair & Servis -->
+        <article class="wk-segment-panel active" id="panelSegRepair">
+          <div class="wk-segment-copy">
+            <h3>Sesuai untuk Kedai Komputer, Telefon, Aircond, Bengkel &amp; Servis</h3>
+            <p>Tak perlu lagi guna buku resit karbon untuk terima barang, sistem lain untuk buat Quotation, dan Excel untuk kira untung.</p>
+            <ul class="wk-check-list">
+              <li><span class="wk-check-icon">&#10003;</span><span><strong>Jobsheet Profesional + Terma &amp; Syarat Kedai:</strong> Cetak slip serahan pelanggan lengkap dengan logo kedai &amp; pautan semakan status live.</span></li>
+              <li><span class="wk-check-icon">&#10003;</span><span><strong>Quotation &rarr; Invois &rarr; Resit Bayaran Separa/Deposit:</strong> Sokong bayaran deposit awal, lampiran bukti resit transfer pelanggan &amp; pilihan tempoh waranti setiap item.</span></li>
+              <li><span class="wk-check-icon">&#10003;</span><span><strong>Pengurusan Order Spare Part &amp; Hutang Supplier:</strong> Pantau barang pelanggan yang perlu di-order, nombor tracking kurier, dan bil kredit pembekal.</span></li>
+            </ul>
+            <a href="/?register=1&amp;mode=shop&amp;biz=computer&amp;plan=plus" class="wk-btn wk-btn-primary" id="btnSegStartRepair">Buka Akaun Kedai Servis &rarr;</a>
+          </div>
+          <div class="wk-thermal-preview mono" aria-label="Contoh Dokumen Servis KiraKedai">
+            <div style="text-align:center;font-weight:700;">OK COMPUTER SOLUTION JB</div>
+            <div style="text-align:center;font-size:0.72rem;color:#4b5563;">JOBSHEET SERVIS &bull; JS-000418</div>
+            <hr />
+            <div>Pelanggan : ENCIK HAFIZ</div>
+            <div>Peranti   : LAPTOP ASUS ROG G15</div>
+            <div>Masalah   : Tak boleh hidup (Short motherboard)</div>
+            <div>Laporan   : Tukar MOSFET rail 19V + servis</div>
+            <hr />
+            <div>Status Live: SIAP - SEDIA DIAMBIL</div>
+            <div>Invois     : INV-000291 (RM 380.00)</div>
+            <div>Deposit    : RM 100.00 (Maybank Transfer)</div>
+            <div style="font-weight:700;">Baki Perlu : RM 280.00 | Waranti: 3 Bulan</div>
+            <hr />
+            <div style="text-align:center;font-size:0.71rem;">Semak status &amp; PDF rasmi terus melalui pautan WhatsApp pelanggan</div>
+          </div>
+        </article>
+
+        <!-- Panel 2: F&B & Runcit -->
+        <article class="wk-segment-panel" id="panelSegFnb">
+          <div class="wk-segment-copy">
+            <h3>Sesuai untuk Gerai Makan, Kafe, Bakeri, Foodtruck &amp; Kedai Runcit</h3>
+            <p>Jadikan telefon pintar atau tablet sedia ada sebagai mesin POS lengkap tanpa kos perkakasan ribuan ringgit.</p>
+            <ul class="wk-check-list">
+              <li><span class="wk-check-icon">&#10003;</span><span><strong>Cetak Resit Thermal 58mm/80mm &amp; Tiket Dapur:</strong> Lengkap dengan nombor giliran order (#01, #02...) untuk lancarkan penyediaan makanan.</span></li>
+              <li><span class="wk-check-icon">&#10003;</span><span><strong>6 Saluran Jualan Serentak:</strong> Asingkan kutipan Tunai, DuitNow QR, Bank Transfer, Kad, GrabFood/FoodPanda &amp; Shopee dengan tepat.</span></li>
+              <li><span class="wk-check-icon">&#10003;</span><span><strong>Akaun Staff &amp; Log Audit Owner:</strong> Pekerja boleh jaga kaunter POS, manakala owner boleh pantau setiap rekod yang diedit atau dipadam mengikut waktu MYT.</span></li>
+            </ul>
+            <a href="/?register=1&amp;mode=shop&amp;biz=takoyaki&amp;plan=pro" class="wk-btn wk-btn-primary" id="btnSegStartFnb">Buka Akaun POS F&amp;B / Runcit &rarr;</a>
+          </div>
+          <div class="wk-thermal-preview mono" aria-label="Contoh Resit Thermal POS KiraKedai">
+            <div style="text-align:center;font-weight:700;">GERAI TAKOYAKI PADU</div>
+            <div style="text-align:center;font-size:0.72rem;color:#4b5563;">GILIRAN ORDER: #14 &bull; 17/12/2026 20:15</div>
+            <hr />
+            <div>2x Set Mix Cheese (8 pcs)     RM 24.00</div>
+            <div>1x Set Sotong Jumbo           RM 13.00</div>
+            <div>2x Teh Ais Cincau             RM  8.00</div>
+            <hr />
+            <div style="font-weight:700;">JUMLAH BAYARAN                RM 45.00</div>
+            <div>Saluran: DuitNow QR (Selesai)</div>
+            <hr />
+            <div style="text-align:center;font-size:0.72rem;">Terima kasih! Sila datang lagi.</div>
+          </div>
+        </article>
+
+        <!-- Panel 3: Personal & Peniaga Mikro -->
+        <article class="wk-segment-panel" id="panelSegPersonal">
+          <div class="wk-segment-copy">
+            <h3>Sesuai untuk Peniaga Dari Rumah, Freelancer &amp; Kewangan Peribadi</h3>
+            <p>Mulakan dengan Pelan Level 1 secara percuma untuk membina disiplin rekod duit masuk dan resit perbelanjaan harian.</p>
+            <ul class="wk-check-list">
+              <li><span class="wk-check-icon">&#10003;</span><span><strong>Imbas Resit Daripada Kamera atau PDF:</strong> AI membaca nama kedai, tarikh dan jumlah RM secara automatik tanpa perlu menaip manual.</span></li>
+              <li><span class="wk-check-icon">&#10003;</span><span><strong>Laporan Harian, Mingguan &amp; Bulanan:</strong> Lihat aliran tunai bersih dengan pantas dan hantar ringkasan terus ke WhatsApp.</span></li>
+              <li><span class="wk-check-icon">&#10003;</span><span><strong>Naik Taraf Bila Bisnes Membesar:</strong> Semua rekod sedia ada kekal selamat apabila anda bersedia mengaktifkan menu POS atau Invois kelak.</span></li>
+            </ul>
+            <a href="/?register=1&amp;mode=personal" class="wk-btn wk-btn-primary" id="btnSegStartPersonal">Mula Guna Level 1 Percuma &rarr;</a>
+          </div>
+          <div class="wk-thermal-preview mono" aria-label="Contoh Ringkasan Aliran Tunai">
+            <div style="font-weight:700;">RINGKASAN BULAN DISEMBER</div>
+            <hr />
+            <div>Duit Masuk (28 Rekod)      + RM 4,620.00</div>
+            <div>Belanja Bahan &amp; Pos        - RM 1,490.00</div>
+            <div>Belanja Peribadi / Rumah   - RM   980.00</div>
+            <hr />
+            <div style="font-weight:700;color:#059669;">BAKI TUNAI BERSIH            RM 2,150.00</div>
+            <hr />
+            <div style="font-size:0.72rem;color:#4b5563;">Semua lampiran gambar resit &amp; PDF disimpan kemas di awan untuk rujukan cukai/audit.</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4 Core Advantages -->
+    <section class="wk-section" id="kelebihan">
+      <div class="wk-container">
+        <div class="wk-section-head">
+          <span class="wk-kicker">KENAPA PENIAGA PILIH KIRAKEDAI</span>
+          <h2>Selesaikan 4 masalah paling memeningkan kepala pemilik kedai.</h2>
+        </div>
+
+        <div class="wk-pillars-grid">
+          <div class="wk-pillar-card">
+            <span class="wk-pillar-num mono">01 / KEWANGAN TAK BOCOR</span>
+            <h3>Asingkan Belian Kedai &amp; Ambilan Sendiri</h3>
+            <p>Ramai peniaga nampak jualan tinggi tetapi hujung bulan duit habis kerana ambilan peribadi bercampur dengan kos stok. KiraKedai pisahkan kedua-duanya dengan jelas.</p>
+          </div>
+          <div class="wk-pillar-card">
+            <span class="wk-pillar-num mono">02 / KAWALAN PEKERJA</span>
+            <h3>Privasi Owner &amp; Log Audit Staff</h3>
+            <p>Staff boleh mengurus jualan POS, Jobsheet dan resit kedai tanpa dapat melihat jumlah ambilan owner. Setiap rekod yang diedit atau dipadam oleh staff direkodkan siap tarikh &amp; masa.</p>
+          </div>
+          <div class="wk-pillar-card">
+            <span class="wk-pillar-num mono">03 / AUTOMASI WHATSAPP &amp; PDF</span>
+            <h3>Invois, Resit &amp; Status Servis 1-Klik</h3>
+            <p>Tukar Quotation atau Jobsheet terus kepada Invois A4 berlogo kedai anda. Pelanggan menerima pautan rasmi di WhatsApp untuk muat turun PDF atau semak bukti bayaran.</p>
+          </div>
+          <div class="wk-pillar-card">
+            <span class="wk-pillar-num mono">04 / TIADA KOS MESIN MAHAL</span>
+            <h3>Buka Di Telefon, Tablet Atau PC Kaunter</h3>
+            <p>Berfungsi sebagai aplikasi PWA pantas di Android, iPhone dan komputer. Sambung sahaja pencetak thermal Bluetooth/USB sedia ada apabila mahu cetak resit fizikal.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison Table -->
+    <section class="wk-section wk-section-alt" id="perbandingan">
+      <div class="wk-container">
+        <div class="wk-section-head centered">
+          <span class="wk-kicker">PERBANDINGAN TERUS</span>
+          <h2>Lebih lengkap daripada POS biasa, lebih mudah daripada perisian akaun rumit.</h2>
+        </div>
+
+        <div class="wk-table-wrap">
+          <table class="wk-compare-table">
+            <thead>
+              <tr>
+                <th>Fungsi Penting Kedai</th>
+                <th>Buku / Excel</th>
+                <th>POS / Akaun Biasa</th>
+                <th class="wk-col-highlight">KiraKedai Plus+</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>POS Kaunter + Resit Thermal 58mm/80mm</td>
+                <td>Tiada</td>
+                <td>Ada (POS sahaja)</td>
+                <td class="wk-col-highlight">&#10003; Siap sedia</td>
+              </tr>
+              <tr>
+                <td>Jobsheet Servis + Link Status Live Pelanggan</td>
+                <td>Tiada</td>
+                <td>Perlu langgan sistem asing</td>
+                <td class="wk-col-highlight">&#10003; Terbina dalam</td>
+              </tr>
+              <tr>
+                <td>Quotation &rarr; Invois &rarr; Resit Rasmi PDF A4</td>
+                <td>Manual satu-satu</td>
+                <td>Akaun sahaja (tiada Jobsheet)</td>
+                <td class="wk-col-highlight">&#10003; 1-Klik automatik</td>
+              </tr>
+              <tr>
+                <td>AI Imbas Resit &amp; Invois Supplier (Gambar/PDF)</td>
+                <td>Tiada</td>
+                <td>Jarang / Caj tambahan mahal</td>
+                <td class="wk-col-highlight">&#10003; Terbina dalam</td>
+              </tr>
+              <tr>
+                <td>Asingkan Ambilan Owner (Rahsia daripada Staff)</td>
+                <td>Bercampur</td>
+                <td>Tiada mod privasi pantas</td>
+                <td class="wk-col-highlight">&#10003; Automatik ikut peranan</td>
+              </tr>
+              <tr>
+                <td>Rekod Hutang Supplier &amp; Order Spare Part</td>
+                <td>Mudah terlupa</td>
+                <td>Rumit untuk kedai kecil</td>
+                <td class="wk-col-highlight">&#10003; Kemas &amp; mudah</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section class="wk-section" id="harga">
+      <div class="wk-container">
+        <div class="wk-section-head centered">
+          <span class="wk-kicker">PELAN &amp; HARGA TELUS</span>
+          <h2>Pelaburan kecil yang menyelamatkan ribuan ringgit kebocoran kedai.</h2>
+          <p>Tiada kontrak tersembunyi dan tak perlu beli perkakasan khas. Mula percuma atau terus pilih pelan bisnes anda.</p>
+        </div>
+
+        <div class="wk-billing-switch-wrap">
+          <div class="wk-billing-toggle" role="group" aria-label="Kitaran Langganan">
+            <button type="button" class="wk-bill-btn active" id="btnBillMonthly" data-cycle="monthly">Bulanan</button>
+            <button type="button" class="wk-bill-btn" id="btnBillYearly" data-cycle="yearly">
+              Tahunan <span class="wk-save-tag">Jimat sehingga RM 238</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="wk-pricing-grid">
+          <!-- Level 1 -->
+          <div class="wk-price-card">
+            <div class="wk-plan-tier">
+              <span>LEVEL 1 &bull; ASAS</span>
+            </div>
+            <h3>Personal / Mikro</h3>
+            <p class="wk-plan-summary">Untuk individu, suri rumah &amp; peniaga mikro yang mahu mula mencatat aliran tunai.</p>
+
+            <div class="wk-price-amount">
+              <span class="wk-price-currency">RM</span>
+              <span class="wk-price-number num">0</span>
+              <span class="wk-price-period">/ selamanya</span>
+            </div>
+            <div class="wk-price-note">Tiada kad kredit diperlukan</div>
+
+            <ul class="wk-plan-features">
+              <li><span class="wk-check-icon">&#10003;</span><span>Catat duit masuk &amp; perbelanjaan pantas</span></li>
+              <li><span class="wk-check-icon">&#10003;</span><span>Ringkasan aliran tunai harian &amp; bulanan</span></li>
+              <li><span class="wk-check-icon">&#10003;</span><span>Imbas resit kamera &amp; PDF (kuota asas)</span></li>
+              <li><span class="wk-check-icon">&#10003;</span><span>Simpanan awan selamat di telefon &amp; PC</span></li>
+            </ul>
+
+            <div class="wk-plan-actions">
+              <a href="/?register=1&amp;mode=personal" class="wk-btn wk-btn-outline wk-btn-full" id="btnPlanFree">Daftar Percuma</a>
+            </div>
+          </div>
+
+          <!-- Level 2 -->
+          <div class="wk-price-card">
+            <div class="wk-plan-tier">
+              <span>LEVEL 2 &bull; SME</span>
+              <em class="wk-popular-tag" style="font-style:normal;background:var(--wk-emerald-soft);color:var(--wk-emerald-ink);">RM 1 SEHARI</em>
+            </div>
+            <h3>Peniaga Kecil / POS</h3>
+            <p class="wk-plan-summary">Untuk gerai F&amp;B, kiosk &amp; kedai runcit yang perlukan POS kaunter serta kawalan staff.</p>
+
+            <div class="wk-price-amount">
+              <span class="wk-price-currency">RM</span>
+              <span class="wk-price-number num" id="priceSmeNum">30</span>
+              <span class="wk-price-period" id="priceSmePeriod">/ bulan</span>
+            </div>
+            <div class="wk-price-note" id="priceSmeNote">Cuma RM 1 sehari! (Atau RM 300/tahun — jimat RM 60)</div>
+
+            <ul class="wk-plan-features">
+              <li><span class="wk-check-icon">&#10003;</span><span><strong>Semua fungsi Level 1</strong></span></li>
+              <li><span class="wk-check-icon">&#10003;</span><span>Menu POS Jualan &amp; 6 saluran bayaran</span></li>
+              <li><span class="wk-check-icon">&#10003;</span><span>Resit Thermal 58mm/80mm &amp; Tiket Dapur</span></li>
+              <li><span class="wk-check-icon">&#10003;</span><span>Asingkan Belian Kedai vs Ambilan Owner</span></li>
+              <li><span class="wk-check-icon">&#10003;</span><span>Akaun Staff, Privasi Ambilan &amp; Audit Log</span></li>
+              <li><span class="wk-check-icon">&#10003;</span><span>Laporan WhatsApp &amp; Eksport CSV Akaun</span></li>
+            </ul>
+
+            <div class="wk-plan-actions">
+              <a href="/?register=1&amp;mode=shop&amp;plan=pro&amp;cycle=monthly" class="wk-btn wk-btn-dark wk-btn-full" id="btnPlanSme">Daftar &amp; Pilih Level 2</a>
+              <a href="#" class="wk-wa-sublink" id="btnWaSme">Atau tanya &amp; langgan terus di WhatsApp &rarr;</a>
+            </div>
+          </div>
+
+          <!-- Level 3 Plus+ -->
+          <div class="wk-price-card featured">
+            <div class="wk-plan-tier">
+              <span>LEVEL 3 &bull; PRO BISNES</span>
+              <em class="wk-popular-tag" style="font-style:normal;">PALING POPULAR</em>
+            </div>
+            <h3>KiraKedai Plus+</h3>
+            <p class="wk-plan-summary">Sistem lengkap untuk kedai repair, servis, komputer, telefon, bengkel &amp; kontraktor.</p>
+
+            <div class="wk-price-amount">
+              <span class="wk-price-currency">RM</span>
+              <span class="wk-price-number num" id="pricePlusNum">69</span>
+              <span class="wk-price-period" id="pricePlusPeriod">/ bulan</span>
+            </div>
+            <div class="wk-price-note" id="pricePlusNote">Atau RM 590/tahun (RM 49/bln — Jimat RM 238)</div>
+
+            <ul class="wk-plan-features">
+              <li><span class="wk-check-icon" style="color:#34d399;">&#10003;</span><span><strong>Semua fungsi Level 2 (SME)</strong></span></li>
+              <li><span class="wk-check-icon" style="color:#34d399;">&#10003;</span><span>Jobsheet Servis &amp; Pautan Status Live Pelanggan</span></li>
+              <li><span class="wk-check-icon" style="color:#34d399;">&#10003;</span><span>Quotation, Invois, Deposit &amp; Resit Rasmi PDF A4</span></li>
+              <li><span class="wk-check-icon" style="color:#34d399;">&#10003;</span><span>Lampir bukti bayaran &amp; pilihan waranti item</span></li>
+              <li><span class="wk-check-icon" style="color:#34d399;">&#10003;</span><span>Inventori Stok &amp; AI Scan Invois Supplier</span></li>
+              <li><span class="wk-check-icon" style="color:#34d399;">&#10003;</span><span>Pengurusan Hutang Supplier &amp; Order Spare Part</span></li>
+            </ul>
+
+            <div class="wk-plan-actions">
+              <a href="/?register=1&amp;mode=shop&amp;plan=plus" class="wk-btn wk-btn-primary wk-btn-full" id="btnPlanPlus">Mula Dengan Plus+ Sekarang &rarr;</a>
+              <a href="#" class="wk-wa-sublink" id="btnWaPlus">Lock promosi &amp; bantuan setup di WhatsApp &rarr;</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="wk-promo-strip" id="promoBannerStrip">
+          <div>
+            <strong id="promoHeadlineText">Tawaran Khas Kedai Awal (Founding Merchant):</strong>
+            <span id="promoDescText" style="color:var(--wk-ink-secondary);"> Langgan pelan Tahunan dan dapatkan bantuan setup profil/logo kedai serta migrasi rekod invois lama secara percuma.</span>
+          </div>
+          <a href="#" class="wk-btn wk-btn-outline" id="btnWaPromo">Hubungi Team KiraKedai (WhatsApp)</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section class="wk-section wk-section-alt" id="soalan">
+      <div class="wk-container">
+        <div class="wk-section-head centered">
+          <span class="wk-kicker">SOALAN LAZIM</span>
+          <h2>Jawapan pantas sebelum anda bermula.</h2>
+        </div>
+
+        <div class="wk-faq-list">
+          <div class="wk-faq-item open">
+            <button type="button" class="wk-faq-q" id="faqBtn1">
+              <span>Perlu beli mesin POS khas atau komputer mahal tak?</span>
+              <span class="wk-faq-chevron">&#9662;</span>
+            </button>
+            <div class="wk-faq-a">
+              Tidak perlu. KiraKedai boleh dibuka terus di telefon pintar (Android / iPhone), iPad, tablet atau laptop/PC sedia ada di kaunter anda. Anda juga boleh pasang (<em>Add to Home Screen</em>) supaya berfungsi penuh seperti aplikasi rasmi.
+            </div>
+          </div>
+
+          <div class="wk-faq-item">
+            <button type="button" class="wk-faq-q" id="faqBtn2">
+              <span>Adakah pekerja (staff) boleh nampak jumlah ambilan peribadi owner?</span>
+              <span class="wk-faq-chevron">&#9662;</span>
+            </button>
+            <div class="wk-faq-a">
+              Tidak. Akaun Staff hanya memaparkan urusan jualan kaunter, Jobsheet dan belian kos kedai sahaja. Semua rekod Ambilan Peribadi Owner disembunyikan sepenuhnya, dan setiap transaksi yang diubah atau dipadam oleh staff akan direkodkan di dalam Log Audit Owner.
+            </div>
+          </div>
+
+          <div class="wk-faq-item">
+            <button type="button" class="wk-faq-q" id="faqBtn3">
+              <span>Kalau saya guna sistem lama (seperti Niagawan atau Excel), boleh pindah rekod?</span>
+              <span class="wk-faq-chevron">&#9662;</span>
+            </button>
+            <div class="wk-faq-a">
+              Boleh. Bagi pelanggan pelan Tahunan KiraKedai Plus+, pasukan kami sedia membantu proses import rekod invois/resit lama supaya anda tidak perlu bermula daripada kosong.
+            </div>
+          </div>
+
+          <div class="wk-faq-item">
+            <button type="button" class="wk-faq-q" id="faqBtn4">
+              <span>Bagaimana cara bayaran langganan dan berapa cepat akaun saya diaktifkan?</span>
+              <span class="wk-faq-chevron">&#9662;</span>
+            </button>
+            <div class="wk-faq-a">
+              Daftar akaun kedai anda terlebih dahulu (kurang 30 saat), kemudian klik butang Naik Taraf di dalam aplikasi untuk terus berhubung melalui WhatsApp rasmi kami. Bayaran menyokong DuitNow QR &amp; pindahan bank tempatan, dan akaun diaktifkan serta-merta.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="wk-section">
+      <div class="wk-container">
+        <div class="wk-cta-banner">
+          <h2>Sedia untuk kemaskan akaun, resit &amp; servis kedai anda hari ini?</h2>
+          <p>Daftar akaun dalam 30 saat dan lihat sendiri betapa mudahnya mengurus jualan harian tanpa pening kepala hujung bulan.</p>
+          <div class="wk-cta-buttons">
+            <a href="/?register=1&amp;mode=shop" class="wk-btn wk-btn-primary wk-btn-lg" id="btnBottomRegister">Daftar Akaun Kedai Percuma &rarr;</a>
+            <a href="#" class="wk-btn wk-btn-outline wk-btn-lg" id="btnBottomWhatsApp" style="background:transparent;color:#ffffff;border-color:rgba(255,255,255,0.28);">Tanya Dahulu di WhatsApp</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wk-footer">
+    <div class="wk-container wk-footer-inner">
+      <div>
+        <strong>KiraKedai</strong> &mdash; Sistem POS, Jobsheet &amp; Pengurus Resit Pintar Malaysia.
+      </div>
+      <div class="wk-footer-links">
+        <a href="/" id="footerLinkApp">Buka Aplikasi POS</a>
+        <a href="/?login=1" id="footerLinkLogin">Log Masuk</a>
+        <a href="#harga" id="footerLinkPricing">Harga Pelan</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var salesConfig = {
+        whatsappNumber: "60177275653",
+        smeMonthly: 30,
+        smeYearly: 300,
+        plusMonthly: 69,
+        plusYearly: 590,
+        promoNote: "Langgan pelan Tahunan dan dapatkan bantuan setup profil/logo kedai serta migrasi rekod invois lama secara percuma."
+      };
+      var currentCycle = "monthly";
+
+      function cleanPhone(raw) {
+        var d = String(raw || "").replace(/\D+/g, "");
+        if (!d) return "60177275653";
+        if (d.startsWith("0")) return "6" + d;
+        if (d.startsWith("1")) return "60" + d;
+        return d;
+      }
+
+      function buildWaUrl(message) {
+        var phone = cleanPhone(salesConfig.whatsappNumber);
+        return "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
+      }
+
+      function syncThemeIcons() {
+        var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        document.getElementById("iconSun").style.display = isDark ? "block" : "none";
+        document.getElementById("iconMoon").style.display = isDark ? "none" : "block";
+      }
+      syncThemeIcons();
+
+      document.getElementById("btnWelcomeTheme").addEventListener("click", function () {
+        var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme");
+          try { localStorage.setItem("kr_theme", "light"); } catch (e) {}
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          try { localStorage.setItem("kr_theme", "dark"); } catch (e) {}
+        }
+        syncThemeIcons();
+      });
+
+      // Interactive Hero Tabs
+      var simTabs = document.querySelectorAll(".wk-stage-tab");
+      simTabs.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var target = btn.getAttribute("data-sim");
+          simTabs.forEach(function (b) {
+            b.classList.toggle("active", b === btn);
+            b.setAttribute("aria-selected", b === btn ? "true" : "false");
+          });
+          document.getElementById("paneSimCashflow").classList.toggle("active", target === "cashflow");
+          document.getElementById("paneSimJobsheet").classList.toggle("active", target === "jobsheet");
+          document.getElementById("paneSimAiScan").classList.toggle("active", target === "aiscan");
+        });
+      });
+
+      // Owner vs Staff Privacy Toggle in Simulator
+      var staffPreview = false;
+      document.getElementById("btnToggleStaffView").addEventListener("click", function () {
+        staffPreview = !staffPreview;
+        var personalCell = document.getElementById("simPersonalCell");
+        var personalVal = document.getElementById("simPersonalVal");
+        var netAfter = document.getElementById("simNetAfterDraw");
+        var roleCap = document.getElementById("simRoleCaption");
+        var btnTxt = document.getElementById("btnToggleStaffText");
+
+        if (staffPreview) {
+          roleCap.innerHTML = "Paparan semasa: <strong>Akaun Staff Kaunter</strong>";
+          btnTxt.textContent = "Kembali ke Owner";
+          personalCell.classList.add("is-hidden-staff");
+          personalVal.textContent = "DISEMBUNYIKAN";
+          personalVal.style.fontSize = "0.76rem";
+          netAfter.textContent = "Privasi aktif: Rekod ambilan owner tidak dipaparkan kepada staff";
+        } else {
+          roleCap.innerHTML = "Paparan semasa: <strong>Owner Kedai</strong>";
+          btnTxt.textContent = "Uji Pandangan Staff";
+          personalCell.classList.remove("is-hidden-staff");
+          personalVal.textContent = "RM 2,100";
+          personalVal.style.fontSize = "";
+          netAfter.textContent = "Baki tunai selepas ambilan owner: RM 7,330.00";
+        }
+      });
+
+      // Jobsheet Status Switcher in Simulator
+      var jsStates = {
+        diagnose: {
+          label: "Dalam Pemeriksaan",
+          cls: "wk-status-pill wk-status-diagnose",
+          bars: 2,
+          msg: "<strong>Paparan Live Pelanggan:</strong> \"Peranti anda sedang diperiksa oleh juruteknik untuk mengenal pasti punca kerosakan.\""
+        },
+        part: {
+          label: "Menunggu Spare Part",
+          cls: "wk-status-pill wk-status-diagnose",
+          bars: 3,
+          msg: "<strong>Paparan Live Pelanggan:</strong> \"Alat ganti sedang dipesan dari pembekal. Kami akan maklumkan sebaik pemasangan siap.\""
+        },
+        ready: {
+          label: "Siap — Sedia Diambil",
+          cls: "wk-status-pill wk-status-ready",
+          bars: 4,
+          msg: "<strong>Paparan Live Pelanggan:</strong> \"Peranti anda telah siap dibaiki &amp; lulus ujian QC! Sila hadir ke kedai untuk pengambilan.\""
+        }
+      };
+
+      var jsBtns = document.querySelectorAll("[data-js-step]");
+      jsBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var key = btn.getAttribute("data-js-step");
+          var st = jsStates[key];
+          if (!st) return;
+          jsBtns.forEach(function (b) { b.classList.toggle("active", b === btn); });
+          var badge = document.getElementById("simJsBadge");
+          badge.textContent = st.label;
+          badge.className = st.cls;
+          document.getElementById("simJsCustomerMsg").innerHTML = st.msg;
+          for (var i = 1; i <= 4; i++) {
+            document.getElementById("simBar" + i).classList.toggle("done", i <= st.bars);
+          }
+        });
+      });
+
+      // Segment Switcher
+      var segBtns = document.querySelectorAll(".wk-seg-btn");
+      segBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var seg = btn.getAttribute("data-seg");
+          segBtns.forEach(function (b) { b.classList.toggle("active", b === btn); });
+          document.getElementById("panelSegRepair").classList.toggle("active", seg === "repair");
+          document.getElementById("panelSegFnb").classList.toggle("active", seg === "fnb");
+          document.getElementById("panelSegPersonal").classList.toggle("active", seg === "personal");
+        });
+      });
+
+      // Pricing & WhatsApp Links Updater
+      function renderPricing() {
+        var smeM = Number(salesConfig.smeMonthly) || 30;
+        var smeY = Number(salesConfig.smeYearly) || 300;
+        var plusM = Number(salesConfig.plusMonthly) || 69;
+        var plusY = Number(salesConfig.plusYearly) || 590;
+
+        var smeSave = Math.max(0, smeM * 12 - smeY);
+        var plusSave = Math.max(0, plusM * 12 - plusY);
+        var smePerDay = smeM / 30;
+        var dailyStr = Number.isInteger(smePerDay) ? "RM " + smePerDay : "RM " + smePerDay.toFixed(2);
+
+        if (currentCycle === "yearly") {
+          var smePerM = (smeY / 12);
+          var plusPerM = (plusY / 12);
+          document.getElementById("priceSmeNum").textContent = Number.isInteger(smePerM) ? smePerM : smePerM.toFixed(2);
+          document.getElementById("priceSmePeriod").textContent = "/ bulan (dibayar RM " + smeY + "/thn)";
+          document.getElementById("priceSmeNote").textContent = smeSave > 0
+            ? "Jimat RM " + smeSave + " setahun (~RM " + (smeY / 365).toFixed(2) + " sehari)"
+            : "Langganan tahunan";
+
+          document.getElementById("pricePlusNum").textContent = Number.isInteger(plusPerM) ? plusPerM : Math.round(plusPerM);
+          document.getElementById("pricePlusPeriod").textContent = "/ bulan (dibayar RM " + plusY + "/thn)";
+          document.getElementById("pricePlusNote").textContent = plusSave > 0
+            ? "Jimat RM " + plusSave + " setahun + Percuma Setup Kedai"
+            : "Percuma Setup Kedai";
+        } else {
+          document.getElementById("priceSmeNum").textContent = smeM;
+          document.getElementById("priceSmePeriod").textContent = "/ bulan";
+          document.getElementById("priceSmeNote").textContent = "Cuma " + dailyStr + " sehari! (Atau RM " + smeY + "/thn — jimat RM " + smeSave + ")";
+
+          document.getElementById("pricePlusNum").textContent = plusM;
+          document.getElementById("pricePlusPeriod").textContent = "/ bulan";
+          document.getElementById("pricePlusNote").textContent = "Atau RM " + plusY + "/tahun (RM " + Math.round(plusY / 12) + "/bln — Jimat RM " + plusSave + ")";
+        }
+
+        var cycleTextSme = currentCycle === "yearly" ? "Tahunan (RM " + smeY + "/tahun)" : "Bulanan (RM " + smeM + "/bulan)";
+        var cycleTextPlus = currentCycle === "yearly" ? "Tahunan (RM " + plusY + "/tahun)" : "Bulanan (RM " + plusM + "/bulan)";
+
+        document.getElementById("btnPlanSme").href = "/?register=1&mode=shop&plan=pro&cycle=" + currentCycle;
+        document.getElementById("btnPlanPlus").href = "/?register=1&mode=shop&plan=plus&cycle=" + currentCycle;
+
+        document.getElementById("btnWaSme").href = buildWaUrl(
+          "Salam Team KiraKedai, saya berminat untuk melanggan *Level 2 (SME)* — Pelan " + cycleTextSme + ". Boleh kongsikan info pendaftaran?"
+        );
+        document.getElementById("btnWaPlus").href = buildWaUrl(
+          "Salam Team KiraKedai, saya berminat dengan *Level 3 (KiraKedai Plus+)* — Pelan " + cycleTextPlus + " termasuk tawaran setup kedai. Boleh bantu saya mula?"
+        );
+        document.getElementById("btnWaPromo").href = buildWaUrl(
+          "Salam Team KiraKedai, saya baru lihat halaman KiraKedai dan ingin tahu lanjut mengenai Promosi Founding Merchant & demo sistem."
+        );
+        document.getElementById("btnBottomWhatsApp").href = buildWaUrl(
+          "Salam Team KiraKedai, saya berminat nak guna sistem KiraKedai untuk bisnes saya. Boleh bantu cadangkan pelan yang sesuai?"
+        );
+
+        if (salesConfig.promoNote) {
+          document.getElementById("promoDescText").textContent = " " + salesConfig.promoNote;
+        }
+      }
+
+      document.getElementById("btnBillMonthly").addEventListener("click", function () {
+        currentCycle = "monthly";
+        document.getElementById("btnBillMonthly").classList.add("active");
+        document.getElementById("btnBillYearly").classList.remove("active");
+        renderPricing();
+      });
+
+      document.getElementById("btnBillYearly").addEventListener("click", function () {
+        currentCycle = "yearly";
+        document.getElementById("btnBillYearly").classList.add("active");
+        document.getElementById("btnBillMonthly").classList.remove("active");
+        renderPricing();
+      });
+
+      renderPricing();
+
+      // FAQ Accordion
+      document.querySelectorAll(".wk-faq-q").forEach(function (qBtn) {
+        qBtn.addEventListener("click", function () {
+          var item = qBtn.closest(".wk-faq-item");
+          item.classList.toggle("open");
+        });
+      });
+
+      // Sync dynamic sales/WhatsApp config from backend if customized by Super Admin
+      fetch("/api/system/status", { credentials: "same-origin" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (data && data.salesConfig) {
+            salesConfig = Object.assign(salesConfig, data.salesConfig);
+            renderPricing();
+          }
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>
