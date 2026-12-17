@@ -466,7 +466,7 @@
               <span class="wk-price-number num" id="priceSmeNum">30</span>
               <span class="wk-price-period" id="priceSmePeriod">/ bulan</span>
             </div>
-            <div class="wk-price-note" id="priceSmeNote">Cuma RM 1 sehari! (Atau RM 300/tahun — jimat RM 60)</div>
+            <div class="wk-price-note" id="priceSmeNote">Cuma RM 1 sehari! (RM 30/bln atau RM 360/tahun)</div>
 
             <ul class="wk-plan-features">
               <li><span class="wk-check-icon">&#10003;</span><span><strong>Semua fungsi Level 1</strong></span></li>
@@ -610,7 +610,7 @@
       var salesConfig = {
         whatsappNumber: "60177275653",
         smeMonthly: 30,
-        smeYearly: 300,
+        smeYearly: 360,
         plusMonthly: 69,
         plusYearly: 590,
         promoNote: "Langgan pelan Tahunan dan dapatkan bantuan setup profil/logo kedai serta migrasi rekod invois lama secara percuma."
@@ -745,7 +745,7 @@
       // Pricing & WhatsApp Links Updater
       function renderPricing() {
         var smeM = Number(salesConfig.smeMonthly) || 30;
-        var smeY = Number(salesConfig.smeYearly) || 300;
+        var smeY = Number(salesConfig.smeYearly) || 360;
         var plusM = Number(salesConfig.plusMonthly) || 69;
         var plusY = Number(salesConfig.plusYearly) || 590;
 
@@ -761,7 +761,7 @@
           document.getElementById("priceSmePeriod").textContent = "/ bulan (dibayar RM " + smeY + "/thn)";
           document.getElementById("priceSmeNote").textContent = smeSave > 0
             ? "Jimat RM " + smeSave + " setahun (~RM " + (smeY / 365).toFixed(2) + " sehari)"
-            : "Langganan tahunan";
+            : "Cuma " + dailyStr + " sehari! (Dibayar RM " + smeY + " setahun)";
 
           document.getElementById("pricePlusNum").textContent = Number.isInteger(plusPerM) ? plusPerM : Math.round(plusPerM);
           document.getElementById("pricePlusPeriod").textContent = "/ bulan (dibayar RM " + plusY + "/thn)";
@@ -771,7 +771,9 @@
         } else {
           document.getElementById("priceSmeNum").textContent = smeM;
           document.getElementById("priceSmePeriod").textContent = "/ bulan";
-          document.getElementById("priceSmeNote").textContent = "Cuma " + dailyStr + " sehari! (Atau RM " + smeY + "/thn — jimat RM " + smeSave + ")";
+          document.getElementById("priceSmeNote").textContent = smeSave > 0
+            ? "Cuma " + dailyStr + " sehari! (Atau RM " + smeY + "/thn — jimat RM " + smeSave + ")"
+            : "Cuma " + dailyStr + " sehari! (RM " + smeM + "/bln atau RM " + smeY + "/thn)";
 
           document.getElementById("pricePlusNum").textContent = plusM;
           document.getElementById("pricePlusPeriod").textContent = "/ bulan";

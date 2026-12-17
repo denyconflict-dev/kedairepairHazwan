@@ -139,7 +139,7 @@ function applyMaintenanceState(maint) {
 let salesConfigState = {
   whatsappNumber: "60177275653",
   smeMonthly: 30,
-  smeYearly: 300,
+  smeYearly: 360,
   plusMonthly: 69,
   plusYearly: 590,
   promoNote: "Langgan pelan Tahunan dan dapatkan bantuan setup profil/logo kedai serta migrasi rekod invois lama secara percuma."
@@ -3817,7 +3817,7 @@ function formatSalesWaPhone(raw) {
 function buildUpgradeWhatsAppUrl(targetPlan) {
   const phone = formatSalesWaPhone(salesConfigState.whatsappNumber);
   const smeM = Number(salesConfigState.smeMonthly) || 30;
-  const smeY = Number(salesConfigState.smeYearly) || 300;
+  const smeY = Number(salesConfigState.smeYearly) || 360;
   const plusM = Number(salesConfigState.plusMonthly) || 69;
   const plusY = Number(salesConfigState.plusYearly) || 590;
 
@@ -3842,7 +3842,7 @@ function buildUpgradeWhatsAppUrl(targetPlan) {
 
 window.renderUpgradeModalPrices = function () {
   const smeM = Number(salesConfigState.smeMonthly) || 30;
-  const smeY = Number(salesConfigState.smeYearly) || 300;
+  const smeY = Number(salesConfigState.smeYearly) || 360;
   const plusM = Number(salesConfigState.plusMonthly) || 69;
   const plusY = Number(salesConfigState.plusYearly) || 590;
 
@@ -3864,7 +3864,9 @@ window.renderUpgradeModalPrices = function () {
       $("upPriceSmeMain").innerHTML = `RM ${Number.isInteger(smePerM) ? smePerM : smePerM.toFixed(2)}<small>/bln</small>`;
     }
     if ($("upPriceSmeSub")) {
-      $("upPriceSmeSub").textContent = `Dibayar RM ${smeY}/tahun${smeSave > 0 ? ` (Jimat RM ${smeSave})` : ""}`;
+      $("upPriceSmeSub").textContent = smeSave > 0
+        ? `Dibayar RM ${smeY}/tahun (Jimat RM ${smeSave})`
+        : `Cuma ${dailyStr} sehari! (Dibayar RM ${smeY}/tahun)`;
     }
     if ($("upPricePlusMain")) {
       $("upPricePlusMain").innerHTML = `RM ${Number.isInteger(plusPerM) ? plusPerM : Math.round(plusPerM)}<small>/bln</small>`;
@@ -3882,7 +3884,9 @@ window.renderUpgradeModalPrices = function () {
       $("upPriceSmeMain").innerHTML = `RM ${smeM}<small>/bln</small>`;
     }
     if ($("upPriceSmeSub")) {
-      $("upPriceSmeSub").textContent = `Cuma ${dailyStr} sehari! (Atau RM ${smeY}/thn — jimat RM ${smeSave})`;
+      $("upPriceSmeSub").textContent = smeSave > 0
+        ? `Cuma ${dailyStr} sehari! (Atau RM ${smeY}/thn — jimat RM ${smeSave})`
+        : `Cuma ${dailyStr} sehari! (RM ${smeM}/bln @ RM ${smeY}/thn)`;
     }
     if ($("upPricePlusMain")) {
       $("upPricePlusMain").innerHTML = `RM ${plusM}<small>/bln</small>`;
@@ -3891,7 +3895,7 @@ window.renderUpgradeModalPrices = function () {
       $("upPricePlusSub").textContent = `Atau pilih Tahunan RM ${plusY}/thn (Jimat RM ${plusSave})`;
     }
     if ($("upPromoNoteText")) {
-      $("upPromoNoteText").textContent = `Tip: Pilih pelan Tahunan untuk jimat RM ${plusSave} + percuma setup logo & import rekod.`;
+      $("upPromoNoteText").textContent = `Tip: Pilih pelan Tahunan Plus+ untuk jimat RM ${plusSave} + percuma setup logo & import rekod.`;
     }
   }
 };

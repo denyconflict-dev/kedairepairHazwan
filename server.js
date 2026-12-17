@@ -253,7 +253,7 @@ async function getMaintenanceState(force = false) {
 const DEFAULT_SALES_CONFIG = {
   whatsappNumber: (process.env.SALES_WHATSAPP || "60177275653").trim(),
   smeMonthly: 30,
-  smeYearly: 300,
+  smeYearly: 360,
   plusMonthly: 69,
   plusYearly: 590,
   promoNote: "Langgan pelan Tahunan dan dapatkan bantuan setup profil/logo kedai serta migrasi rekod invois lama secara percuma."
