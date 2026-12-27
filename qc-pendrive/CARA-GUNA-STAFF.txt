@@ -1,0 +1,44 @@
+========================================================================
+  PANDUAN RINGKAS STAFF — PENDRIVE 1-KLIK QC & DIAGNOSTIK PERKAKASAN
+========================================================================
+
+1. SALIN KE PENDRIVE QC KEDAI
+   Salin keseluruhan isi folder `qc-pendrive` ini ke dalam Pendrive USB:
+   - 1-Klik-QC-Windows.bat      (Untuk Laptop / PC Windows 10 & 11)
+   - 1-Klik-QC-Mac.command      (Untuk MacBook Air/Pro, iMac, Mac mini)
+   - templates/qc-template.html
+   - scripts/scan-windows.ps1
+   - Reports/                   (Semua laporan yang dijana tersimpan di sini)
+
+2. CARA GUNA PADA WINDOWS (PC / LAPTOP PELANGGAN)
+   - Cucuk Pendrive QC -> Double-click `1-Klik-QC-Windows.bat`
+   - Tunggu 3 - 5 saat, browser akan terbuka secara automatik dengan data:
+     * Battery Health %, Design vs Full Capacity & Cycle Count
+     * Kesihatan SSD/HDD S.M.A.R.T. & suhu
+     * Spesifikasi penuh CPU, GPU, pecahan slot RAM & lesen Windows
+     * Status WiFi, kekuatan signal, Bluetooth & semakan Driver bermasalah
+
+3. CARA GUNA PADA MACBOOK / IMAC
+   - Cucuk Pendrive QC -> Double-click `1-Klik-QC-Mac.command`
+   - *(Jika kali pertama macOS tanya pengesahan keselamatan: Klik kanan pada
+     `1-Klik-QC-Mac.command` -> pilih "Open" -> klik "Open").*
+   - Tunggu 3 - 5 saat, Safari/Chrome akan terbuka automatik dengan data penuh
+     cip Intel / Apple Silicon (M1/M2/M3/M4), Battery Maximum Capacity %,
+     Cycle Count, Condition, SSD SMART & WiFi.
+
+4. UJIAN FIZIKAL PANTAS (30 - 45 SAAT DI SKRIN)
+   - Masukkan No. Jobsheet (cth: JS-0108), Nama Pelanggan & Nama Staff.
+   - Tekan semua butang pada Keyboard (bertukar hijau bila elok).
+   - Klik Uji Speaker Kiri, Speaker Kanan & Bass Sweep.
+   - Klik & skrol pada kotak ujian Trackpad/Mouse.
+   - Klik Mulakan Kamera & Mic untuk semak webcam + gelombang suara.
+   - Klik Buka Ujian Skrin Penuh untuk semak dead pixel / white spot.
+   - Tandakan status Port USB/HDMI/Audio & Kipas.
+
+5. SIMPAN / SERAH KEPADA PELANGGAN
+   - Klik [Cetak / Simpan PDF Pelanggan] -> Pilih "Save as PDF" atau Print A4.
+   - Klik [Simpan Fail HTML] jika mahu simpan rekod interaktif penuh.
+   - Klik [Eksport JSON KiraKedai] untuk simpan fail data yang sedia diimport
+     terus ke sistem POS/Jobsheet KiraKedai nanti.
+   - Pendrive boleh terus dicabut bila-bila masa (tiada proses tertinggal).
+========================================================================

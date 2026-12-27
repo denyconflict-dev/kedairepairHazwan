@@ -1,0 +1,2246 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laporan Diagnostik & QC Perkakasan — KiraKedai</title>
+  <meta name="description" content="Sistem Ujian Kualiti (QC) & Laporan Diagnostik Perkakasan Offline untuk PC, Laptop, MacBook & iMac." />
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --surface-muted: #f1f5f9;
+      --border: #dbe3ee;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --muted: #64748b;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --accent-soft: #ecfdf5;
+      --accent-border: #a7f3d0;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --info: #0284c7;
+      --info-soft: #f0f9ff;
+      --info-border: #bae6fd;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+
+    /* Top Sticky Action Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .topbar-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--text);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: -0.03em;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    button:hover {
+      background: var(--surface-muted);
+      border-color: #94a3b8;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-dark {
+      background: var(--text);
+      border-color: var(--text);
+      color: #ffffff;
+    }
+
+    .btn-dark:hover {
+      background: #1e293b;
+      border-color: #1e293b;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    /* Cards & Sections */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--surface-muted);
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-pass {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+
+    .badge-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: var(--warn-border);
+    }
+
+    .badge-fail {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .badge-info {
+      background: var(--info-soft);
+      color: var(--info);
+      border-color: var(--info-border);
+    }
+
+    .badge-neutral {
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      border-color: var(--border);
+    }
+
+    /* Form Grid for Jobsheet Info */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .field input, .field select, .field textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13.5px;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      color: var(--text);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #ffffff;
+    }
+
+    /* Summary Banner */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 860px) {
+      .summary-strip {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .summary-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Hardware Auto-Scan Specs Grid */
+    .hw-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 780px) {
+      .hw-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hw-panel {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .hw-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .hw-panel-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+
+    .kv-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+
+    .kv-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .kv-key {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .kv-val {
+      font-weight: 600;
+      color: var(--text);
+      text-align: right;
+      word-break: break-word;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Progress / Health Bar */
+    .meter-wrap {
+      margin: 8px 0 10px;
+    }
+
+    .meter-bar {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .meter-fill.warn { background: var(--warn); }
+    .meter-fill.fail { background: var(--danger); }
+
+    /* Driver Warning Alert */
+    .alert-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      margin-top: 12px;
+      font-size: 13px;
+      border: 1px solid var(--warn-border);
+      background: var(--warn-soft);
+      color: #92400e;
+    }
+
+    .alert-box.ok {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: #065f46;
+    }
+
+    /* Interactive Keyboard */
+    .kb-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .kb-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .kb-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .kb-frame {
+      background: #1e293b;
+      padding: 12px;
+      border-radius: 10px;
+      overflow-x: auto;
+      user-select: none;
+    }
+
+    .kb-layout {
+      display: flex;
+      gap: 12px;
+      min-width: 720px;
+    }
+
+    .kb-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .kb-numpad {
+      width: 158px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .kb-numpad.hidden {
+      display: none;
+    }
+
+    .kb-row {
+      display: flex;
+      gap: 5px;
+    }
+
+    .kb-key {
+      height: 36px;
+      min-width: 34px;
+      flex: 1;
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-bottom-width: 3px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 4px;
+      transition: background 0.08s ease, transform 0.06s ease, border-color 0.08s ease;
+      cursor: pointer;
+    }
+
+    .kb-key.w-125 { flex: 1.25; }
+    .kb-key.w-150 { flex: 1.5; }
+    .kb-key.w-175 { flex: 1.75; }
+    .kb-key.w-200 { flex: 2; }
+    .kb-key.w-225 { flex: 2.25; }
+    .kb-key.w-275 { flex: 2.75; }
+    .kb-key.w-space { flex: 5.5; }
+
+    .kb-key.active {
+      background: #38bdf8;
+      color: #0f172a;
+      border-color: #bae6fd;
+      transform: translateY(1px);
+    }
+
+    .kb-key.tested {
+      background: #10b981;
+      color: #052e16;
+      border-color: #059669;
+    }
+
+    .kb-key.failed-key {
+      background: #ef4444;
+      color: #ffffff;
+      border-color: #b91c1c;
+    }
+
+    /* Interactive Bench 2-Column Grid */
+    .bench-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .bench-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Trackpad Test Zone */
+    .trackpad-zone {
+      margin-top: 10px;
+      height: 110px;
+      border: 2px dashed var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      cursor: crosshair;
+      user-select: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .trackpad-zone:hover {
+      border-color: var(--accent);
+      background: #f0fdf4;
+    }
+
+    .tp-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      justify-content: center;
+    }
+
+    /* Webcam & Mic */
+    .cam-preview-wrap {
+      margin-top: 10px;
+      background: #0f172a;
+      border-radius: 10px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      max-height: 190px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      font-size: 12.5px;
+      position: relative;
+    }
+
+    .cam-preview-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    /* Checklist Table for Physical Ports & Components */
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 780px) {
+      .check-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+    }
+
+    .check-item-label {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .check-item-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      overflow: hidden;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .seg-btn {
+      border: none;
+      border-right: 1px solid var(--border);
+      border-radius: 0;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .seg-btn:last-child {
+      border-right: none;
+    }
+
+    .seg-btn.sel-pass {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .seg-btn.sel-warn {
+      background: var(--warn);
+      color: #ffffff;
+    }
+
+    .seg-btn.sel-fail {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .seg-btn.sel-na {
+      background: #475569;
+      color: #ffffff;
+    }
+
+    /* Dead Pixel Fullscreen Overlay */
+    #pixel-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    #pixel-hint {
+      background: rgba(15, 23, 42, 0.78);
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Print Styles — Crisp Single-Page A4 Customer QC Certificate */
+    .print-only {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4;
+        margin: 10mm 12mm;
+      }
+
+      body {
+        background: #ffffff;
+        font-size: 11.5px;
+        color: #0f172a;
+      }
+
+      .no-print, .topbar, .interactive-only {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      .container {
+        max-width: 100%;
+        padding: 0;
+      }
+
+      .card {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        break-inside: avoid;
+      }
+
+      .hw-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .hw-panel {
+        padding: 8px 10px;
+      }
+
+      .kv-row {
+        font-size: 11px;
+        padding-bottom: 3px;
+      }
+
+      .print-header {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: flex-start;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+      }
+
+      .print-check-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+
+      .print-check-table th,
+      .print-check-table td {
+        border: 1px solid #cbd5e1;
+        padding: 5px 8px;
+        text-align: left;
+      }
+
+      .print-check-table th {
+        background: #f1f5f9;
+        font-weight: 700;
+      }
+
+      .print-sig-row {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+        margin-top: 18px;
+        padding-top: 8px;
+      }
+
+      .sig-box {
+        border-top: 1px solid #64748b;
+        padding-top: 6px;
+        margin-top: 34px;
+        font-size: 11px;
+        color: #334155;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Dead Pixel Test Fullscreen Layer -->
+  <div id="pixel-overlay" onclick="nextPixelColor()">
+    <div id="pixel-hint">
+      <strong>Ujian Skrin & Dead Pixel</strong><br />
+      Klik atau tekan <code>Space</code> untuk tukar warna (1/6) • Tekan <code>Esc</code> untuk tamat
+    </div>
+  </div>
+
+  <!-- Top Sticky Navigation (Hidden on Print) -->
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">QC</div>
+        <div>
+          <div class="brand-title">Sijil Diagnostik & Ujian Kualiti (QC)</div>
+          <div class="brand-sub" id="scan-mode-subtitle">Mod Offline Pendrive • Windows & macOS</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" onclick="markAllUntestedPass()" title="Tandakan item belum diuji kepada LULUS">
+          ✓ Luluskan Semua Baki
+        </button>
+        <button type="button" onclick="exportKiraKedaiJson()" title="Muat turun fail data .json untuk import ke KiraKedai">
+          📦 Eksport JSON KiraKedai
+        </button>
+        <button type="button" onclick="saveCompletedHtml()" title="Simpan laporan HTML lengkap beserta keputusan ujian">
+          💾 Simpan Fail HTML
+        </button>
+        <button type="button" class="btn-primary" onclick="window.print()">
+          🖨️ Cetak / Simpan PDF Pelanggan
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="no-print" style="font-size:20px;font-weight:800;letter-spacing:-0.02em;margin-bottom:14px;">
+      Laporan Pemeriksaan Perkakasan Komputer & Laptop
+    </h1>
+
+    <!-- Print Header (Only visible on A4 Print / PDF) -->
+    <div class="print-only print-header">
+      <div>
+        <div style="font-size:18px;font-weight:800;letter-spacing:-0.02em;" id="p-shop-name">Kedai Repair Hazwan</div>
+        <div style="font-size:11.5px;color:#475569;" id="p-shop-phone">Laporan Rasmi Pemeriksaan Kualiti (Post-Repair QC)</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:14px;font-weight:800;" id="p-job-no">NO. JOBSHEET: -</div>
+        <div style="font-size:11px;color:#475569;" id="p-date">Tarikh: -</div>
+        <div style="margin-top:4px;" id="p-overall-badge"></div>
+      </div>
+    </div>
+
+    <!-- Top Quick Summary Strip -->
+    <section class="summary-strip no-print" aria-label="Ringkasan Diagnostik">
+      <div class="stat-box">
+        <div class="stat-label">Model & Nombor Siri</div>
+        <div class="stat-value" id="sum-model">Mengesan...</div>
+        <div class="stat-sub" id="sum-serial">S/N: -</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Kesihatan Bateri</div>
+        <div class="stat-value" id="sum-battery">-</div>
+        <div class="stat-sub" id="sum-battery-sub">-</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Storage (S.M.A.R.T.)</div>
+        <div class="stat-value" id="sum-storage">-</div>
+        <div class="stat-sub" id="sum-storage-sub">-</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Status Keseluruhan QC</div>
+        <div class="stat-value" id="sum-qc-status">DALAM UJIAN</div>
+        <div class="stat-sub" id="sum-qc-progress">0 / 12 ujian selesai</div>
+      </div>
+    </section>
+
+    <!-- Jobsheet & Customer Metadata Form -->
+    <section class="card no-print">
+      <div class="section-head">
+        <div>
+          <div class="section-title">1. Maklumat Kedai, Jobsheet & Technician</div>
+          <div class="section-desc">Maklumat ini akan dipaparkan terus pada Sijil PDF Pelanggan & fail import KiraKedai.</div>
+        </div>
+        <span class="badge badge-info" id="scan-timestamp-badge">masa imbasan</span>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="inp-shop">Nama Kedai</label>
+          <input id="inp-shop" type="text" value="Kedai Repair Hazwan" oninput="syncMeta()" />
+        </div>
+        <div class="field">
+          <label for="inp-shop-contact">No. Telefon / Lokasi Kedai</label>
+          <input id="inp-shop-contact" type="text" placeholder="Cth: 012-3456789" oninput="syncMeta()" />
+        </div>
+        <div class="field">
+          <label for="inp-jobno">No. Jobsheet</label>
+          <input id="inp-jobno" type="text" placeholder="Cth: JS-0108" oninput="syncMeta()" />
+        </div>
+        <div class="field">
+          <label for="inp-customer">Nama Pelanggan</label>
+          <input id="inp-customer" type="text" placeholder="Nama pelanggan" oninput="syncMeta()" />
+        </div>
+        <div class="field">
+          <label for="inp-tech">Diperiksa Oleh (Staff)</label>
+          <input id="inp-tech" type="text" placeholder="Nama juruteknik" oninput="syncMeta()" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Print Metadata Summary Row -->
+    <section class="card print-only">
+      <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:8px;font-size:11px;">
+        <div><span style="color:#64748b;">Pelanggan:</span><br /><strong id="p-customer">-</strong></div>
+        <div><span style="color:#64748b;">Model Peranti:</span><br /><strong id="p-device">-</strong></div>
+        <div><span style="color:#64748b;">No. Siri (S/N):</span><br /><strong id="p-serial">-</strong></div>
+        <div><span style="color:#64748b;">Juruteknik QC:</span><br /><strong id="p-tech">-</strong></div>
+      </div>
+    </section>
+
+    <!-- Auto-Detected Hardware Details -->
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <div class="section-title">2. Laporan Auto-Scan Perkakasan (Hardware Telemetry)</div>
+          <div class="section-desc no-print">Data diekstrak terus daripada sistem operasi (BIOS/SMC, WMI/IOKit, S.M.A.R.T. & Adapter Rangkaian).</div>
+        </div>
+        <span class="badge badge-neutral" id="os-family-badge">OS</span>
+      </div>
+
+      <div class="hw-grid">
+        <!-- Sistem, CPU & Grafik -->
+        <div class="hw-panel">
+          <div class="hw-panel-head">
+            <span class="hw-panel-title">Sistem, CPU & Grafik</span>
+            <span class="badge badge-pass" id="sys-badge">DIKESAN</span>
+          </div>
+          <div class="kv-list" id="kv-system"></div>
+        </div>
+
+        <!-- Bateri & Kuasa -->
+        <div class="hw-panel">
+          <div class="hw-panel-head">
+            <span class="hw-panel-title">Bateri & Kuasa</span>
+            <span class="badge badge-neutral" id="bat-badge">-</span>
+          </div>
+          <div class="meter-wrap" id="bat-meter-wrap" style="display:none;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+              <span>Battery Health (Kapasiti Sebenar vs Asal)</span>
+              <strong id="bat-health-pct">-</strong>
+            </div>
+            <div class="meter-bar">
+              <div class="meter-fill" id="bat-meter-fill" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="kv-list" id="kv-battery"></div>
+        </div>
+
+        <!-- Memori (RAM) & Storage SSD/HDD -->
+        <div class="hw-panel">
+          <div class="hw-panel-head">
+            <span class="hw-panel-title">RAM & Kesihatan Storage (S.M.A.R.T.)</span>
+            <span class="badge badge-neutral" id="disk-badge">-</span>
+          </div>
+          <div class="kv-list" id="kv-storage"></div>
+        </div>
+
+        <!-- Rangkaian (WiFi, Bluetooth, Kamera, Audio Driver) -->
+        <div class="hw-panel">
+          <div class="hw-panel-head">
+            <span class="hw-panel-title">WiFi, Bluetooth & Driver Perkakasan</span>
+            <span class="badge badge-neutral" id="net-badge">-</span>
+          </div>
+          <div class="kv-list" id="kv-network"></div>
+        </div>
+      </div>
+
+      <div id="driver-alert-container"></div>
+    </section>
+
+    <!-- Interactive Hardware Tests (Hidden when printing A4 report) -->
+    <section class="card interactive-only">
+      <div class="section-head">
+        <div>
+          <div class="section-title">3. Ujian Keyboard Interaktif</div>
+          <div class="section-desc">Tekan semua butang pada keyboard laptop/PC pelanggan. Butang yang berfungsi akan bertukar hijau.</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn-sm" id="btn-layout-win" onclick="setKeyboardLayout('win')">Layout Windows</button>
+          <button type="button" class="btn-sm" id="btn-layout-mac" onclick="setKeyboardLayout('mac')">Layout MacBook/iMac</button>
+          <button type="button" class="btn-sm" id="btn-toggle-numpad" onclick="toggleNumpad()">Numpad On/Off</button>
+        </div>
+      </div>
+
+      <div class="kb-toolbar">
+        <div class="kb-stats">
+          <span>Key Terakhir: <span class="kb-readout" id="kb-last-key">-</span></span>
+          <span>Diuji: <strong id="kb-tested-count">0</strong> / <span id="kb-total-count">0</span> key</span>
+          <span style="color:var(--muted);font-size:12px;">(Klik pada key di skrin dengan mouse untuk tanda merah jika key tersebut rosak)</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-sm" onclick="resetKeyboardTest()">Reset Key</button>
+          <button type="button" class="btn-sm btn-primary" onclick="setCheckStatus('keyboard', 'pass')">✓ Lulus Keyboard</button>
+          <button type="button" class="btn-sm" style="color:var(--danger);border-color:var(--danger-border);" onclick="setCheckStatus('keyboard', 'fail')">✗ Ada Key Rosak</button>
+        </div>
+      </div>
+
+      <div class="kb-frame">
+        <div class="kb-layout">
+          <div class="kb-main" id="kb-main-rows"></div>
+          <div class="kb-numpad" id="kb-numpad-rows"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Guided Audio, Camera, Mic, Screen & Trackpad Interactive Bench -->
+    <div class="bench-grid interactive-only">
+      <!-- Speaker & Audio Bench -->
+      <section class="card" style="margin-bottom:0;">
+        <div class="section-head">
+          <div>
+            <div class="section-title">4. Ujian Speaker Stereo (Kiri & Kanan)</div>
+            <div class="section-desc">Menjana frekuensi audio tulen secara offline untuk mengesan speaker pecah atau sebelah mati.</div>
+          </div>
+          <span class="badge badge-neutral" id="status-pill-speaker">BELUM DIUJI</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <button type="button" onclick="playSpeakerTest(-1)">🔊 Speaker Kiri (L)</button>
+          <button type="button" onclick="playSpeakerTest(1)">🔊 Speaker Kanan (R)</button>
+          <button type="button" onclick="playBassSweep()">🎵 Bass & Treble Sweep (Cek Pecah)</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--surface-muted);">
+          <span id="speaker-feedback" style="font-size:12px;color:var(--muted);">Klik butang di atas untuk membunyikan ujian.</span>
+          <div class="seg-group">
+            <button type="button" class="seg-btn" onclick="setCheckStatus('speaker', 'pass')">LULUS</button>
+            <button type="button" class="seg-btn" onclick="setCheckStatus('speaker', 'fail')">ROSAK</button>
+            <button type="button" class="seg-btn" onclick="setCheckStatus('speaker', 'na')">TIADA</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Trackpad / Mouse Bench -->
+      <section class="card" style="margin-bottom:0;">
+        <div class="section-head">
+          <div>
+            <div class="section-title">5. Ujian Trackpad / Mouse & Scroll</div>
+            <div class="section-desc">Klik kiri, klik kanan, dan skrol 2-jari di dalam kotak ujian di bawah.</div>
+          </div>
+          <span class="badge badge-neutral" id="status-pill-trackpad">BELUM DIUJI</span>
+        </div>
+        <div class="trackpad-zone" id="trackpad-zone">
+          <div style="font-weight:700;font-size:13px;">Gerak, Klik Kiri, Klik Kanan & Skrol Di Sini</div>
+          <div class="tp-pills">
+            <span class="badge badge-neutral" id="tp-left">Klik Kiri</span>
+            <span class="badge badge-neutral" id="tp-right">Klik Kanan</span>
+            <span class="badge badge-neutral" id="tp-scroll">Scroll Atas/Bawah</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Webcam & Microphone Bench -->
+      <section class="card" style="margin-bottom:0;">
+        <div class="section-head">
+          <div>
+            <div class="section-title">6. Ujian Webcam & Mikrofon</div>
+            <div class="section-desc">Uji paparan kamera hadapan dan kepekaan gelombang suara mikrofon.</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <button type="button" class="btn-dark" id="btn-start-media" onclick="toggleMediaTest()">📷 Mulakan Kamera & Mic</button>
+          <span id="media-hint" style="font-size:12px;color:var(--muted);">Klik untuk hidupkan kamera & meter suara.</span>
+        </div>
+        <div class="cam-preview-wrap" id="cam-box">
+          <span id="cam-placeholder">Pratonton Kamera Belum Dihidupkan</span>
+          <video id="cam-video" autoplay playsinline muted style="display:none;"></video>
+        </div>
+        <div class="meter-wrap" style="margin-top:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+            <span>Paras Suara Mikrofon (Bercakap / Tepuk Tangan)</span>
+            <strong id="mic-db-label">0%</strong>
+          </div>
+          <div class="meter-bar">
+            <div class="meter-fill" id="mic-level-fill" style="width:0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen Dead Pixel & Brightness Bench -->
+      <section class="card" style="margin-bottom:0;">
+        <div class="section-head">
+          <div>
+            <div class="section-title">7. Ujian Skrin (Dead Pixel / White Spot)</div>
+            <div class="section-desc">Paparan warna penuh (Hitam, Putih, Merah, Hijau, Biru) untuk kesan tompok atau garis.</div>
+          </div>
+          <span class="badge badge-neutral" id="status-pill-screen">BELUM DIUJI</span>
+        </div>
+        <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:12px;">
+          Tekan butang di bawah untuk masuk mod skrin penuh. Perhatikan jika terdapat <em>dead pixel</em>, <em>white spot</em>, <em>backlight bleed</em>, atau <em>flickering</em>.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <button type="button" class="btn-dark" onclick="startPixelTest()">🖥️ Buka Ujian Skrin Penuh</button>
+          <div class="seg-group">
+            <button type="button" class="seg-btn" onclick="setCheckStatus('screen', 'pass')">LULUS</button>
+            <button type="button" class="seg-btn" onclick="setCheckStatus('screen', 'warn')">ADA SPOT KECIL</button>
+            <button type="button" class="seg-btn" onclick="setCheckStatus('screen', 'fail')">ROSAK</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Master QC Checklist (Interactive on screen) -->
+    <section class="card no-print" style="margin-top:16px;">
+      <div class="section-head">
+        <div>
+          <div class="section-title">8. Senarai Semak Penuh QC & Port Fizikal</div>
+          <div class="section-desc">Status daripada auto-scan dan ujian interaktif dikemaskini secara automatik di sini. Sila tandakan port fizikal & luaran.</div>
+        </div>
+      </div>
+
+      <div class="check-grid" id="checklist-grid"></div>
+
+      <div class="field" style="margin-top:16px;">
+        <label for="inp-notes">Catatan Pemeriksaan / Cadangan Juruteknik Kepada Pelanggan</label>
+        <textarea id="inp-notes" rows="3" placeholder="Cth: Semua fungsi utama beroperasi dengan cemerlang. Servis thermal paste & pembersihan habuk kipas telah dijalankan." oninput="syncMeta()"></textarea>
+      </div>
+    </section>
+
+    <!-- Print Checklist Table & Notes (Visible on A4 Print / PDF) -->
+    <section class="card print-only">
+      <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;">Keputusan Ujian Kualiti Komponen (12 Titik Pemeriksaan QC)</div>
+      <table class="print-check-table">
+        <thead>
+          <tr>
+            <th style="width:32%;">Komponen / Ujian</th>
+            <th style="width:16%;">Keputusan</th>
+            <th style="width:52%;">Butiran Pemeriksaan</th>
+          </tr>
+        </thead>
+        <tbody id="print-checklist-tbody"></tbody>
+      </table>
+
+      <div style="margin-top:10px;padding:8px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;">
+        <div style="font-size:10.5px;font-weight:700;color:#475569;text-transform:uppercase;">Catatan & Cadangan Juruteknik:</div>
+        <div id="p-notes" style="font-size:11.5px;margin-top:2px;white-space:pre-wrap;">Tiada catatan tambahan.</div>
+      </div>
+
+      <div class="print-sig-row">
+        <div>
+          <div class="sig-box">
+            <strong>Tandatangan Juruteknik QC</strong><br />
+            <span id="p-sig-tech">Kedai Repair Hazwan</span>
+          </div>
+        </div>
+        <div>
+          <div class="sig-box">
+            <strong>Pengesahan Penerimaan Pelanggan</strong><br />
+            <span>Saya mengesahkan peranti diterima dalam keadaan seperti laporan di atas.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Auto-Scan Hardware Payload Injected by 1-Click Windows / macOS Script -->
+  <script id="qc-payload" type="application/json">
+__QC_JSON_PAYLOAD__
+  </script>
+
+  <!-- Saved QC Interactive State (Preserved when clicking 'Simpan Fail HTML') -->
+  <script id="qc-saved-state" type="application/json">
+null
+  </script>
+
+  <script>
+    // =========================================================================
+    // 1. PARSE HARDWARE PAYLOAD (OR BROWSER FALLBACK IF OPENED MANUALLY)
+    // =========================================================================
+    function getBrowserFallbackPayload() {
+      const ua = navigator.userAgent || "";
+      const isMac = /Macintosh|Mac OS X/i.test(ua);
+      const isWin = /Windows/i.test(ua);
+      return {
+        scan_mode: "browser_manual",
+        scanned_at: new Date().toISOString(),
+        os_family: isMac ? "macOS" : (isWin ? "Windows" : "Linux / Lain-lain"),
+        system: {
+          manufacturer: isMac ? "Apple Inc." : "Tidak Dikesan (Mod Manual Browser)",
+          model: isMac ? "Mac (Jalankan 1-Klik-QC-Mac.command untuk model tepat)" : "PC / Laptop (Jalankan 1-Klik-QC-Windows.bat)",
+          device_type: "Komputer / Laptop",
+          serial_number: "Perlu Skrip 1-Klik Pendrive",
+          os_name: navigator.platform || "Pelayar Web",
+          os_version: "-",
+          os_activated: "Tidak Diketahui",
+          bios_version: "-",
+          uptime: "-"
+        },
+        cpu: {
+          name: "Teras Logik: " + (navigator.hardwareConcurrency || "-") + " Threads",
+          cores: navigator.hardwareConcurrency || 0,
+          threads: navigator.hardwareConcurrency || 0,
+          max_mhz: 0
+        },
+        gpu: [
+          {
+            name: detectWebGLRenderer(),
+            resolution: window.screen.width + " x " + window.screen.height + " px"
+          }
+        ],
+        ram: {
+          total_gb: navigator.deviceMemory ? ("~" + navigator.deviceMemory + " GB (Anggaran Browser)") : "Jalankan Skrip 1-Klik",
+          slots_used: "-",
+          slots_total: "-",
+          modules: []
+        },
+        battery: {
+          has_battery: false,
+          note: "Buka melalui fail 1-Klik dalam Pendrive untuk bacaan Battery Health % & Cycle Count."
+        },
+        storage: [],
+        network: {
+          wifi_adapter: "Semak melalui Skrip 1-Klik",
+          wifi_connected: navigator.onLine,
+          wifi_ssid: navigator.onLine ? "Tersambung" : "Offline",
+          wifi_signal: "-",
+          bluetooth_present: null,
+          bluetooth_status: "-",
+          internet_ping_ok: navigator.onLine,
+          internet_latency_ms: null
+        },
+        peripherals: {
+          cameras: [],
+          audio_devices: [],
+          problem_drivers: []
+        }
+      };
+    }
+
+    function detectWebGLRenderer() {
+      try {
+        const canvas = document.createElement("canvas");
+        const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+        if (!gl) return "GPU Standard";
+        const ext = gl.getExtension("WEBGL_debug_renderer_info");
+        return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "GPU WebGL";
+      } catch (e) {
+        return "GPU Standard";
+      }
+    }
+
+    let HW = null;
+    try {
+      const raw = document.getElementById("qc-payload").textContent.trim();
+      if (raw && !raw.includes("__QC_JSON_" + "PAYLOAD__")) {
+        HW = JSON.parse(raw);
+      }
+    } catch (err) {
+      console.warn("Payload parse fallback:", err);
+    }
+    if (!HW) {
+      HW = getBrowserFallbackPayload();
+    }
+
+    // =========================================================================
+    // 2. QC CHECKLIST STATE (12 STANDARD REPAIR SHOP CHECKPOINTS)
+    // =========================================================================
+    const CHECK_ITEMS = [
+      { id: "battery",   label: "Bateri & Sistem Cas",          sub: "Kesihatan bateri, cycle count & cas masuk" },
+      { id: "storage",   label: "Storage SSD / HDD (S.M.A.R.T.)", sub: "Status kesihatan cakera & prestasi bacaan" },
+      { id: "ram_cpu",   label: "RAM, CPU & Grafik",            sub: "Kapasiti memori, suhu & kestabilan sistem" },
+      { id: "wifi_bt",   label: "WiFi & Bluetooth",             sub: "Kad rangkaian, kekuatan signal & sambungan" },
+      { id: "keyboard",  label: "Keyboard (Papan Kekunci)",     sub: "Semua butang berfungsi tanpa lekat/mati" },
+      { id: "trackpad",  label: "Trackpad / Mouse & Klik",      sub: "Pergerakan kursor, klik kiri/kanan & skrol" },
+      { id: "screen",    label: "Skrin Paparan & Engsel",       sub: "Kecerahan, warna, tiada dead pixel/garisan" },
+      { id: "speaker",   label: "Speaker Stereo (Kiri & Kanan)", sub: "Bunyi jelas kiri/kanan & tiada pecah" },
+      { id: "webcam",    label: "Kamera (Webcam)",              sub: "Imej kamera hadapan jelas & berfungsi" },
+      { id: "mic",       label: "Mikrofon",                     sub: "Rakaman suara jelas & gelombang aktif" },
+      { id: "ports",     label: "Port USB / Type-C / HDMI / Audio", sub: "Semua port luaran membaca peranti & cas" },
+      { id: "thermal",   label: "Kipas, Suhu & Luaran Casing",  sub: "Kipas senyap, skru lengkap & tiada overheat" }
+    ];
+
+    const state = {
+      meta: {
+        shop: "Kedai Repair Hazwan",
+        shopContact: "",
+        jobNo: "",
+        customer: "",
+        tech: "",
+        notes: ""
+      },
+      checks: {},
+      details: {},
+      keyboard: {
+        layout: /mac/i.test(HW.os_family || "") ? "mac" : "win",
+        showNumpad: !/mac/i.test(HW.os_family || ""),
+        testedCodes: [],
+        failedCodes: []
+      },
+      trackpad: { left: false, right: false, scroll: false }
+    };
+
+    CHECK_ITEMS.forEach(item => {
+      state.checks[item.id] = "pending";
+      state.details[item.id] = "-";
+    });
+
+    // Auto-prefill statuses from 1-click Hardware Telemetry
+    function applyAutoTelemetryChecks() {
+      // 1. Battery
+      const b = HW.battery || {};
+      if (b.has_battery) {
+        const pct = Number(b.health_percent || 0);
+        const cyc = b.cycle_count != null && b.cycle_count !== "" ? ` • Cycle: ${b.cycle_count}` : "";
+        if (pct >= 78) {
+          state.checks.battery = "pass";
+          state.details.battery = `Health ${pct}%${cyc} (${b.status || "OK"})`;
+        } else if (pct >= 55) {
+          state.checks.battery = "warn";
+          state.details.battery = `Health ${pct}% (Sederhana/Haus)${cyc}`;
+        } else if (pct > 0) {
+          state.checks.battery = "fail";
+          state.details.battery = `Health ${pct}% (Lemah — Disaran Tukar)${cyc}`;
+        } else {
+          state.checks.battery = b.status && /normal|ok|good|charging|discharging|charged/i.test(b.status) ? "pass" : "warn";
+          state.details.battery = `Cas Semasa: ${b.charge_percent ?? "-"}%${cyc} (${b.condition || b.status || "Dikesan"})`;
+        }
+      } else if (HW.scan_mode !== "browser_manual") {
+        state.checks.battery = "na";
+        state.details.battery = "Tiada Bateri (Desktop PC / iMac AC Power)";
+      }
+
+      // 2. Storage SMART
+      const disks = Array.isArray(HW.storage) ? HW.storage : [];
+      if (disks.length > 0) {
+        const anyBad = disks.some(d => /fail|unhealthy|bad|critical|error/i.test(d.health || ""));
+        const anyWarn = disks.some(d => /warn|caution|degraded/i.test(d.health || ""));
+        const summary = disks.map(d => `${d.model || "Disk"} (${d.size_gb || "?"}GB - ${d.health || "OK"})`).join(", ");
+        state.checks.storage = anyBad ? "fail" : (anyWarn ? "warn" : "pass");
+        state.details.storage = summary;
+      }
+
+      // 3. RAM & CPU
+      if (HW.scan_mode !== "browser_manual" && HW.cpu && HW.cpu.name) {
+        const badDrivers = (HW.peripherals && Array.isArray(HW.peripherals.problem_drivers)) ? HW.peripherals.problem_drivers : [];
+        state.checks.ram_cpu = badDrivers.length > 0 ? "warn" : "pass";
+        state.details.ram_cpu = `${HW.cpu.name} • RAM ${HW.ram ? HW.ram.total_gb : "-"}`;
+      }
+
+      // 4. WiFi & Bluetooth
+      const net = HW.network || {};
+      if (HW.scan_mode !== "browser_manual") {
+        if (net.wifi_adapter && net.wifi_adapter !== "Tiada") {
+          state.checks.wifi_bt = net.wifi_connected ? "pass" : "warn";
+          const sig = net.wifi_signal && net.wifi_signal !== "-" ? ` (${net.wifi_signal})` : "";
+          const bt = net.bluetooth_present ? " • BT: Ada" : " • BT: Tiada";
+          state.details.wifi_bt = `${net.wifi_adapter} — ${net.wifi_connected ? "Tersambung " + (net.wifi_ssid || "") + sig : "Adapter OK (Belum sambung WiFi)"}${bt}`;
+        } else if (net.ethernet_connected || net.internet_ping_ok) {
+          state.checks.wifi_bt = "pass";
+          state.details.wifi_bt = "Sambungan LAN / Ethernet Aktif";
+        } else {
+          state.checks.wifi_bt = "warn";
+          state.details.wifi_bt = "Tiada kad WiFi dikesan / Sila semak adapter";
+        }
+      }
+    }
+
+    applyAutoTelemetryChecks();
+
+    // Load previously saved state if this HTML was saved via 'Simpan Fail HTML'
+    try {
+      const savedRaw = document.getElementById("qc-saved-state").textContent.trim();
+      if (savedRaw && savedRaw !== "null") {
+        const parsed = JSON.parse(savedRaw);
+        if (parsed && typeof parsed === "object") {
+          Object.assign(state.meta, parsed.meta || {});
+          Object.assign(state.checks, parsed.checks || {});
+          Object.assign(state.details, parsed.details || {});
+          if (parsed.keyboard) Object.assign(state.keyboard, parsed.keyboard);
+          if (parsed.trackpad) Object.assign(state.trackpad, parsed.trackpad);
+        }
+      } else {
+        // Restore shop name & contact from localStorage if available
+        const cachedShop = localStorage.getItem("kk_qc_shop");
+        const cachedContact = localStorage.getItem("kk_qc_contact");
+        const cachedTech = localStorage.getItem("kk_qc_tech");
+        if (cachedShop) state.meta.shop = cachedShop;
+        if (cachedContact) state.meta.shopContact = cachedContact;
+        if (cachedTech) state.meta.tech = cachedTech;
+      }
+    } catch (e) {}
+
+    // =========================================================================
+    // 3. RENDER AUTO-SCAN HARDWARE PANELS
+    // =========================================================================
+    function esc(str) {
+      return String(str == null || str === "" ? "-" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function kvRow(k, v) {
+      return `<div class="kv-row"><span class="kv-key">${esc(k)}</span><span class="kv-val">${esc(v)}</span></div>`;
+    }
+
+    function renderHardwareTelemetry() {
+      const sys = HW.system || {};
+      const cpu = HW.cpu || {};
+      const gpus = Array.isArray(HW.gpu) && HW.gpu.length ? HW.gpu : [{ name: "-", resolution: "-" }];
+      const ram = HW.ram || {};
+      const bat = HW.battery || {};
+      const disks = Array.isArray(HW.storage) ? HW.storage : [];
+      const net = HW.network || {};
+      const per = HW.peripherals || {};
+
+      // Subtitle & Timestamps
+      const dt = HW.scanned_at ? new Date(HW.scanned_at) : new Date();
+      const dateStr = isNaN(dt.getTime()) ? String(HW.scanned_at) : dt.toLocaleString("ms-MY", { dateStyle: "medium", timeStyle: "short" });
+      document.getElementById("scan-timestamp-badge").textContent = "Diimbas: " + dateStr;
+      document.getElementById("os-family-badge").textContent = (HW.os_family || "OS") + (HW.scan_mode === "browser_manual" ? " • Mod Manual" : " • Auto-Scan 1-Klik");
+      document.getElementById("p-date").textContent = "Tarikh QC: " + dateStr;
+
+      // Top Summary Cards
+      const fullModel = [sys.manufacturer, sys.model].filter(Boolean).join(" ").replace(/\s+/g, " ").trim() || "Komputer Pelanggan";
+      document.getElementById("sum-model").textContent = sys.model || fullModel;
+      document.getElementById("sum-serial").textContent = "S/N: " + (sys.serial_number || "-");
+
+      // System KV
+      const gpuText = gpus.map(g => g.name + (g.vram_gb ? ` (${g.vram_gb}GB)` : "")).join(" / ");
+      const resText = gpus.map(g => g.resolution).filter(r => r && r !== "-").join(", ") || `${window.screen.width}x${window.screen.height}`;
+      document.getElementById("kv-system").innerHTML = [
+        kvRow("Jenama & Model", fullModel),
+        kvRow("Jenis / No. Siri", `${sys.device_type || "Komputer"} • ${sys.serial_number || "-"}`),
+        kvRow("Sistem Operasi", `${sys.os_name || "-"} (${sys.os_version || "-"})`),
+        kvRow("Status Lesen OS", sys.os_activated || "-"),
+        kvRow("Pemproses (CPU)", cpu.name || "-"),
+        kvRow("Grafik (GPU)", gpuText),
+        kvRow("Resolusi Skrin", resText)
+      ].join("");
+
+      // Battery KV
+      const batBadge = document.getElementById("bat-badge");
+      if (bat.has_battery) {
+        const pct = Number(bat.health_percent || 0);
+        document.getElementById("sum-battery").textContent = pct > 0 ? `${pct}% Health` : `${bat.charge_percent ?? "-"}% Cas`;
+        document.getElementById("sum-battery-sub").textContent = `Cycle: ${bat.cycle_count ?? "-"} • ${bat.condition || bat.status || "Dikesan"}`;
+
+        if (pct > 0) {
+          document.getElementById("bat-meter-wrap").style.display = "block";
+          document.getElementById("bat-health-pct").textContent = pct + "%";
+          const fill = document.getElementById("bat-meter-fill");
+          fill.style.width = Math.min(100, Math.max(5, pct)) + "%";
+          fill.className = "meter-fill " + (pct >= 78 ? "" : (pct >= 55 ? "warn" : "fail"));
+        }
+
+        const cls = state.checks.battery === "pass" ? "badge-pass" : (state.checks.battery === "fail" ? "badge-fail" : "badge-warn");
+        batBadge.className = "badge " + cls;
+        batBadge.textContent = pct >= 78 ? "BAIK" : (pct >= 55 ? "SEDERHANA" : (pct > 0 ? "LEMAH / TUKAR" : (bat.condition || "DIKESAN")));
+
+        document.getElementById("kv-battery").innerHTML = [
+          kvRow("Paras Cas Semasa", (bat.charge_percent != null ? bat.charge_percent + "%" : "-") + (bat.ac_connected != null ? (bat.ac_connected ? " (Pengecas Tersambung)" : " (Guna Bateri)") : "")),
+          kvRow("Kapasiti Asal (Design)", bat.design_capacity || "-"),
+          kvRow("Kapasiti Penuh Kini", bat.full_charge_capacity || "-"),
+          kvRow("Kiraan Kitaran (Cycle)", bat.cycle_count != null && bat.cycle_count !== "" ? bat.cycle_count + " kitaran" : "-"),
+          kvRow("Status Kesihatan OS", bat.condition || bat.status || "-")
+        ].join("");
+      } else {
+        document.getElementById("sum-battery").textContent = HW.scan_mode === "browser_manual" ? "Perlu Skrip" : "Tiada Bateri";
+        document.getElementById("sum-battery-sub").textContent = bat.note || "Desktop PC / iMac (Kuasa AC)";
+        batBadge.className = "badge badge-neutral";
+        batBadge.textContent = HW.scan_mode === "browser_manual" ? "MOD MANUAL" : "DESKTOP / AC";
+        document.getElementById("kv-battery").innerHTML = [
+          kvRow("Status Bateri", bat.note || "Tiada bateri dalaman (Desktop PC / iMac)"),
+          kvRow("Sumber Kuasa", "Kuasa Utama AC")
+        ].join("");
+      }
+
+      // RAM & Storage KV
+      const ramSlots = (ram.slots_used && ram.slots_total && ram.slots_total !== "-") ? ` (${ram.slots_used}/${ram.slots_total} slot)` : "";
+      const ramModulesText = Array.isArray(ram.modules) && ram.modules.length
+        ? ram.modules.map(m => `${m.capacity_gb || "?"}GB ${m.type || ""} ${m.speed || ""}`.trim()).join(" + ")
+        : "-";
+
+      const storageRows = [
+        kvRow("Jumlah Memori RAM", `${ram.total_gb || "-"}${ramSlots}`),
+        kvRow("Pecahan Kepingan RAM", ramModulesText)
+      ];
+
+      if (disks.length > 0) {
+        const allOk = disks.every(d => !/fail|unhealthy|bad|warn/i.test(d.health || ""));
+        document.getElementById("sum-storage").textContent = allOk ? "S.M.A.R.T. OK" : "PERLU SEMAK";
+        document.getElementById("sum-storage-sub").textContent = disks.map(d => `${d.size_gb || "?"}GB ${d.type || ""}`).join(" + ");
+
+        const dBadge = document.getElementById("disk-badge");
+        dBadge.className = "badge " + (allOk ? "badge-pass" : "badge-warn");
+        dBadge.textContent = allOk ? "SIHAT (OK)" : "AMARAN SMART";
+
+        disks.forEach((d, i) => {
+          storageRows.push(kvRow(
+            `Disk ${i + 1} (${d.type || "Drive"})`,
+            `${d.model || "Disk"} • ${d.size_gb || "?"} GB • SMART: ${d.health || "Verified"}${d.temp_c ? " (" + d.temp_c + "°C)" : ""}`
+          ));
+        });
+        if (HW.os_free_gb != null) {
+          storageRows.push(kvRow("Ruang Kosong Partisi OS", `${HW.os_free_gb} GB kosong`));
+        }
+      } else {
+        document.getElementById("sum-storage").textContent = "-";
+        document.getElementById("sum-storage-sub").textContent = "Jalankan skrip 1-klik";
+        storageRows.push(kvRow("Cakera Simpanan", "Jalankan skrip 1-klik untuk bacaan S.M.A.R.T."));
+      }
+      document.getElementById("kv-storage").innerHTML = storageRows.join("");
+
+      // Network & Peripherals KV
+      const netBadge = document.getElementById("net-badge");
+      const netOk = net.wifi_connected || net.internet_ping_ok || (net.wifi_adapter && net.wifi_adapter !== "Tiada");
+      netBadge.className = "badge " + (net.wifi_connected || net.internet_ping_ok ? "badge-pass" : (netOk ? "badge-warn" : "badge-neutral"));
+      netBadge.textContent = net.internet_ping_ok ? "ONLINE" : (netOk ? "ADAPTER OK" : "OFFLINE");
+
+      const cams = Array.isArray(per.cameras) && per.cameras.length ? per.cameras.join(", ") : "Tiada / Belum Dikesan";
+      const auds = Array.isArray(per.audio_devices) && per.audio_devices.length ? per.audio_devices.slice(0, 2).join(", ") : "Standard Audio";
+
+      document.getElementById("kv-network").innerHTML = [
+        kvRow("Adapter WiFi", net.wifi_adapter || "-"),
+        kvRow("Sambungan WiFi / Signal", net.wifi_connected ? `${net.wifi_ssid || "Tersambung"} (${net.wifi_signal || "Aktif"})` : "Belum Disambung ke WiFi"),
+        kvRow("Ujian Ping Internet", net.internet_ping_ok ? `Berjaya (${net.internet_latency_ms ? net.internet_latency_ms + " ms" : "Aktif"})` : "Offline (Mod Tanpa Internet)"),
+        kvRow("Bluetooth", net.bluetooth_present === true ? `Ada (${net.bluetooth_status || "OK"})` : (net.bluetooth_present === false ? "Tiada" : "-")),
+        kvRow("Driver Kamera Dikesan", cams),
+        kvRow("Driver Audio Dikesan", auds)
+      ].join("");
+
+      // Driver Warning Banner (Device Manager Yellow Exclamation Check!)
+      const badDrivers = Array.isArray(per.problem_drivers) ? per.problem_drivers : [];
+      const alertEl = document.getElementById("driver-alert-container");
+      if (badDrivers.length > 0) {
+        alertEl.innerHTML = `<div class="alert-box">
+          <strong>⚠️ Amaran Driver Bermasalah Dikesan (${badDrivers.length} peranti di Device Manager):</strong><br />
+          ${badDrivers.map(d => esc(`${d.name} (Kod Ralat: ${d.error_code})`)).join(" • ")}
+        </div>`;
+      } else if (HW.scan_mode !== "browser_manual") {
+        alertEl.innerHTML = `<div class="alert-box ok">
+          <strong>✓ Semakan Driver Perkakasan:</strong> Tiada peranti bermasalah atau tanda seru kuning dikesan pada sistem operasi.
+        </div>`;
+      }
+    }
+
+    // =========================================================================
+    // 4. INTERACTIVE KEYBOARD TESTER (WINDOWS & MAC LAYOUTS)
+    // =========================================================================
+    const LAYOUT_WIN = [
+      [
+        { c: "Escape", l: "Esc" }, { c: "F1", l: "F1" }, { c: "F2", l: "F2" }, { c: "F3", l: "F3" },
+        { c: "F4", l: "F4" }, { c: "F5", l: "F5" }, { c: "F6", l: "F6" }, { c: "F7", l: "F7" },
+        { c: "F8", l: "F8" }, { c: "F9", l: "F9" }, { c: "F10", l: "F10" }, { c: "F11", l: "F11" },
+        { c: "F12", l: "F12" }, { c: "Insert", l: "Ins" }, { c: "Delete", l: "Del" }
+      ],
+      [
+        { c: "Backquote", l: "`" }, { c: "Digit1", l: "1" }, { c: "Digit2", l: "2" }, { c: "Digit3", l: "3" },
+        { c: "Digit4", l: "4" }, { c: "Digit5", l: "5" }, { c: "Digit6", l: "6" }, { c: "Digit7", l: "7" },
+        { c: "Digit8", l: "8" }, { c: "Digit9", l: "9" }, { c: "Digit0", l: "0" }, { c: "Minus", l: "-" },
+        { c: "Equal", l: "=" }, { c: "Backspace", l: "Backspace", w: "w-200" }
+      ],
+      [
+        { c: "Tab", l: "Tab", w: "w-150" }, { c: "KeyQ", l: "Q" }, { c: "KeyW", l: "W" }, { c: "KeyE", l: "E" },
+        { c: "KeyR", l: "R" }, { c: "KeyT", l: "T" }, { c: "KeyY", l: "Y" }, { c: "KeyU", l: "U" },
+        { c: "KeyI", l: "I" }, { c: "KeyO", l: "O" }, { c: "KeyP", l: "P" }, { c: "BracketLeft", l: "[" },
+        { c: "BracketRight", l: "]" }, { c: "Backslash", l: "\\", w: "w-150" }
+      ],
+      [
+        { c: "CapsLock", l: "Caps", w: "w-175" }, { c: "KeyA", l: "A" }, { c: "KeyS", l: "S" }, { c: "KeyD", l: "D" },
+        { c: "KeyF", l: "F" }, { c: "KeyG", l: "G" }, { c: "KeyH", l: "H" }, { c: "KeyJ", l: "J" },
+        { c: "KeyK", l: "K" }, { c: "KeyL", l: "L" }, { c: "Semicolon", l: ";" }, { c: "Quote", l: "'" },
+        { c: "Enter", l: "Enter", w: "w-225" }
+      ],
+      [
+        { c: "ShiftLeft", l: "Shift", w: "w-225" }, { c: "KeyZ", l: "Z" }, { c: "KeyX", l: "X" }, { c: "KeyC", l: "C" },
+        { c: "KeyV", l: "V" }, { c: "KeyB", l: "B" }, { c: "KeyN", l: "N" }, { c: "KeyM", l: "M" },
+        { c: "Comma", l: "," }, { c: "Period", l: "." }, { c: "Slash", l: "/" },
+        { c: "ShiftRight", l: "Shift", w: "w-275" }
+      ],
+      [
+        { c: "ControlLeft", l: "Ctrl", w: "w-125" }, { c: "MetaLeft", l: "Win", w: "w-125" },
+        { c: "AltLeft", l: "Alt", w: "w-125" }, { c: "Space", l: "Spacebar", w: "w-space" },
+        { c: "AltRight", l: "Alt", w: "w-125" }, { c: "ContextMenu", l: "Menu" },
+        { c: "ControlRight", l: "Ctrl", w: "w-125" },
+        { c: "ArrowLeft", l: "←" }, { c: "ArrowUp", l: "↑" }, { c: "ArrowDown", l: "↓" }, { c: "ArrowRight", l: "→" }
+      ]
+    ];
+
+    const LAYOUT_MAC = [
+      [
+        { c: "Escape", l: "esc" }, { c: "F1", l: "F1" }, { c: "F2", l: "F2" }, { c: "F3", l: "F3" },
+        { c: "F4", l: "F4" }, { c: "F5", l: "F5" }, { c: "F6", l: "F6" }, { c: "F7", l: "F7" },
+        { c: "F8", l: "F8" }, { c: "F9", l: "F9" }, { c: "F10", l: "F10" }, { c: "F11", l: "F11" },
+        { c: "F12", l: "F12" }
+      ],
+      [
+        { c: "Backquote", l: "` ~" }, { c: "Digit1", l: "1" }, { c: "Digit2", l: "2" }, { c: "Digit3", l: "3" },
+        { c: "Digit4", l: "4" }, { c: "Digit5", l: "5" }, { c: "Digit6", l: "6" }, { c: "Digit7", l: "7" },
+        { c: "Digit8", l: "8" }, { c: "Digit9", l: "9" }, { c: "Digit0", l: "0" }, { c: "Minus", l: "-" },
+        { c: "Equal", l: "=" }, { c: "Backspace", l: "delete", w: "w-175" }
+      ],
+      [
+        { c: "Tab", l: "tab", w: "w-150" }, { c: "KeyQ", l: "Q" }, { c: "KeyW", l: "W" }, { c: "KeyE", l: "E" },
+        { c: "KeyR", l: "R" }, { c: "KeyT", l: "T" }, { c: "KeyY", l: "Y" }, { c: "KeyU", l: "U" },
+        { c: "KeyI", l: "I" }, { c: "KeyO", l: "O" }, { c: "KeyP", l: "P" }, { c: "BracketLeft", l: "[" },
+        { c: "BracketRight", l: "]" }, { c: "Backslash", l: "\\", w: "w-125" }
+      ],
+      [
+        { c: "CapsLock", l: "caps lock", w: "w-175" }, { c: "KeyA", l: "A" }, { c: "KeyS", l: "S" }, { c: "KeyD", l: "D" },
+        { c: "KeyF", l: "F" }, { c: "KeyG", l: "G" }, { c: "KeyH", l: "H" }, { c: "KeyJ", l: "J" },
+        { c: "KeyK", l: "K" }, { c: "KeyL", l: "L" }, { c: "Semicolon", l: ";" }, { c: "Quote", l: "'" },
+        { c: "Enter", l: "return", w: "w-225" }
+      ],
+      [
+        { c: "ShiftLeft", l: "shift", w: "w-225" }, { c: "KeyZ", l: "Z" }, { c: "KeyX", l: "X" }, { c: "KeyC", l: "C" },
+        { c: "KeyV", l: "V" }, { c: "KeyB", l: "B" }, { c: "KeyN", l: "N" }, { c: "KeyM", l: "M" },
+        { c: "Comma", l: "," }, { c: "Period", l: "." }, { c: "Slash", l: "/" },
+        { c: "ShiftRight", l: "shift", w: "w-275" }
+      ],
+      [
+        { c: "ControlLeft", l: "control", w: "w-125" }, { c: "AltLeft", l: "option ⌥", w: "w-125" },
+        { c: "MetaLeft", l: "command ⌘", w: "w-150" }, { c: "Space", l: "space", w: "w-space" },
+        { c: "MetaRight", l: "command ⌘", w: "w-150" }, { c: "AltRight", l: "option ⌥", w: "w-125" },
+        { c: "ArrowLeft", l: "←" }, { c: "ArrowUp", l: "↑" }, { c: "ArrowDown", l: "↓" }, { c: "ArrowRight", l: "→" }
+      ]
+    ];
+
+    const LAYOUT_NUMPAD = [
+      [{ c: "Home", l: "Home" }, { c: "End", l: "End" }, { c: "PageUp", l: "PgUp" }, { c: "PageDown", l: "PgDn" }],
+      [{ c: "NumLock", l: "Num" }, { c: "NumpadDivide", l: "/" }, { c: "NumpadMultiply", l: "*" }, { c: "NumpadSubtract", l: "-" }],
+      [{ c: "Numpad7", l: "7" }, { c: "Numpad8", l: "8" }, { c: "Numpad9", l: "9" }, { c: "NumpadAdd", l: "+" }],
+      [{ c: "Numpad4", l: "4" }, { c: "Numpad5", l: "5" }, { c: "Numpad6", l: "6" }, { c: "NumpadEnter", l: "Ent" }],
+      [{ c: "Numpad1", l: "1" }, { c: "Numpad2", l: "2" }, { c: "Numpad3", l: "3" }, { c: "NumpadDecimal", l: "." }],
+      [{ c: "Numpad0", l: "0", w: "w-200" }]
+    ];
+
+    function renderKeyboard() {
+      const rows = state.keyboard.layout === "mac" ? LAYOUT_MAC : LAYOUT_WIN;
+      const mainEl = document.getElementById("kb-main-rows");
+      const numEl = document.getElementById("kb-numpad-rows");
+
+      document.getElementById("btn-layout-win").className = "btn-sm " + (state.keyboard.layout === "win" ? "btn-dark" : "");
+      document.getElementById("btn-layout-mac").className = "btn-sm " + (state.keyboard.layout === "mac" ? "btn-dark" : "");
+      numEl.className = "kb-numpad" + (state.keyboard.showNumpad ? "" : " hidden");
+
+      const testedSet = new Set(state.keyboard.testedCodes);
+      const failedSet = new Set(state.keyboard.failedCodes);
+
+      let totalKeys = 0;
+      const buildRows = (matrix) => matrix.map(row => {
+        const keysHtml = row.map(k => {
+          totalKeys++;
+          const cls = [
+            "kb-key",
+            k.w || "",
+            failedSet.has(k.c) ? "failed-key" : (testedSet.has(k.c) ? "tested" : "")
+          ].filter(Boolean).join(" ");
+          return `<div class="${cls}" data-code="${k.c}" onclick="toggleFailedKey('${k.c}', '${k.l.replace(/'/g, "")}')" title="Klik untuk tanda key rosak/pulih">${esc(k.l)}</div>`;
+        }).join("");
+        return `<div class="kb-row">${keysHtml}</div>`;
+      }).join("");
+
+      mainEl.innerHTML = buildRows(rows);
+      numEl.innerHTML = state.keyboard.showNumpad ? buildRows(LAYOUT_NUMPAD) : "";
+
+      document.getElementById("kb-total-count").textContent = totalKeys;
+      updateKeyboardCounter();
+    }
+
+    function updateKeyboardCounter() {
+      const visibleEls = document.querySelectorAll(".kb-layout .kb-numpad:not(.hidden) .kb-key, .kb-layout .kb-main .kb-key");
+      const visibleCodes = new Set(Array.from(visibleEls).map(el => el.dataset.code));
+      const testedVisible = state.keyboard.testedCodes.filter(c => visibleCodes.has(c)).length;
+      document.getElementById("kb-tested-count").textContent = testedVisible;
+      document.getElementById("kb-total-count").textContent = visibleCodes.size;
+
+      if (state.keyboard.failedCodes.length > 0) {
+        state.checks.keyboard = "fail";
+        state.details.keyboard = `Key Rosak: ${state.keyboard.failedCodes.join(", ")} (${testedVisible}/${visibleCodes.size} diuji)`;
+      } else if (testedVisible > 0) {
+        if (testedVisible >= Math.min(25, visibleCodes.size - 5) && state.checks.keyboard === "pending") {
+          state.checks.keyboard = "pass";
+        }
+        state.details.keyboard = `${testedVisible}/${visibleCodes.size} butang telah ditekan & berfungsi`;
+      }
+      renderChecklist();
+    }
+
+    function setKeyboardLayout(layout) {
+      state.keyboard.layout = layout;
+      if (layout === "mac") state.keyboard.showNumpad = false;
+      renderKeyboard();
+    }
+
+    function toggleNumpad() {
+      state.keyboard.showNumpad = !state.keyboard.showNumpad;
+      renderKeyboard();
+    }
+
+    function toggleFailedKey(code) {
+      const idx = state.keyboard.failedCodes.indexOf(code);
+      if (idx >= 0) {
+        state.keyboard.failedCodes.splice(idx, 1);
+      } else {
+        state.keyboard.failedCodes.push(code);
+      }
+      renderKeyboard();
+    }
+
+    function resetKeyboardTest() {
+      state.keyboard.testedCodes = [];
+      state.keyboard.failedCodes = [];
+      state.checks.keyboard = "pending";
+      state.details.keyboard = "-";
+      document.getElementById("kb-last-key").textContent = "-";
+      renderKeyboard();
+    }
+
+    window.addEventListener("keydown", (e) => {
+      // Ignore typing inside form fields
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+
+      // Handle Dead Pixel Overlay shortcuts first
+      const overlay = document.getElementById("pixel-overlay");
+      if (overlay.style.display === "flex") {
+        if (e.code === "Escape") {
+          e.preventDefault();
+          stopPixelTest();
+        } else if (e.code === "Space" || e.code === "ArrowRight") {
+          e.preventDefault();
+          nextPixelColor();
+        }
+        return;
+      }
+
+      // Prevent browser scroll/shortcuts on common test keys
+      if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab", "AltLeft", "AltRight", "F1", "F3", "F5", "F6", "F7", "F10"].includes(e.code)) {
+        e.preventDefault();
+      }
+
+      document.getElementById("kb-last-key").textContent = `${e.key === " " ? "Space" : e.key} (${e.code})`;
+      if (!state.keyboard.testedCodes.includes(e.code)) {
+        state.keyboard.testedCodes.push(e.code);
+      }
+      // Remove from failed if it actually registered a press!
+      const fIdx = state.keyboard.failedCodes.indexOf(e.code);
+      if (fIdx >= 0) state.keyboard.failedCodes.splice(fIdx, 1);
+
+      const keyEl = document.querySelector(`.kb-key[data-code="${e.code}"]`);
+      if (keyEl) {
+        keyEl.classList.remove("failed-key");
+        keyEl.classList.add("active", "tested");
+      }
+      updateKeyboardCounter();
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const keyEl = document.querySelector(`.kb-key[data-code="${e.code}"]`);
+      if (keyEl) keyEl.classList.remove("active");
+    });
+
+    // =========================================================================
+    // 5. OFFLINE WEBAUDIO STEREO SPEAKER & BASS SWEEP TESTER
+    // =========================================================================
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSpeakerTest(panValue) {
+      try {
+        const ctx = ensureAudio();
+        const notes = panValue < 0 ? [440, 554.37, 659.25] : [523.25, 659.25, 783.99];
+        const label = panValue < 0 ? "Speaker KIRI (Left Channel)" : "Speaker KANAN (Right Channel)";
+        document.getElementById("speaker-feedback").textContent = "Membunyikan " + label + "...";
+
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+
+          const start = ctx.currentTime + idx * 0.18;
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.28, start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+
+          if (ctx.createStereoPanner) {
+            const panner = ctx.createStereoPanner();
+            panner.pan.value = panValue;
+            osc.connect(gain).connect(panner).connect(ctx.destination);
+          } else {
+            osc.connect(gain).connect(ctx.destination);
+          }
+          osc.start(start);
+          osc.stop(start + 0.24);
+        });
+      } catch (err) {
+        document.getElementById("speaker-feedback").textContent = "Ralat Audio: " + err.message;
+      }
+    }
+
+    function playBassSweep() {
+      try {
+        const ctx = ensureAudio();
+        document.getElementById("speaker-feedback").textContent = "Ujian Sweep 120Hz → 1800Hz (Dengar jika ada getaran/pecah)...";
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        const now = ctx.currentTime;
+        osc.frequency.setValueAtTime(120, now);
+        osc.frequency.exponentialRampToValueAtTime(1800, now + 1.6);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.3, now + 0.1);
+        gain.gain.setValueAtTime(0.3, now + 1.4);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.65);
+
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 1.7);
+      } catch (err) {
+        document.getElementById("speaker-feedback").textContent = "Ralat Audio: " + err.message;
+      }
+    }
+
+    // =========================================================================
+    // 6. TRACKPAD / MOUSE TEST ZONE
+    // =========================================================================
+    function initTrackpadZone() {
+      const zone = document.getElementById("trackpad-zone");
+      const refreshTp = () => {
+        document.getElementById("tp-left").className = "badge " + (state.trackpad.left ? "badge-pass" : "badge-neutral");
+        document.getElementById("tp-right").className = "badge " + (state.trackpad.right ? "badge-pass" : "badge-neutral");
+        document.getElementById("tp-scroll").className = "badge " + (state.trackpad.scroll ? "badge-pass" : "badge-neutral");
+
+        if (state.trackpad.left && state.trackpad.right && state.trackpad.scroll) {
+          state.checks.trackpad = "pass";
+          state.details.trackpad = "Klik Kiri, Klik Kanan & Skrol 2-Jari berfungsi lancar";
+          renderChecklist();
+        }
+      };
+
+      zone.addEventListener("mousedown", (e) => {
+        if (e.button === 0) state.trackpad.left = true;
+        if (e.button === 2) state.trackpad.right = true;
+        refreshTp();
+      });
+      zone.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        state.trackpad.right = true;
+        refreshTp();
+      });
+      zone.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        state.trackpad.scroll = true;
+        refreshTp();
+      }, { passive: false });
+
+      refreshTp();
+    }
+
+    // =========================================================================
+    // 7. WEBCAM & MICROPHONE LIVE TESTER
+    // =========================================================================
+    let mediaStream = null;
+    let micRaf = null;
+
+    async function toggleMediaTest() {
+      const btn = document.getElementById("btn-start-media");
+      const video = document.getElementById("cam-video");
+      const placeholder = document.getElementById("cam-placeholder");
+      const hint = document.getElementById("media-hint");
+
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+        if (micRaf) cancelAnimationFrame(micRaf);
+        video.style.display = "none";
+        placeholder.style.display = "block";
+        placeholder.textContent = "Kamera & Mikrofon Ditutup.";
+        btn.textContent = "📷 Mulakan Kamera & Mic";
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        hint.textContent = "Pelayar menyekat kamera pada mod file://. Sila buka app Camera/Photo Booth OS & tandakan status di bawah.";
+        return;
+      }
+
+      try {
+        hint.textContent = "Meminta kebenaran kamera & mikrofon...";
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        video.srcObject = mediaStream;
+        video.style.display = "block";
+        placeholder.style.display = "none";
+        btn.textContent = "⏹️ Hentikan Kamera & Mic";
+        hint.textContent = "Kamera aktif! Bercakap untuk menguji mikrofon.";
+
+        if (state.checks.webcam === "pending") {
+          state.checks.webcam = "pass";
+          state.details.webcam = "Paparan kamera hadapan aktif & jelas";
+        }
+
+        // Mic level analyser
+        const ctx = ensureAudio();
+        const src = ctx.createMediaStreamSource(mediaStream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+
+        const tick = () => {
+          if (!mediaStream) return;
+          analyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i];
+          const avg = Math.min(100, Math.round((sum / data.length) * 1.8));
+          document.getElementById("mic-level-fill").style.width = avg + "%";
+          document.getElementById("mic-db-label").textContent = avg + "%";
+          if (avg >= 18 && state.checks.mic === "pending") {
+            state.checks.mic = "pass";
+            state.details.mic = "Gelombang suara mikrofon dikesan aktif (" + avg + "%)";
+            renderChecklist();
+          }
+          micRaf = requestAnimationFrame(tick);
+        };
+        tick();
+        renderChecklist();
+      } catch (err) {
+        hint.textContent = "Tidak dapat akses terus (" + err.name + "). Jika guna Safari file://, uji guna Photo Booth & tanda manual di bawah.";
+      }
+    }
+
+    // =========================================================================
+    // 8. FULLSCREEN DEAD PIXEL TESTER
+    // =========================================================================
+    const PIXEL_COLORS = [
+      { bg: "#000000", name: "Hitam (Cek Backlight Bleed / Stuck Pixel)" },
+      { bg: "#ffffff", name: "Putih (Cek White Spot / Dead Pixel / Kotoran)" },
+      { bg: "#ef4444", name: "Merah Penuh (Sub-pixel Merah)" },
+      { bg: "#22c55e", name: "Hijau Penuh (Sub-pixel Hijau)" },
+      { bg: "#3b82f6", name: "Biru Penuh (Sub-pixel Biru)" },
+      { bg: "#64748b", name: "Kelabu 50% (Cek Keseragaman / Burn-in)" }
+    ];
+    let pixelIdx = 0;
+
+    function startPixelTest() {
+      pixelIdx = 0;
+      const overlay = document.getElementById("pixel-overlay");
+      overlay.style.display = "flex";
+      applyPixelColor();
+      if (overlay.requestFullscreen) {
+        overlay.requestFullscreen().catch(() => {});
+      }
+    }
+
+    function applyPixelColor() {
+      const c = PIXEL_COLORS[pixelIdx];
+      const overlay = document.getElementById("pixel-overlay");
+      const hint = document.getElementById("pixel-hint");
+      overlay.style.background = c.bg;
+      hint.innerHTML = `<strong>${c.name} (${pixelIdx + 1}/${PIXEL_COLORS.length})</strong><br />Klik atau tekan Space untuk warna seterusnya • Esc untuk tamat`;
+      hint.style.opacity = "1";
+      clearTimeout(window._pixelTimer);
+      window._pixelTimer = setTimeout(() => { hint.style.opacity = "0.15"; }, 1800);
+    }
+
+    function nextPixelColor() {
+      pixelIdx++;
+      if (pixelIdx >= PIXEL_COLORS.length) {
+        stopPixelTest();
+        if (state.checks.screen === "pending") {
+          setCheckStatus("screen", "pass");
+        }
+        return;
+      }
+      applyPixelColor();
+    }
+
+    function stopPixelTest() {
+      document.getElementById("pixel-overlay").style.display = "none";
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // =========================================================================
+    // 9. MASTER CHECKLIST, OVERALL SCORE & EXPORT / PRINT SYNC
+    // =========================================================================
+    function setCheckStatus(id, status) {
+      state.checks[id] = status;
+      if (state.details[id] === "-" || !state.details[id]) {
+        const labels = {
+          pass: "Telah diuji & berfungsi dengan baik",
+          warn: "Berfungsi dengan catatan/perhatian",
+          fail: "Bermasalah / Perlu pembaikan",
+          na: "Tidak berkaitan bagi peranti ini"
+        };
+        state.details[id] = labels[status] || "-";
+      }
+      renderChecklist();
+    }
+
+    function markAllUntestedPass() {
+      CHECK_ITEMS.forEach(item => {
+        if (state.checks[item.id] === "pending") {
+          state.checks[item.id] = "pass";
+          if (!state.details[item.id] || state.details[item.id] === "-") {
+            state.details[item.id] = "Telah diperiksa oleh juruteknik — Lulus";
+          }
+        }
+      });
+      renderChecklist();
+    }
+
+    function statusLabel(st) {
+      if (st === "pass") return { text: "LULUS", cls: "badge-pass" };
+      if (st === "warn") return { text: "PERHATIAN", cls: "badge-warn" };
+      if (st === "fail") return { text: "GAGAL / ROSAK", cls: "badge-fail" };
+      if (st === "na")   return { text: "TIADA (N/A)", cls: "badge-neutral" };
+      return { text: "BELUM DIUJI", cls: "badge-neutral" };
+    }
+
+    function renderChecklist() {
+      const grid = document.getElementById("checklist-grid");
+      const printTbody = document.getElementById("print-checklist-tbody");
+
+      let doneCount = 0;
+      let failCount = 0;
+      let warnCount = 0;
+
+      const cardsHtml = [];
+      const printRowsHtml = [];
+
+      CHECK_ITEMS.forEach(item => {
+        const st = state.checks[item.id] || "pending";
+        if (st !== "pending") doneCount++;
+        if (st === "fail") failCount++;
+        if (st === "warn") warnCount++;
+
+        const badge = statusLabel(st);
+
+        cardsHtml.push(`
+          <div class="check-item">
+            <div>
+              <div class="check-item-label">${esc(item.label)}</div>
+              <div class="check-item-sub">${esc(state.details[item.id] !== "-" ? state.details[item.id] : item.sub)}</div>
+            </div>
+            <div class="seg-group">
+              <button type="button" class="seg-btn ${st === 'pass' ? 'sel-pass' : ''}" onclick="setCheckStatus('${item.id}', 'pass')">LULUS</button>
+              <button type="button" class="seg-btn ${st === 'warn' ? 'sel-warn' : ''}" onclick="setCheckStatus('${item.id}', 'warn')">CATATAN</button>
+              <button type="button" class="seg-btn ${st === 'fail' ? 'sel-fail' : ''}" onclick="setCheckStatus('${item.id}', 'fail')">ROSAK</button>
+              <button type="button" class="seg-btn ${st === 'na' ? 'sel-na' : ''}" onclick="setCheckStatus('${item.id}', 'na')">N/A</button>
+            </div>
+          </div>
+        `);
+
+        printRowsHtml.push(`
+          <tr>
+            <td><strong>${esc(item.label)}</strong></td>
+            <td><span class="badge ${badge.cls}">${badge.text}</span></td>
+            <td>${esc(state.details[item.id] !== "-" ? state.details[item.id] : item.sub)}</td>
+          </tr>
+        `);
+      });
+
+      grid.innerHTML = cardsHtml.join("");
+      printTbody.innerHTML = printRowsHtml.join("");
+
+      // Sync quick bench status pills
+      ["speaker", "trackpad", "screen"].forEach(k => {
+        const pill = document.getElementById("status-pill-" + k);
+        if (pill) {
+          const b = statusLabel(state.checks[k]);
+          pill.className = "badge " + b.cls;
+          pill.textContent = b.text;
+        }
+      });
+
+      // Overall summary
+      const sumStatus = document.getElementById("sum-qc-status");
+      const pBadge = document.getElementById("p-overall-badge");
+      document.getElementById("sum-qc-progress").textContent = `${doneCount} / ${CHECK_ITEMS.length} komponen diperiksa`;
+
+      if (failCount > 0) {
+        sumStatus.textContent = `ISU DIKESAN (${failCount})`;
+        sumStatus.style.color = "var(--danger)";
+        pBadge.innerHTML = `<span class="badge badge-fail">KEPUTUSAN QC: ADA ISU PERKAKASAN (${failCount})</span>`;
+      } else if (doneCount === CHECK_ITEMS.length && warnCount === 0) {
+        sumStatus.textContent = "LULUS PENUH ✓";
+        sumStatus.style.color = "var(--accent)";
+        pBadge.innerHTML = `<span class="badge badge-pass">KEPUTUSAN QC: LULUS PENUH (100% VERIFIED)</span>`;
+      } else if (doneCount === CHECK_ITEMS.length && warnCount > 0) {
+        sumStatus.textContent = "LULUS + CATATAN";
+        sumStatus.style.color = "var(--warn)";
+        pBadge.innerHTML = `<span class="badge badge-warn">KEPUTUSAN QC: LULUS DENGAN PERHATIAN</span>`;
+      } else {
+        sumStatus.textContent = "DALAM UJIAN";
+        sumStatus.style.color = "var(--text)";
+        pBadge.innerHTML = `<span class="badge badge-info">LAPORAN PEMERIKSAAN QC (${doneCount}/${CHECK_ITEMS.length})</span>`;
+      }
+    }
+
+    function syncMeta() {
+      state.meta.shop = document.getElementById("inp-shop").value.trim() || "Kedai Repair Hazwan";
+      state.meta.shopContact = document.getElementById("inp-shop-contact").value.trim();
+      state.meta.jobNo = document.getElementById("inp-jobno").value.trim();
+      state.meta.customer = document.getElementById("inp-customer").value.trim();
+      state.meta.tech = document.getElementById("inp-tech").value.trim();
+      state.meta.notes = document.getElementById("inp-notes").value.trim();
+
+      try {
+        localStorage.setItem("kk_qc_shop", state.meta.shop);
+        localStorage.setItem("kk_qc_contact", state.meta.shopContact);
+        localStorage.setItem("kk_qc_tech", state.meta.tech);
+      } catch (e) {}
+
+      const sys = HW.system || {};
+      const fullModel = [sys.manufacturer, sys.model].filter(Boolean).join(" ").trim() || "-";
+
+      document.getElementById("p-shop-name").textContent = state.meta.shop;
+      document.getElementById("p-shop-phone").textContent = state.meta.shopContact
+        ? `${state.meta.shopContact} • Sijil Pemeriksaan Kualiti (Post-Repair QC)`
+        : "Sijil Rasmi Pemeriksaan Kualiti Perkakasan (Post-Repair QC)";
+      document.getElementById("p-job-no").textContent = "NO. JOBSHEET: " + (state.meta.jobNo || "-");
+      document.getElementById("p-customer").textContent = state.meta.customer || "Pelanggan Walk-in";
+      document.getElementById("p-device").textContent = fullModel;
+      document.getElementById("p-serial").textContent = sys.serial_number || "-";
+      document.getElementById("p-tech").textContent = state.meta.tech || "-";
+      document.getElementById("p-sig-tech").textContent = (state.meta.tech ? state.meta.tech + " — " : "") + state.meta.shop;
+      document.getElementById("p-notes").textContent = state.meta.notes || "Semua pemeriksaan standard telah dijalankan mengikut SOP kedai.";
+    }
+
+    function hydrateFormInputs() {
+      document.getElementById("inp-shop").value = state.meta.shop || "Kedai Repair Hazwan";
+      document.getElementById("inp-shop-contact").value = state.meta.shopContact || "";
+      document.getElementById("inp-jobno").value = state.meta.jobNo || "";
+      document.getElementById("inp-customer").value = state.meta.customer || "";
+      document.getElementById("inp-tech").value = state.meta.tech || "";
+      document.getElementById("inp-notes").value = state.meta.notes || "";
+      syncMeta();
+    }
+
+    // =========================================================================
+    // 10. SAVE STANDALONE HTML & EXPORT KIRAKEDAI JSON
+    // =========================================================================
+    function makeSafeFilename(prefix, ext) {
+      const sys = HW.system || {};
+      const job = state.meta.jobNo ? state.meta.jobNo : "";
+      const sn = (sys.serial_number && !/Perlu Skrip/i.test(sys.serial_number)) ? sys.serial_number : (sys.model || "Device");
+      const raw = [prefix, job, sn].filter(Boolean).join("-");
+      const clean = raw.replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/_+/g, "_").slice(0, 75);
+      return clean + "." + ext;
+    }
+
+    function saveCompletedHtml() {
+      syncMeta();
+      const clone = document.documentElement.cloneNode(true);
+      // Remove active media streams / fullscreen states from saved HTML snapshot
+      const overlay = clone.querySelector("#pixel-overlay");
+      if (overlay) overlay.style.display = "none";
+      const savedScript = clone.querySelector("#qc-saved-state");
+      if (savedScript) {
+        savedScript.textContent = "\n" + JSON.stringify(state, null, 2).replace(/<\//g, "<\\/") + "\n";
+      }
+      const htmlStr = "<!DOCTYPE html>\n" + clone.outerHTML;
+      const blob = new Blob([htmlStr], { type: "text/html;charset=utf-8" });
+      triggerDownload(blob, makeSafeFilename("QC-Report", "html"));
+    }
+
+    function exportKiraKedaiJson() {
+      syncMeta();
+      const sys = HW.system || {};
+      const payload = {
+        schema_version: "kirakedai.qc.v1",
+        exported_at: new Date().toISOString(),
+        jobsheet_link: {
+          job_no: state.meta.jobNo || null,
+          customer_name: state.meta.customer || null,
+          technician_name: state.meta.tech || null,
+          shop_name: state.meta.shop || null,
+          brand: sys.manufacturer || "",
+          device_model: sys.model || "",
+          serial_no: sys.serial_number || "",
+          equipment_type: sys.device_type || ""
+        },
+        qc_summary: {
+          overall_passed: Object.values(state.checks).every(v => v !== "fail"),
+          checks: state.checks,
+          details: state.details,
+          notes: state.meta.notes
+        },
+        hardware_telemetry: HW
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      triggerDownload(blob, makeSafeFilename("KiraKedai-QC", "json"));
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 400);
+    }
+
+    // Boot
+    renderHardwareTelemetry();
+    hydrateFormInputs();
+    renderKeyboard();
+    initTrackpadZone();
+    renderChecklist();
+  </script>
+</body>
+</html>
