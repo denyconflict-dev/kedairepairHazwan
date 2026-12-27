@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Laporan Diagnostik & QC Perkakasan — KiraKedai</title>
-  <meta name="description" content="Sistem Ujian Kualiti (QC) & Laporan Diagnostik Perkakasan Offline untuk PC, Laptop, MacBook & iMac." />
+  <title>Laporan Diagnostik Perkakasan PC &amp; Mac — Hazwan Hamid (www.okcsjb.com)</title>
+  <meta name="description" content="Alat Diagnostik & Ujian Perkakasan Komputer, Laptop, MacBook & iMac Percuma oleh Hazwan Hamid (www.okcsjb.com)." />
   <style>
     :root {
       --bg: #eef2f6;
@@ -52,14 +52,14 @@
     .container {
       max-width: 1140px;
       margin: 0 auto;
-      padding: 20px 16px 64px;
+      padding: 20px 16px 56px;
     }
 
     .topbar {
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.95);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
@@ -78,13 +78,13 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 11px;
     }
 
     .brand-mark {
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
       background: var(--text);
       color: #ffffff;
       display: flex;
@@ -93,11 +93,12 @@
       font-weight: 800;
       font-size: 14px;
       letter-spacing: -0.03em;
+      flex-shrink: 0;
     }
 
     .brand-title {
-      font-size: 16px;
-      font-weight: 700;
+      font-size: 15.5px;
+      font-weight: 800;
       letter-spacing: -0.02em;
       color: var(--text);
     }
@@ -105,6 +106,16 @@
     .brand-sub {
       font-size: 12px;
       color: var(--muted);
+    }
+
+    .brand-sub a {
+      color: var(--accent);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .brand-sub a:hover {
+      text-decoration: underline;
     }
 
     .actions {
@@ -123,6 +134,7 @@
       border: 1px solid var(--border-strong);
       background: var(--surface);
       color: var(--text);
+      text-decoration: none;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -130,12 +142,12 @@
       transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
     }
 
-    button:hover {
+    button:hover, .btn:hover {
       background: var(--surface-muted);
       border-color: #94a3b8;
     }
 
-    button:active {
+    button:active, .btn:active {
       transform: translateY(1px);
     }
 
@@ -221,7 +233,7 @@
 
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
     }
 
@@ -329,10 +341,7 @@
       color: var(--text);
     }
 
-    .kv-list {
-      display: grid;
-      gap: 6px;
-    }
+    .kv-list { display: grid; gap: 6px; }
 
     .kv-row {
       display: flex;
@@ -348,11 +357,7 @@
       padding-bottom: 0;
     }
 
-    .kv-key {
-      color: var(--muted);
-      flex-shrink: 0;
-    }
-
+    .kv-key { color: var(--muted); flex-shrink: 0; }
     .kv-val {
       font-weight: 600;
       color: var(--text);
@@ -361,9 +366,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .meter-wrap {
-      margin: 8px 0 10px;
-    }
+    .meter-wrap { margin: 8px 0 10px; }
 
     .meter-bar {
       height: 9px;
@@ -383,7 +386,6 @@
     .meter-fill.warn { background: var(--warn); }
     .meter-fill.fail { background: var(--danger); }
 
-    /* SSD Dual Health & Performance Sub-card */
     .disk-card {
       background: #ffffff;
       border: 1px solid var(--border);
@@ -419,7 +421,6 @@
       color: #065f46;
     }
 
-    /* Interactive Keyboard */
     .kb-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -454,26 +455,9 @@
       user-select: none;
     }
 
-    .kb-layout {
-      display: flex;
-      gap: 12px;
-      min-width: 720px;
-    }
-
-    .kb-main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .kb-numpad {
-      width: 158px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
+    .kb-layout { display: flex; gap: 12px; min-width: 720px; }
+    .kb-main { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+    .kb-numpad { width: 158px; display: flex; flex-direction: column; gap: 5px; }
     .kb-numpad.hidden { display: none; }
     .kb-row { display: flex; gap: 5px; }
 
@@ -587,7 +571,6 @@
       transform: scaleX(-1);
     }
 
-    /* Port-by-Port Interactive Tester */
     .sop-steps {
       background: var(--info-soft);
       border: 1px solid var(--info-border);
@@ -615,15 +598,8 @@
       transition: border-color 0.15s ease, background 0.15s ease;
     }
 
-    .port-card.st-pass {
-      border-color: var(--accent-border);
-      background: #f0fdf4;
-    }
-
-    .port-card.st-fail {
-      border-color: var(--danger-border);
-      background: var(--danger-soft);
-    }
+    .port-card.st-pass { border-color: var(--accent-border); background: #f0fdf4; }
+    .port-card.st-fail { border-color: var(--danger-border); background: var(--danger-soft); }
 
     .port-head {
       display: flex;
@@ -632,17 +608,9 @@
       gap: 6px;
     }
 
-    .port-name {
-      font-weight: 700;
-      font-size: 13px;
-    }
+    .port-name { font-weight: 700; font-size: 13px; }
+    .port-note { font-size: 11.5px; color: var(--muted); }
 
-    .port-note {
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-
-    /* Master Checklist */
     .check-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -670,16 +638,8 @@
       gap: 10px;
     }
 
-    .check-item-label {
-      font-weight: 600;
-      font-size: 13px;
-      color: var(--text);
-    }
-
-    .check-item-sub {
-      font-size: 11.5px;
-      color: var(--muted);
-    }
+    .check-item-label { font-weight: 600; font-size: 13px; color: var(--text); }
+    .check-item-sub { font-size: 11.5px; color: var(--muted); }
 
     .seg-group {
       display: inline-flex;
@@ -707,7 +667,6 @@
     .seg-btn.sel-fail { background: var(--danger); color: #ffffff; }
     .seg-btn.sel-na   { background: #475569; color: #ffffff; }
 
-    /* Photo Evidence Upload Module */
     .dropzone {
       border: 2px dashed var(--border-strong);
       border-radius: 10px;
@@ -785,7 +744,24 @@
       background: var(--surface-subtle);
     }
 
-    /* Dead Pixel Fullscreen Overlay */
+    /* Hazwan Hamid / www.okcsjb.com Public CTA Card */
+    .brand-cta {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    .brand-cta-warn {
+      border: 2px solid #f59e0b;
+    }
+
     #pixel-overlay {
       position: fixed;
       inset: 0;
@@ -808,7 +784,6 @@
       transition: opacity 0.3s ease;
     }
 
-    /* Print Styles — Crisp A4 Customer QC Certificate + Photo Evidence Appendix */
     .print-only { display: none; }
 
     @media print {
@@ -905,20 +880,15 @@
         font-size: 10px;
       }
 
-      .print-sig-row {
-        display: grid !important;
-        grid-template-columns: 1fr 1fr;
-        gap: 32px;
-        margin-top: 14px;
-        padding-top: 6px;
-      }
-
-      .sig-box {
-        border-top: 1px solid #64748b;
-        padding-top: 5px;
-        margin-top: 30px;
-        font-size: 10.5px;
-        color: #334155;
+      .print-footer-brand {
+        margin-top: 12px;
+        padding-top: 8px;
+        border-top: 1px solid #cbd5e1;
+        display: flex !important;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 10px;
+        color: #475569;
       }
     }
   </style>
@@ -933,54 +903,68 @@
     </div>
   </div>
 
-  <!-- Hidden file inputs for Photo Evidence & USB Drive Read Test -->
+  <!-- Hidden file inputs -->
   <input id="photo-file-input" type="file" accept="image/*" multiple style="display:none;" onchange="handlePhotoFiles(this.files)" />
-  <input id="usb-Verify-input" type="file" style="display:none;" onchange="handleUsbFileVerify(this.files)" />
+  <input id="usb-verify-input" type="file" style="display:none;" onchange="handleUsbFileVerify(this.files)" />
 
-  <!-- Top Sticky Navigation -->
+  <!-- Top Sticky Bar — Hazwan Hamid Personal Branding -->
   <header class="topbar no-print">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-mark">QC</div>
+        <div class="brand-mark">HH</div>
         <div>
-          <div class="brand-title">Sijil Diagnostik &amp; Ujian Kualiti (QC)</div>
-          <div class="brand-sub">Mod Offline Pendrive • Windows &amp; macOS</div>
+          <div class="brand-title">PC &amp; Mac Hardware Diagnostic — Hazwan Hamid</div>
+          <div class="brand-sub">Alat Ujian Perkakasan Percuma • Muat turun rasmi di <a href="https://www.okcsjb.com" target="_blank" rel="noopener">www.okcsjb.com</a></div>
         </div>
       </div>
       <div class="actions">
-        <button type="button" onclick="markAllUntestedPass()" title="Tandakan item belum diuji kepada LULUS">
+        <a class="btn" href="https://www.okcsjb.com" target="_blank" rel="noopener" title="Layari laman rasmi www.okcsjb.com">
+          🌐 www.okcsjb.com
+        </a>
+        <button type="button" onclick="markAllUntestedPass()" title="Tandakan baki komponen yang belum diuji kepada LULUS">
           ✓ Luluskan Semua Baki
         </button>
-        <button type="button" onclick="exportKiraKedaiJson()" title="Muat turun fail data .json untuk import ke KiraKedai">
-          📦 Eksport JSON KiraKedai
-        </button>
-        <button type="button" onclick="saveCompletedHtml()" title="Simpan laporan HTML lengkap beserta gambar bukti & keputusan">
-          💾 Simpan Fail HTML
+        <button type="button" onclick="saveCompletedHtml()" title="Simpan salinan laporan HTML lengkap beserta gambar">
+          💾 Simpan Laporan HTML
         </button>
         <button type="button" class="btn-primary" onclick="window.print()">
-          🖨️ Cetak / Simpan PDF Pelanggan
+          🖨️ Cetak / Simpan PDF
         </button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <h1 class="no-print" style="font-size:20px;font-weight:800;letter-spacing:-0.02em;margin-bottom:14px;">
-      Laporan Pemeriksaan Perkakasan Komputer &amp; Laptop
-    </h1>
+    <div class="no-print" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;">
+      <h1 style="font-size:20px;font-weight:800;letter-spacing:-0.02em;">
+        Laporan Pemeriksaan &amp; Kesihatan Perkakasan Komputer
+      </h1>
+      <span class="badge badge-info" id="scan-timestamp-badge">Masa Imbasan</span>
+    </div>
 
     <!-- Print Header (A4 Print / PDF) -->
     <div class="print-only print-header">
       <div>
-        <div style="font-size:18px;font-weight:800;letter-spacing:-0.02em;" id="p-shop-name">Kedai Repair Hazwan</div>
-        <div style="font-size:11px;color:#475569;" id="p-shop-phone">Laporan Rasmi Pemeriksaan Kualiti (Post-Repair QC)</div>
+        <div style="font-size:17px;font-weight:800;letter-spacing:-0.02em;">LAPORAN DIAGNOSTIK &amp; UJIAN PERKAKASAN KOMPUTER</div>
+        <div style="font-size:10.5px;color:#475569;margin-top:2px;">
+          Dijana menggunakan Alat Diagnostik Percuma oleh <strong>Hazwan Hamid</strong> • <strong>www.okcsjb.com</strong>
+        </div>
       </div>
       <div style="text-align:right;">
-        <div style="font-size:14px;font-weight:800;" id="p-job-no">NO. JOBSHEET: -</div>
         <div style="font-size:10.5px;color:#475569;" id="p-date">Tarikh: -</div>
         <div style="margin-top:4px;" id="p-overall-badge"></div>
       </div>
     </div>
+
+    <!-- Print Device Summary Row -->
+    <section class="card print-only">
+      <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:8px;font-size:10.5px;">
+        <div><span style="color:#64748b;">Model Peranti:</span><br /><strong id="p-device">-</strong></div>
+        <div><span style="color:#64748b;">No. Siri (S/N):</span><br /><strong id="p-serial">-</strong></div>
+        <div><span style="color:#64748b;">Pemilik / Rujukan:</span><br /><strong id="p-owner">-</strong></div>
+        <div><span style="color:#64748b;">Tujuan Pemeriksaan:</span><br /><strong id="p-purpose">-</strong></div>
+      </div>
+    </section>
 
     <!-- Top Quick Summary Strip -->
     <section class="summary-strip no-print" aria-label="Ringkasan Diagnostik">
@@ -1000,67 +984,23 @@
         <div class="stat-sub" id="sum-storage-sub">-</div>
       </div>
       <div class="stat-box">
-        <div class="stat-label">Status Keseluruhan QC</div>
+        <div class="stat-label">Keputusan Ujian</div>
         <div class="stat-value" id="sum-qc-status">DALAM UJIAN</div>
-        <div class="stat-sub" id="sum-qc-progress">0 / 12 ujian selesai</div>
+        <div class="stat-sub" id="sum-qc-progress">0 / 12 komponen diperiksa</div>
       </div>
     </section>
 
-    <!-- 1. Jobsheet & Customer Metadata Form -->
-    <section class="card no-print">
-      <div class="section-head">
-        <div>
-          <div class="section-title">1. Maklumat Kedai, Jobsheet &amp; Technician</div>
-          <div class="section-desc">Maklumat ini akan dipaparkan terus pada Sijil PDF Pelanggan &amp; fail import KiraKedai.</div>
-        </div>
-        <span class="badge badge-info" id="scan-timestamp-badge">masa imbasan</span>
-      </div>
-      <div class="form-grid">
-        <div class="field">
-          <label for="inp-shop">Nama Kedai</label>
-          <input id="inp-shop" type="text" value="Kedai Repair Hazwan" oninput="syncMeta()" />
-        </div>
-        <div class="field">
-          <label for="inp-shop-contact">No. Telefon / Lokasi Kedai</label>
-          <input id="inp-shop-contact" type="text" placeholder="Cth: 012-3456789" oninput="syncMeta()" />
-        </div>
-        <div class="field">
-          <label for="inp-jobno">No. Jobsheet</label>
-          <input id="inp-jobno" type="text" placeholder="Cth: JS-0108" oninput="syncMeta()" />
-        </div>
-        <div class="field">
-          <label for="inp-customer">Nama Pelanggan</label>
-          <input id="inp-customer" type="text" placeholder="Nama pelanggan" oninput="syncMeta()" />
-        </div>
-        <div class="field">
-          <label for="inp-tech">Diperiksa Oleh (Staff)</label>
-          <input id="inp-tech" type="text" placeholder="Nama juruteknik" oninput="syncMeta()" />
-        </div>
-      </div>
-    </section>
-
-    <!-- Print Metadata Summary Row -->
-    <section class="card print-only">
-      <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:8px;font-size:10.5px;">
-        <div><span style="color:#64748b;">Pelanggan:</span><br /><strong id="p-customer">-</strong></div>
-        <div><span style="color:#64748b;">Model Peranti:</span><br /><strong id="p-device">-</strong></div>
-        <div><span style="color:#64748b;">No. Siri (S/N):</span><br /><strong id="p-serial">-</strong></div>
-        <div><span style="color:#64748b;">Juruteknik QC:</span><br /><strong id="p-tech">-</strong></div>
-      </div>
-    </section>
-
-    <!-- 2. Auto-Detected Hardware Details -->
+    <!-- 1. Auto-Detected Hardware Details -->
     <section class="card">
       <div class="section-head">
         <div>
-          <div class="section-title">2. Laporan Auto-Scan Perkakasan (Hardware Telemetry)</div>
-          <div class="section-desc no-print">Data diekstrak terus daripada BIOS/SMC, S.M.A.R.T., Ujian Kelajuan Baca/Tulis SSD &amp; Adapter Rangkaian.</div>
+          <div class="section-title">1. Maklumat Auto-Scan Perkakasan</div>
+          <div class="section-desc no-print">Data sebenar dibaca terus daripada sistem operasi, sensor bateri, S.M.A.R.T. &amp; ujian kelajuan baca/tulis SSD.</div>
         </div>
         <span class="badge badge-neutral" id="os-family-badge">OS</span>
       </div>
 
       <div class="hw-grid">
-        <!-- Sistem, CPU & Grafik -->
         <div class="hw-panel">
           <div class="hw-panel-head">
             <span class="hw-panel-title">Sistem, CPU &amp; Grafik</span>
@@ -1069,7 +1009,6 @@
           <div class="kv-list" id="kv-system"></div>
         </div>
 
-        <!-- Bateri & Kuasa -->
         <div class="hw-panel">
           <div class="hw-panel-head">
             <span class="hw-panel-title">Bateri &amp; Kuasa</span>
@@ -1087,20 +1026,18 @@
           <div class="kv-list" id="kv-battery"></div>
         </div>
 
-        <!-- Memori (RAM) & Storage SSD/HDD Health + Performance -->
         <div class="hw-panel">
           <div class="hw-panel-head">
-            <span class="hw-panel-title">RAM &amp; Laporan SSD/HDD (Health &amp; Performance)</span>
+            <span class="hw-panel-title">RAM &amp; Kesihatan SSD/HDD (Health &amp; Performance)</span>
             <span class="badge badge-neutral" id="disk-badge">-</span>
           </div>
           <div class="kv-list" id="kv-ram"></div>
           <div id="disks-detail-container"></div>
         </div>
 
-        <!-- Rangkaian (WiFi, Bluetooth, Kamera, Audio Driver) -->
         <div class="hw-panel">
           <div class="hw-panel-head">
-            <span class="hw-panel-title">WiFi, Bluetooth &amp; Driver Perkakasan</span>
+            <span class="hw-panel-title">WiFi, Bluetooth &amp; Semakan Driver</span>
             <span class="badge badge-neutral" id="net-badge">-</span>
           </div>
           <div class="kv-list" id="kv-network"></div>
@@ -1110,12 +1047,12 @@
       <div id="driver-alert-container"></div>
     </section>
 
-    <!-- 3. Interactive Keyboard Test -->
+    <!-- 2. Interactive Keyboard Test -->
     <section class="card interactive-only">
       <div class="section-head">
         <div>
-          <div class="section-title">3. Ujian Keyboard Interaktif</div>
-          <div class="section-desc">Tekan semua butang pada keyboard laptop/PC pelanggan. Butang yang elok akan bertukar hijau.</div>
+          <div class="section-title">2. Ujian Keyboard (Papan Kekunci)</div>
+          <div class="section-desc">Tekan semua butang pada keyboard anda. Butang yang berfungsi dengan baik akan bertukar hijau.</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn-sm" id="btn-layout-win" onclick="setKeyboardLayout('win')">Layout Windows</button>
@@ -1128,7 +1065,7 @@
         <div class="kb-stats">
           <span>Key Terakhir: <span class="kb-readout" id="kb-last-key">-</span></span>
           <span>Diuji: <strong id="kb-tested-count">0</strong> / <span id="kb-total-count">0</span> key</span>
-          <span style="color:var(--muted);font-size:12px;">(Klik key di skrin guna mouse untuk tanda merah jika key rosak)</span>
+          <span style="color:var(--muted);font-size:12px;">(Klik key di skrin guna mouse untuk tanda merah jika butang tersebut rosak)</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn-sm" onclick="resetKeyboardTest()">Reset Key</button>
@@ -1145,13 +1082,13 @@
       </div>
     </section>
 
-    <!-- 4 - 7. Guided Audio, Trackpad, Camera, Mic & Screen -->
+    <!-- 3 - 6. Guided Audio, Trackpad, Camera, Mic & Screen -->
     <div class="bench-grid interactive-only">
       <section class="card" style="margin-bottom:0;">
         <div class="section-head">
           <div>
-            <div class="section-title">4. Ujian Speaker Stereo (Kiri &amp; Kanan)</div>
-            <div class="section-desc">Menjana frekuensi audio tulen secara offline untuk kesan speaker pecah atau mati sebelah.</div>
+            <div class="section-title">3. Ujian Speaker Stereo (Kiri &amp; Kanan)</div>
+            <div class="section-desc">Uji bunyi saluran kiri, kanan dan getaran bass untuk kesan speaker pecah atau mati sebelah.</div>
           </div>
           <span class="badge badge-neutral" id="status-pill-speaker">BELUM DIUJI</span>
         </div>
@@ -1173,7 +1110,7 @@
       <section class="card" style="margin-bottom:0;">
         <div class="section-head">
           <div>
-            <div class="section-title">5. Ujian Trackpad / Mouse &amp; Scroll</div>
+            <div class="section-title">4. Ujian Trackpad / Mouse &amp; Scroll</div>
             <div class="section-desc">Klik kiri, klik kanan, dan skrol 2-jari di dalam kotak ujian di bawah.</div>
           </div>
           <span class="badge badge-neutral" id="status-pill-trackpad">BELUM DIUJI</span>
@@ -1191,13 +1128,13 @@
       <section class="card" style="margin-bottom:0;">
         <div class="section-head">
           <div>
-            <div class="section-title">6. Ujian Webcam &amp; Mikrofon</div>
-            <div class="section-desc">Uji paparan kamera hadapan, gelombang mikrofon &amp; boleh tangkap gambar bukti terus.</div>
+            <div class="section-title">5. Ujian Webcam &amp; Mikrofon</div>
+            <div class="section-desc">Uji paparan kamera hadapan dan kepekaan gelombang suara mikrofon.</div>
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
           <button type="button" class="btn-dark" id="btn-start-media" onclick="toggleMediaTest()">📷 Mulakan Kamera &amp; Mic</button>
-          <button type="button" class="btn-sm" id="btn-snap-cam" style="display:none;" onclick="captureWebcamEvidence()">📸 Tangkap Gambar Masuk Bukti</button>
+          <button type="button" class="btn-sm" id="btn-snap-cam" style="display:none;" onclick="captureWebcamEvidence()">📸 Tangkap Gambar</button>
           <span id="media-hint" style="font-size:12px;color:var(--muted);">Klik untuk hidupkan kamera &amp; meter suara.</span>
         </div>
         <div class="cam-preview-wrap" id="cam-box">
@@ -1206,7 +1143,7 @@
         </div>
         <div class="meter-wrap" style="margin-top:10px;">
           <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
-            <span>Paras Suara Mikrofon (Bercakap / Tepuk Tangan)</span>
+            <span>Paras Suara Mikrofon (Cuba Bercakap / Tepuk Tangan)</span>
             <strong id="mic-db-label">0%</strong>
           </div>
           <div class="meter-bar">
@@ -1218,31 +1155,31 @@
       <section class="card" style="margin-bottom:0;">
         <div class="section-head">
           <div>
-            <div class="section-title">7. Ujian Skrin (Dead Pixel / White Spot)</div>
-            <div class="section-desc">Paparan warna penuh (Hitam, Putih, Merah, Hijau, Biru) untuk kesan tompok atau garis.</div>
+            <div class="section-title">6. Ujian Skrin (Dead Pixel / White Spot)</div>
+            <div class="section-desc">Paparan 6 warna skrin penuh untuk mengesan tompok putih, garis, atau dead pixel.</div>
           </div>
           <span class="badge badge-neutral" id="status-pill-screen">BELUM DIUJI</span>
         </div>
         <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:12px;">
-          Tekan butang di bawah untuk masuk mod skrin penuh. Jika ada garis/tompok, klik <strong>Ada Isu + Gambar</strong> untuk muat naik gambar skrin.
+          Klik butang di bawah untuk masuk skrin penuh. Perhatikan sama ada terdapat titik mati, tompok cerah, atau kelipan pada skrin.
         </p>
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
           <button type="button" class="btn-dark" onclick="startPixelTest()">🖥️ Buka Ujian Skrin Penuh</button>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn-sm btn-primary" onclick="setCheckStatus('screen', 'pass')">✓ Lulus</button>
-            <button type="button" class="btn-sm" style="color:var(--warn);border-color:var(--warn-border);" onclick="flagFailedWithPhoto('screen', 'Isu Skrin (Garis / White Spot / Pecah)', 'warn')">⚠️ Spot + Gambar</button>
+            <button type="button" class="btn-sm" style="color:var(--warn);border-color:var(--warn-border);" onclick="flagFailedWithPhoto('screen', 'Isu Skrin (Garis / White Spot / Pecah)', 'warn')">⚠️ Ada Spot + Gambar</button>
             <button type="button" class="btn-sm" style="color:var(--danger);border-color:var(--danger-border);" onclick="flagFailedWithPhoto('screen', 'Isu Skrin (Garis / White Spot / Pecah)', 'fail')">✗ Rosak + Gambar</button>
           </div>
         </div>
       </section>
     </div>
 
-    <!-- 8. Port-by-Port Guided USB / Type-C / HDMI / Charger / Audio Tester -->
+    <!-- 7. Port-by-Port Guided USB / Type-C / HDMI / Charger / Audio Tester -->
     <section class="card interactive-only" style="margin-top:16px;">
       <div class="section-head">
         <div>
-          <div class="section-title">8. Penguji Port Fizikal Satu-Demi-Satu (USB, Type-C, Cas, HDMI &amp; Audio)</div>
-          <div class="section-desc">Sebab OS hanya kesan lubang port apabila peranti dicucuk secara fizikal, ikut panduan 15 saat di bawah.</div>
+          <div class="section-title">7. Ujian Lubang Port Fizikal (USB, Type-C, Pengecas, HDMI &amp; Audio)</div>
+          <div class="section-desc">Uji setiap lubang port pada peranti anda satu demi satu mengikut panduan ringkas di bawah.</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn-sm" onclick="triggerUsbReadDialog()">🔌 Uji Bacaan Fail Pendrive</button>
@@ -1251,10 +1188,10 @@
       </div>
 
       <div class="sop-steps">
-        <strong>Cara Mudah Staff Uji Semua Port USB (15 Saat):</strong><br />
-        1) <strong>Port USB #1</strong> automatik lulus apabila Pendrive QC atau USB Mouse terbaca semasa scan.<br />
-        2) Cabut <strong>USB Mouse (atau Pendrive)</strong> dan cucuk ke <strong>lubang USB / Type-C seterusnya</strong> satu demi satu — bila lampu mouse menyala / kursor bergerak (atau klik <em>"Uji Bacaan Fail Pendrive"</em> di atas dan nampak drive USB), klik <strong>LULUS</strong> pada kotak port tersebut.<br />
-        3) Bagi lubang port yang tiada pada model laptop ini, klik <strong>TIADA</strong>. Jika port longgar/patah/tak baca, klik <strong>ROSAK</strong>.
+        <strong>Cara Uji Semua Lubang Port Dengan Tepat (15 Saat):</strong><br />
+        1) <strong>Port USB #1</strong> automatik ditanda lulus jika Pendrive atau USB Mouse terbaca semasa imbasan.<br />
+        2) Pindahkan <strong>USB Mouse atau Pendrive</strong> ke lubang USB / Type-C seterusnya — apabila lampu mouse menyala / kursor bergerak (atau klik <em>"Uji Bacaan Fail Pendrive"</em>), klik <strong>LULUS</strong> pada kotak port tersebut.<br />
+        3) Klik <strong>TIADA</strong> bagi port yang memang tiada pada komputer/laptop anda, atau klik <strong>ROSAK</strong> jika port longgar/tidak berfungsi.
         <div id="detected-usb-banner" style="margin-top:6px;font-weight:600;color:#065f46;"></div>
         <div id="live-port-sensor-msg" style="margin-top:4px;font-weight:700;color:#0284c7;"></div>
       </div>
@@ -1262,16 +1199,14 @@
       <div class="ports-grid" id="ports-grid"></div>
     </section>
 
-    <!-- 9. Photo Evidence Upload Section (Missing Screws, Cracked Casing, Screen Issue, Failed Hardware) -->
+    <!-- 8. Photo Evidence Upload Section -->
     <section class="card no-print" id="photo-evidence-section">
       <div class="section-head">
         <div>
-          <div class="section-title">9. Bukti Bergambar Fizikal &amp; Kerosakan (Skru Tak Cukup, Casing, Skrin, Isu Hardware)</div>
-          <div class="section-desc">Gambar yang dimuat naik akan dimampatkan secara offline dan dicetak terus dalam Sijil PDF Pelanggan sebagai bukti rasmi kedai.</div>
+          <div class="section-title">8. Lampiran Gambar Keadaan Fizikal / Isu Perkakasan (Pilihan)</div>
+          <div class="section-desc">Sesuai untuk rekod jual beli laptop terpakai atau bukti keadaan fizikal (cth: skru bawah tiada, casing calar/retak, tompok skrin). Dicetak terus dalam PDF.</div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn-dark btn-sm" onclick="openPhotoPicker()">📁 Pilih Gambar Bukti</button>
-        </div>
+        <button type="button" class="btn-dark btn-sm" onclick="openPhotoPicker()">📁 Pilih Gambar</button>
       </div>
 
       <div
@@ -1282,35 +1217,70 @@
         ondragleave="handleDragLeave(event)"
         ondrop="handleDrop(event)"
       >
-        <div style="font-weight:700;font-size:14px;margin-bottom:4px;">📸 Klik Di Sini atau Tarik (Drag &amp; Drop) Gambar Bukti</div>
+        <div style="font-weight:700;font-size:14px;margin-bottom:4px;">📸 Klik Di Sini atau Tarik (Drag &amp; Drop) Gambar</div>
         <div style="font-size:12px;color:var(--muted);">
-          Contoh: Tak cukup skru bawah • Casing retak/calar • Skrin bergaris/spot • Port USB patah • Kesan air (Boleh pilih banyak gambar serentak)
+          Contoh: Keadaan luaran laptop • Skru bawah tak cukup • Casing calar/pecah • Isu skrin • Port rosak (Boleh pilih banyak gambar)
         </div>
       </div>
 
       <div class="photo-grid" id="photo-grid"></div>
     </section>
 
-    <!-- 10. Master 12-Point QC Checklist & Technician Notes -->
+    <!-- 9. Master 12-Point Diagnostic Checklist & Optional Report Owner Info -->
     <section class="card no-print">
       <div class="section-head">
         <div>
-          <div class="section-title">10. Senarai Semak Penuh 12-Titik QC &amp; Catatan Juruteknik</div>
-          <div class="section-desc">Keputusan auto-scan, ujian interaktif &amp; penguji port dikemaskini secara automatik di sini.</div>
+          <div class="section-title">9. Ringkasan 12-Titik Pemeriksaan &amp; Nota Laporan PDF</div>
+          <div class="section-desc">Semak semula semua status sebelum klik <strong>Cetak / Simpan PDF</strong>.</div>
         </div>
       </div>
 
       <div class="check-grid" id="checklist-grid"></div>
 
-      <div class="field" style="margin-top:16px;">
-        <label for="inp-notes">Catatan Pemeriksaan / Isu Fizikal (Cth: 2 Biji Skru Bawah Tiada) / Cadangan Kepada Pelanggan</label>
-        <textarea id="inp-notes" rows="3" placeholder="Cth: 2 skru cover bawah tiada semasa diterima (rujuk gambar bukti). SSD 100% Health & semua fungsi utama lulus ujian QC." oninput="syncMeta()"></textarea>
+      <div class="form-grid" style="margin-top:16px;">
+        <div class="field">
+          <label for="inp-owner">Nama Pemilik / Rujukan (Pilihan — Untuk Cetakan PDF)</label>
+          <input id="inp-owner" type="text" placeholder="Cth: Laptop Peribadi / Pembeli Carousell" oninput="syncMeta()" />
+        </div>
+        <div class="field">
+          <label for="inp-purpose">Tujuan Pemeriksaan</label>
+          <select id="inp-purpose" onchange="syncMeta()">
+            <option value="Semakan Kesihatan Peranti Sendiri">Semakan Kesihatan Peranti Sendiri</option>
+            <option value="Rekod Jual Beli Laptop / PC Terpakai">Rekod Jual Beli Laptop / PC Terpakai</option>
+            <option value="Semakan Selepas Servis / Baik Pulih">Semakan Selepas Servis / Baik Pulih</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:12px;">
+        <label for="inp-notes">Catatan Tambahan (Pilihan)</label>
+        <textarea id="inp-notes" rows="2" placeholder="Tulis sebarang catatan keadaan komputer/laptop ini untuk dipaparkan dalam laporan PDF..." oninput="syncMeta()"></textarea>
       </div>
     </section>
 
-    <!-- Print Checklist Table, Photo Evidence Appendix & Signatures (Visible on A4 Print / PDF) -->
+    <!-- Hazwan Hamid × www.okcsjb.com Public Advisory & Support CTA Banner -->
+    <section class="brand-cta no-print" id="cta-banner">
+      <div style="max-width:740px;">
+        <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#34d399;margin-bottom:4px;">
+          Alat Diagnostik Percuma Oleh Hazwan Hamid
+        </div>
+        <div style="font-size:16px;font-weight:800;margin-bottom:4px;" id="cta-headline">
+          Perlukan Khidmat Baik Pulih, Servis atau Naik Taraf PC, Laptop &amp; MacBook?
+        </div>
+        <div style="font-size:13px;color:#cbd5e1;" id="cta-subtext">
+          Perisian ujian 1-klik ini disediakan secara percuma untuk membantu orang ramai menyemak kesihatan sebenar komputer mereka. Jika bateri lemah, SSD perlahan, keyboard rosak, atau komputer cepat panas, dapatkan pemeriksaan &amp; servis profesional di laman rasmi kami.
+        </div>
+      </div>
+      <div>
+        <a href="https://www.okcsjb.com" target="_blank" rel="noopener" class="btn btn-primary" style="padding:11px 18px;font-size:13.5px;">
+          🌐 Layari www.okcsjb.com →
+        </a>
+      </div>
+    </section>
+
+    <!-- Print Checklist Table, Photo Evidence Appendix & Branded Footer (A4 Print / PDF) -->
     <section class="card print-only">
-      <div style="font-weight:700;font-size:12px;margin-bottom:6px;">Keputusan Ujian Kualiti Komponen (12 Titik Pemeriksaan QC)</div>
+      <div style="font-weight:700;font-size:12px;margin-bottom:6px;">Keputusan Pemeriksaan Kualiti Perkakasan (12 Titik Diagnostik)</div>
       <table class="print-check-table">
         <thead>
           <tr>
@@ -1323,28 +1293,22 @@
       </table>
 
       <div style="margin-top:9px;padding:7px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;">
-        <div style="font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;">Catatan &amp; Cadangan Juruteknik:</div>
+        <div style="font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;">Catatan Pemeriksaan:</div>
         <div id="p-notes" style="font-size:11px;margin-top:2px;white-space:pre-wrap;">Tiada catatan tambahan.</div>
       </div>
 
-      <!-- Printed Photo Evidence Section (Only rendered when photos exist) -->
       <div id="print-photos-section" style="display:none;margin-top:10px;">
-        <div style="font-weight:700;font-size:11.5px;margin-bottom:4px;">Lampiran Bukti Bergambar Pemeriksaan Fizikal &amp; QC:</div>
+        <div style="font-weight:700;font-size:11.5px;margin-bottom:4px;">Lampiran Gambar Fizikal &amp; Bukti Pemeriksaan:</div>
         <div class="print-photos-grid" id="print-photos-grid"></div>
       </div>
 
-      <div class="print-sig-row">
+      <div class="print-footer-brand">
         <div>
-          <div class="sig-box">
-            <strong>Tandatangan Juruteknik QC</strong><br />
-            <span id="p-sig-tech">Kedai Repair Hazwan</span>
-          </div>
+          <strong>Alat Diagnostik Perkakasan PC &amp; Mac — Hazwan Hamid</strong><br />
+          Muat turun alat ujian percuma &amp; khidmat baik pulih komputer / MacBook profesional di <strong>www.okcsjb.com</strong>
         </div>
-        <div>
-          <div class="sig-box">
-            <strong>Pengesahan Penerimaan Pelanggan</strong><br />
-            <span>Saya mengesahkan peranti diterima dalam keadaan &amp; bukti seperti laporan di atas.</span>
-          </div>
+        <div style="text-align:right;font-weight:700;color:#0f172a;">
+          www.okcsjb.com
         </div>
       </div>
     </section>
@@ -1355,15 +1319,12 @@
 __QC_JSON_PAYLOAD__
   </script>
 
-  <!-- Saved QC Interactive State (Preserved when clicking 'Simpan Fail HTML') -->
+  <!-- Saved Interactive State -->
   <script id="qc-saved-state" type="application/json">
 null
   </script>
 
   <script>
-    // =========================================================================
-    // 1. PARSE HARDWARE PAYLOAD (OR BROWSER FALLBACK)
-    // =========================================================================
     function detectWebGLRenderer() {
       try {
         const canvas = document.createElement("canvas");
@@ -1386,9 +1347,9 @@ null
         os_family: isMac ? "macOS" : (isWin ? "Windows" : "Linux / Lain-lain"),
         system: {
           manufacturer: isMac ? "Apple Inc." : "Tidak Dikesan (Mod Manual Browser)",
-          model: isMac ? "Mac (Jalankan 1-Klik-QC-Mac.command)" : "PC / Laptop (Jalankan 1-Klik-QC-Windows.bat)",
+          model: isMac ? "Mac (Jalankan 1-Klik-Test-Mac.command)" : "PC / Laptop (Jalankan 1-Klik-Test-Windows.bat)",
           device_type: "Komputer / Laptop",
-          serial_number: "Perlu Skrip 1-Klik Pendrive",
+          serial_number: "Jalankan Fail 1-Klik Untuk Bacaan Penuh",
           os_name: navigator.platform || "Pelayar Web",
           os_version: "-",
           os_activated: "Tidak Diketahui",
@@ -1403,18 +1364,18 @@ null
         },
         gpu: [{ name: detectWebGLRenderer(), resolution: window.screen.width + " x " + window.screen.height + " px" }],
         ram: {
-          total_gb: navigator.deviceMemory ? ("~" + navigator.deviceMemory + " GB (Anggaran Browser)") : "Jalankan Skrip 1-Klik",
+          total_gb: navigator.deviceMemory ? ("~" + navigator.deviceMemory + " GB (Anggaran Browser)") : "Jalankan Fail 1-Klik",
           slots_used: "-",
           slots_total: "-",
           modules: []
         },
         battery: {
           has_battery: false,
-          note: "Buka melalui fail 1-Klik dalam Pendrive untuk bacaan Battery Health % & Cycle Count."
+          note: "Jalankan fail 1-Klik untuk bacaan tepat Battery Health % & Cycle Count."
         },
         storage: [],
         network: {
-          wifi_adapter: "Semak melalui Skrip 1-Klik",
+          wifi_adapter: "Semak melalui Fail 1-Klik",
           wifi_connected: navigator.onLine,
           wifi_ssid: navigator.onLine ? "Tersambung" : "Offline",
           wifi_signal: "-",
@@ -1445,37 +1406,35 @@ null
       HW = getBrowserFallbackPayload();
     }
 
-    // =========================================================================
-    // 2. STATE: 12 CHECKPOINTS, INDIVIDUAL PORTS & PHOTO EVIDENCE
-    // =========================================================================
     const CHECK_ITEMS = [
-      { id: "battery",  label: "Bateri & Sistem Cas",              sub: "Kesihatan bateri, cycle count & cas masuk", photoCat: "Komponen Gagal Ujian QC" },
-      { id: "storage",  label: "Storage SSD / HDD (Health & Perf)", sub: "Health %, Performance % & kelajuan MB/s",  photoCat: "Komponen Gagal Ujian QC" },
-      { id: "ram_cpu",  label: "RAM, CPU & Grafik",                sub: "Kapasiti memori, driver & kestabilan",     photoCat: "Komponen Gagal Ujian QC" },
-      { id: "wifi_bt",  label: "WiFi & Bluetooth",                 sub: "Kad rangkaian, kekuatan signal & sambungan", photoCat: "Komponen Gagal Ujian QC" },
-      { id: "keyboard", label: "Keyboard (Papan Kekunci)",         sub: "Semua butang berfungsi tanpa lekat/mati",  photoCat: "Keyboard / Trackpad Bermasalah" },
-      { id: "trackpad", label: "Trackpad / Mouse & Klik",          sub: "Pergerakan kursor, klik kiri/kanan & skrol", photoCat: "Keyboard / Trackpad Bermasalah" },
-      { id: "screen",   label: "Skrin Paparan (Dead Pixel/Spot)",  sub: "Kecerahan, warna, tiada garis/tompok",     photoCat: "Isu Skrin (Garis / White Spot / Pecah)" },
-      { id: "speaker",  label: "Speaker Stereo (Kiri & Kanan)",    sub: "Bunyi jelas kiri/kanan & tiada pecah",     photoCat: "Komponen Gagal Ujian QC" },
-      { id: "webcam",   label: "Kamera (Webcam)",                  sub: "Imej kamera hadapan jelas & berfungsi",    photoCat: "Komponen Gagal Ujian QC" },
-      { id: "mic",      label: "Mikrofon",                         sub: "Rakaman suara jelas & gelombang aktif",    photoCat: "Komponen Gagal Ujian QC" },
-      { id: "ports",    label: "Port USB / Type-C / HDMI / Audio", sub: "Semua lubang port membaca peranti & cas",  photoCat: "Port USB / HDMI / Cas Rosak" },
-      { id: "thermal",  label: "Kipas, Casing & Skru Fizikal",     sub: "Kipas senyap, skru bawah cukup & casing elok", photoCat: "Skru Bawah Tak Cukup / Hilang" }
+      { id: "battery",  label: "Bateri & Sistem Cas",               sub: "Kesihatan bateri, cycle count & cas masuk", photoCat: "Komponen Bermasalah / Rosak" },
+      { id: "storage",  label: "Storage SSD / HDD (Health & Speed)", sub: "Health %, Performance % & kelajuan MB/s",  photoCat: "Komponen Bermasalah / Rosak" },
+      { id: "ram_cpu",  label: "RAM, CPU & Grafik",                 sub: "Kapasiti memori, driver & kestabilan",     photoCat: "Komponen Bermasalah / Rosak" },
+      { id: "wifi_bt",  label: "WiFi & Bluetooth",                  sub: "Kad rangkaian, kekuatan signal & sambungan", photoCat: "Komponen Bermasalah / Rosak" },
+      { id: "keyboard", label: "Keyboard (Papan Kekunci)",          sub: "Semua butang berfungsi tanpa lekat/mati",  photoCat: "Keyboard / Trackpad Bermasalah" },
+      { id: "trackpad", label: "Trackpad / Mouse & Klik",           sub: "Pergerakan kursor, klik kiri/kanan & skrol", photoCat: "Keyboard / Trackpad Bermasalah" },
+      { id: "screen",   label: "Skrin Paparan (Dead Pixel/Spot)",   sub: "Kecerahan, warna, tiada garis/tompok",     photoCat: "Isu Skrin (Garis / White Spot / Pecah)" },
+      { id: "speaker",  label: "Speaker Stereo (Kiri & Kanan)",     sub: "Bunyi jelas kiri/kanan & tiada pecah",     photoCat: "Komponen Bermasalah / Rosak" },
+      { id: "webcam",   label: "Kamera (Webcam)",                   sub: "Imej kamera hadapan jelas & berfungsi",    photoCat: "Komponen Bermasalah / Rosak" },
+      { id: "mic",      label: "Mikrofon",                          sub: "Rakaman suara jelas & gelombang aktif",    photoCat: "Komponen Bermasalah / Rosak" },
+      { id: "ports",    label: "Port USB / Type-C / HDMI / Audio",  sub: "Semua lubang port membaca peranti & cas",  photoCat: "Port USB / HDMI / Cas Rosak" },
+      { id: "thermal",  label: "Kipas, Casing & Skru Fizikal",      sub: "Kipas senyap, skru bawah cukup & casing elok", photoCat: "Skru Bawah Tak Cukup / Hilang" }
     ];
 
     const PORT_SLOTS = [
-      { id: "usba_1",  name: "Port USB-A #1",            hint: "Cucuk Pendrive QC / USB Mouse" },
-      { id: "usba_2",  name: "Port USB-A #2",            hint: "Pindah USB Mouse / Pendrive ke lubang ke-2" },
-      { id: "usba_3",  name: "Port USB-A #3",            hint: "Klik TIADA jika laptop cuma ada 2 USB-A" },
+      { id: "usba_1",  name: "Port USB-A #1",               hint: "Cucuk Pendrive / USB Mouse" },
+      { id: "usba_2",  name: "Port USB-A #2",               hint: "Pindah USB Mouse / Pendrive ke lubang ke-2" },
+      { id: "usba_3",  name: "Port USB-A #3",               hint: "Klik TIADA jika laptop cuma ada 2 USB-A" },
       { id: "usbc_1",  name: "Port USB-C / Thunderbolt #1", hint: "Uji guna kabel/hub/pendrive Type-C" },
       { id: "usbc_2",  name: "Port USB-C / Thunderbolt #2", hint: "Klik TIADA jika cuma ada 1 Type-C" },
-      { id: "charger", name: "Port Cas (Charger / MagSafe)", hint: "Cucuk adapter cas & pastikan lampu/cas naik" },
-      { id: "hdmi",    name: "Port HDMI / Display",      hint: "Cucuk kabel monitor luar (jika ada port HDMI)" },
-      { id: "audio",   name: "Audio Jack 3.5mm (AUX)",   hint: "Cucuk earphone & dengar bunyi kiri/kanan", hasAudioBtn: true },
-      { id: "lan_sd",  name: "Port LAN RJ45 / Slot SD",  hint: "Semak kabel LAN / kad SD jika berkenaan" }
+      { id: "charger", name: "Port Cas (Charger / MagSafe)", hint: "Cucuk adapter cas & pastikan cas masuk" },
+      { id: "hdmi",    name: "Port HDMI / Display",         hint: "Cucuk kabel monitor luar (jika ada port HDMI)" },
+      { id: "audio",   name: "Audio Jack 3.5mm (Earphone)", hint: "Cucuk earphone & uji bunyi kiri/kanan", hasAudioBtn: true },
+      { id: "lan_sd",  name: "Port LAN RJ45 / Slot SD",     hint: "Semak kabel LAN / kad SD jika berkenaan" }
     ];
 
     const PHOTO_CATEGORIES = [
+      "Keadaan Fizikal Keseluruhan (Elok)",
       "Skru Bawah Tak Cukup / Hilang",
       "Casing Pecah / Retak / Calar",
       "Isu Skrin (Garis / White Spot / Pecah)",
@@ -1483,17 +1442,13 @@ null
       "Keyboard / Trackpad Bermasalah",
       "Engsel (Hinge) Longgar / Patah",
       "Kesan Masuk Air / Karat",
-      "Komponen Gagal Ujian QC",
-      "Keadaan Siap Repair (Bukti Elok)"
+      "Komponen Bermasalah / Rosak"
     ];
 
     const state = {
       meta: {
-        shop: "Kedai Repair Hazwan",
-        shopContact: "",
-        jobNo: "",
-        customer: "",
-        tech: "",
+        owner: "",
+        purpose: "Semakan Kesihatan Peranti Sendiri",
         notes: ""
       },
       checks: {},
@@ -1518,16 +1473,20 @@ null
       state.ports[p.id] = "pending";
     });
 
-    // Auto-prefill statuses from 1-click Hardware Telemetry
+    function cleanSerialDisplay(sn) {
+      if (!sn) return "-";
+      if (/^(default string|to be filled by o\.e\.m\.|system serial number|none|0)$/i.test(String(sn).trim())) {
+        return "Custom PC (Tiada S/N OEM)";
+      }
+      return sn;
+    }
+
     function applyAutoTelemetryChecks() {
-      // 1. Battery & Charger
       const b = HW.battery || {};
       if (b.has_battery) {
         const pct = Number(b.health_percent || 0);
         const cyc = b.cycle_count != null && b.cycle_count !== "" ? ` • Cycle: ${b.cycle_count}` : "";
-        if (b.ac_connected === true) {
-          state.ports.charger = "pass";
-        }
+        if (b.ac_connected === true) state.ports.charger = "pass";
         if (pct >= 78) {
           state.checks.battery = "pass";
           state.details.battery = `Health ${pct}%${cyc} (${b.status || "OK"})`;
@@ -1536,18 +1495,17 @@ null
           state.details.battery = `Health ${pct}% (Sederhana/Haus)${cyc}`;
         } else if (pct > 0) {
           state.checks.battery = "fail";
-          state.details.battery = `Health ${pct}% (Lemah — Disaran Tukar)${cyc}`;
+          state.details.battery = `Health ${pct}% (Lemah — Disaran Tukar Bateri)${cyc}`;
         } else {
           state.checks.battery = b.status && /normal|ok|good|charging|discharging|charged/i.test(b.status) ? "pass" : "warn";
           state.details.battery = `Cas Semasa: ${b.charge_percent ?? "-"}%${cyc} (${b.condition || b.status || "Dikesan"})`;
         }
       } else if (HW.scan_mode !== "browser_manual") {
         state.checks.battery = "na";
-        state.details.battery = "Tiada Bateri (Desktop PC / iMac AC Power)";
+        state.details.battery = "Tiada Bateri (Desktop PC / iMac Kuasa AC)";
         state.ports.charger = "na";
       }
 
-      // 2. Storage SSD / HDD Health % & Performance %
       const disks = Array.isArray(HW.storage) ? HW.storage : [];
       if (disks.length > 0) {
         const anyBad = disks.some(d => /fail|unhealthy|bad|critical|error/i.test(d.health || "") || (d.health_percent != null && Number(d.health_percent) < 55));
@@ -1562,19 +1520,15 @@ null
         state.details.storage = summary;
       }
 
-      // 3. RAM & CPU
       if (HW.scan_mode !== "browser_manual" && HW.cpu && HW.cpu.name) {
         const badDrivers = (HW.peripherals && Array.isArray(HW.peripherals.problem_drivers)) ? HW.peripherals.problem_drivers : [];
         state.checks.ram_cpu = badDrivers.length > 0 ? "warn" : "pass";
         state.details.ram_cpu = `${HW.cpu.name} • RAM ${HW.ram ? HW.ram.total_gb : "-"}`;
       }
 
-      // 4. WiFi & Bluetooth
       const net = HW.network || {};
       if (HW.scan_mode !== "browser_manual") {
-        if (net.ethernet_connected) {
-          state.ports.lan_sd = "pass";
-        }
+        if (net.ethernet_connected) state.ports.lan_sd = "pass";
         if (net.wifi_adapter && net.wifi_adapter !== "Tiada") {
           state.checks.wifi_bt = net.wifi_connected ? "pass" : "warn";
           const sig = net.wifi_signal && net.wifi_signal !== "-" ? ` (${net.wifi_signal})` : "";
@@ -1585,11 +1539,10 @@ null
           state.details.wifi_bt = "Sambungan LAN / Ethernet Aktif";
         } else {
           state.checks.wifi_bt = "warn";
-          state.details.wifi_bt = "Tiada kad WiFi dikesan / Sila semak adapter";
+          state.details.wifi_bt = "Tiada kad WiFi dikesan";
         }
       }
 
-      // 5. Auto-mark USB Port #1 if USB devices (Pendrive QC / USB Mouse) were detected during scan!
       const usbDevs = (HW.peripherals && Array.isArray(HW.peripherals.usb_devices)) ? HW.peripherals.usb_devices : [];
       if (usbDevs.length > 0) {
         if (/mac/i.test(HW.os_family || "") && /MacBook/i.test((HW.system && HW.system.model) || "")) {
@@ -1597,15 +1550,12 @@ null
         } else {
           state.ports.usba_1 = "pass";
         }
-        if (usbDevs.length >= 2) {
-          state.ports.usba_2 = "pass";
-        }
+        if (usbDevs.length >= 2) state.ports.usba_2 = "pass";
       }
     }
 
     applyAutoTelemetryChecks();
 
-    // Restore saved state if opened from a saved HTML file
     try {
       const savedRaw = document.getElementById("qc-saved-state").textContent.trim();
       if (savedRaw && savedRaw !== "null") {
@@ -1619,19 +1569,9 @@ null
           if (parsed.keyboard) Object.assign(state.keyboard, parsed.keyboard);
           if (parsed.trackpad) Object.assign(state.trackpad, parsed.trackpad);
         }
-      } else {
-        const cachedShop = localStorage.getItem("kk_qc_shop");
-        const cachedContact = localStorage.getItem("kk_qc_contact");
-        const cachedTech = localStorage.getItem("kk_qc_tech");
-        if (cachedShop) state.meta.shop = cachedShop;
-        if (cachedContact) state.meta.shopContact = cachedContact;
-        if (cachedTech) state.meta.tech = cachedTech;
       }
     } catch (e) {}
 
-    // =========================================================================
-    // 3. RENDER AUTO-SCAN HARDWARE PANELS (WITH SSD HEALTH % & PERFORMANCE %)
-    // =========================================================================
     function esc(str) {
       return String(str == null || str === "" ? "-" : str)
         .replace(/&/g, "&amp;")
@@ -1654,21 +1594,22 @@ null
       const net = HW.network || {};
       const per = HW.peripherals || {};
 
+      const cleanSn = cleanSerialDisplay(sys.serial_number);
       const dt = HW.scanned_at ? new Date(HW.scanned_at) : new Date();
       const dateStr = isNaN(dt.getTime()) ? String(HW.scanned_at) : dt.toLocaleString("ms-MY", { dateStyle: "medium", timeStyle: "short" });
       document.getElementById("scan-timestamp-badge").textContent = "Diimbas: " + dateStr;
       document.getElementById("os-family-badge").textContent = (HW.os_family || "OS") + (HW.scan_mode === "browser_manual" ? " • Mod Manual" : " • Auto-Scan 1-Klik");
-      document.getElementById("p-date").textContent = "Tarikh QC: " + dateStr;
+      document.getElementById("p-date").textContent = "Tarikh Ujian: " + dateStr;
 
-      const fullModel = [sys.manufacturer, sys.model].filter(Boolean).join(" ").replace(/\s+/g, " ").trim() || "Komputer Pelanggan";
+      const fullModel = [sys.manufacturer, sys.model].filter(Boolean).join(" ").replace(/\s+/g, " ").trim() || "Komputer";
       document.getElementById("sum-model").textContent = sys.model || fullModel;
-      document.getElementById("sum-serial").textContent = "S/N: " + (sys.serial_number || "-");
+      document.getElementById("sum-serial").textContent = "S/N: " + cleanSn;
 
       const gpuText = gpus.map(g => g.name + (g.vram_gb ? ` (${g.vram_gb}GB)` : "")).join(" / ");
       const resText = gpus.map(g => g.resolution).filter(r => r && r !== "-").join(", ") || `${window.screen.width}x${window.screen.height}`;
       document.getElementById("kv-system").innerHTML = [
         kvRow("Jenama & Model", fullModel),
-        kvRow("Jenis / No. Siri", `${sys.device_type || "Komputer"} • ${sys.serial_number || "-"}`),
+        kvRow("Jenis / No. Siri", `${sys.device_type || "Komputer"} • ${cleanSn}`),
         kvRow("Sistem Operasi", `${sys.os_name || "-"} (${sys.os_version || "-"})`),
         kvRow("Status Lesen OS", sys.os_activated || "-"),
         kvRow("Pemproses (CPU)", cpu.name || "-"),
@@ -1676,7 +1617,6 @@ null
         kvRow("Resolusi Skrin", resText)
       ].join("");
 
-      // Battery KV
       const batBadge = document.getElementById("bat-badge");
       if (bat.has_battery) {
         const pct = Number(bat.health_percent || 0);
@@ -1713,7 +1653,6 @@ null
         ].join("");
       }
 
-      // RAM + Rich SSD / HDD Health % & Performance % Cards
       const ramSlots = (ram.slots_used && ram.slots_total && ram.slots_total !== "-") ? ` (${ram.slots_used}/${ram.slots_total} slot)` : "";
       const ramModulesText = Array.isArray(ram.modules) && ram.modules.length
         ? ram.modules.map(m => `${m.capacity_gb || "?"}GB ${m.type || ""} ${m.speed || ""}`.trim()).join(" + ")
@@ -1790,13 +1729,12 @@ null
         }).join("");
       } else {
         document.getElementById("sum-storage").textContent = "-";
-        document.getElementById("sum-storage-sub").textContent = "Jalankan skrip 1-klik";
+        document.getElementById("sum-storage-sub").textContent = "Jalankan fail 1-klik";
         dBadge.className = "badge badge-neutral";
         dBadge.textContent = "PERLU SKRIP";
-        diskContainer.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-top:8px;">Jalankan fail 1-Klik dalam Pendrive untuk laporan penuh Health % &amp; Performance MB/s SSD/HDD.</div>`;
+        diskContainer.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-top:8px;">Jalankan fail 1-Klik untuk laporan penuh Health % &amp; Performance MB/s SSD/HDD.</div>`;
       }
 
-      // Network & Peripherals KV
       const netBadge = document.getElementById("net-badge");
       const netOk = net.wifi_connected || net.internet_ping_ok || (net.wifi_adapter && net.wifi_adapter !== "Tiada");
       netBadge.className = "badge " + (net.wifi_connected || net.internet_ping_ok ? "badge-pass" : (netOk ? "badge-warn" : "badge-neutral"));
@@ -1804,12 +1742,12 @@ null
 
       const cams = Array.isArray(per.cameras) && per.cameras.length ? per.cameras.join(", ") : "Tiada / Belum Dikesan";
       const auds = Array.isArray(per.audio_devices) && per.audio_devices.length ? per.audio_devices.slice(0, 2).join(", ") : "Standard Audio";
-      const usbs = Array.isArray(per.usb_devices) && per.usb_devices.length ? per.usb_devices.join(", ") : "Tiada peranti USB luar semasa scan";
+      const usbs = Array.isArray(per.usb_devices) && per.usb_devices.length ? per.usb_devices.join(", ") : "Tiada peranti USB luar semasa imbasan";
 
       document.getElementById("kv-network").innerHTML = [
         kvRow("Adapter WiFi", net.wifi_adapter || "-"),
         kvRow("Sambungan WiFi / Signal", net.wifi_connected ? `${net.wifi_ssid || "Tersambung"} (${net.wifi_signal || "Aktif"})` : "Belum Disambung ke WiFi"),
-        kvRow("Ujian Ping Internet", net.internet_ping_ok ? `Berjaya (${net.internet_latency_ms ? net.internet_latency_ms + " ms" : "Aktif"})` : "Offline (Mod Tanpa Internet)"),
+        kvRow("Ujian Ping Internet", net.internet_ping_ok ? `Berjaya (${net.internet_latency_ms ? net.internet_latency_ms + " ms" : "Aktif"})` : "Offline"),
         kvRow("Bluetooth", net.bluetooth_present === true ? `Ada (${net.bluetooth_status || "OK"})` : (net.bluetooth_present === false ? "Tiada" : "-")),
         kvRow("Peranti USB Terbaca", usbs),
         kvRow("Driver Kamera & Audio", `${cams} • ${auds}`)
@@ -1817,12 +1755,11 @@ null
 
       const usbBanner = document.getElementById("detected-usb-banner");
       if (Array.isArray(per.usb_devices) && per.usb_devices.length > 0) {
-        usbBanner.textContent = `✓ Peranti USB terbaca semasa scan (${per.usb_devices.length}): ${per.usb_devices.join(" • ")}`;
+        usbBanner.textContent = `✓ Peranti USB terbaca semasa imbasan (${per.usb_devices.length}): ${per.usb_devices.join(" • ")}`;
       } else {
         usbBanner.textContent = "";
       }
 
-      // Driver Warning Banner
       const badDrivers = Array.isArray(per.problem_drivers) ? per.problem_drivers : [];
       const alertEl = document.getElementById("driver-alert-container");
       if (badDrivers.length > 0) {
@@ -1832,14 +1769,12 @@ null
         </div>`;
       } else if (HW.scan_mode !== "browser_manual") {
         alertEl.innerHTML = `<div class="alert-box ok">
-          <strong>✓ Semakan Driver Perkakasan:</strong> Tiada peranti bermasalah atau tanda seru kuning dikesan pada sistem operasi.
+          <strong>✓ Semakan Driver Perkakasan:</strong> Semua driver lengkap &amp; tiada tanda seru kuning dikesan pada sistem operasi.
         </div>`;
       }
     }
 
-    // =========================================================================
-    // 4. INTERACTIVE KEYBOARD TESTER
-    // =========================================================================
+    // Keyboard Tester
     const LAYOUT_WIN = [
       [
         { c: "Escape", l: "Esc" }, { c: "F1", l: "F1" }, { c: "F2", l: "F2" }, { c: "F3", l: "F3" },
@@ -2039,9 +1974,7 @@ null
       if (keyEl) keyEl.classList.remove("active");
     });
 
-    // =========================================================================
-    // 5. OFFLINE WEBAUDIO STEREO SPEAKER & BASS SWEEP TESTER
-    // =========================================================================
+    // Speaker & Audio
     let audioCtx = null;
     function ensureAudio() {
       if (!audioCtx) {
@@ -2106,9 +2039,7 @@ null
       }
     }
 
-    // =========================================================================
-    // 6. TRACKPAD / MOUSE TEST ZONE
-    // =========================================================================
+    // Trackpad
     function initTrackpadZone() {
       const zone = document.getElementById("trackpad-zone");
       const refreshTp = () => {
@@ -2142,9 +2073,7 @@ null
       refreshTp();
     }
 
-    // =========================================================================
-    // 7. WEBCAM & MICROPHONE LIVE TESTER (+ SNAPSHOT TO PHOTO EVIDENCE)
-    // =========================================================================
+    // Webcam & Mic
     let mediaStream = null;
     let micRaf = null;
 
@@ -2229,16 +2158,14 @@ null
       state.photos.push({
         id: "ph_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         dataUrl,
-        category: "Keadaan Siap Repair (Bukti Elok)",
-        caption: "Tangkapan kamera ujian QC"
+        category: "Keadaan Fizikal Keseluruhan (Elok)",
+        caption: "Tangkapan kamera ujian diagnostik"
       });
       renderPhotos();
       document.getElementById("photo-evidence-section").scrollIntoView({ behavior: "smooth" });
     }
 
-    // =========================================================================
-    // 8. FULLSCREEN DEAD PIXEL TESTER
-    // =========================================================================
+    // Fullscreen Dead Pixel Tester
     const PIXEL_COLORS = [
       { bg: "#000000", name: "Hitam (Cek Backlight Bleed / Stuck Pixel)" },
       { bg: "#ffffff", name: "Putih (Cek White Spot / Dead Pixel / Kotoran)" },
@@ -2283,29 +2210,21 @@ null
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     }
 
-    // =========================================================================
-    // 9. PORT-BY-PORT GUIDED TESTER + LIVE SENSORS (CHARGER & DUAL MONITOR)
-    // =========================================================================
+    // Port-by-Port Guided Tester
     function setPortStatus(portId, status) {
       state.ports[portId] = status;
       syncPortsToChecklist();
       renderPortsGrid();
-      if (status === "fail") {
-        // Offer instant photo evidence upload if a port is broken
-        pendingPhotoDefaultCat = "Port USB / HDMI / Cas Rosak";
-      }
+      if (status === "fail") pendingPhotoDefaultCat = "Port USB / HDMI / Cas Rosak";
     }
 
     function syncPortsToChecklist() {
       const passList = [];
       const failList = [];
-      let pendingCount = 0;
-
       PORT_SLOTS.forEach(p => {
         const st = state.ports[p.id] || "pending";
         if (st === "pass") passList.push(p.name.replace("Port ", ""));
         else if (st === "fail") failList.push(p.name.replace("Port ", "") + " (ROSAK)");
-        else if (st === "pending") pendingCount++;
       });
 
       if (failList.length > 0) {
@@ -2341,14 +2260,12 @@ null
     }
 
     function triggerUsbReadDialog() {
-      document.getElementById("usb-Verify-input").click();
+      document.getElementById("usb-verify-input").click();
     }
 
     function handleUsbFileVerify(files) {
       if (files && files.length > 0) {
-        const msg = document.getElementById("live-port-sensor-msg");
-        msg.textContent = `✓ Bacaan fail USB disahkan ("${files[0].name}")! Sila klik LULUS pada nombor port USB yang baru dicucuk.`;
-        // Auto-mark next pending USB port as pass for convenience
+        document.getElementById("live-port-sensor-msg").textContent = `✓ Bacaan fail USB disahkan ("${files[0].name}")! Port USB seterusnya ditanda LULUS.`;
         const nextUsb = ["usba_1", "usba_2", "usba_3", "usbc_1", "usbc_2"].find(id => state.ports[id] === "pending");
         if (nextUsb) setPortStatus(nextUsb, "pass");
       }
@@ -2360,26 +2277,22 @@ null
         setPortStatus("hdmi", "pass");
         msg.textContent = "✓ Monitor kedua (Extended Display) berjaya dikesan secara live! Port HDMI/Display ditanda LULUS.";
       } else {
-        msg.textContent = "ℹ️ Tiada monitor kedua (Extended) dikesan ketika ini. Jika monitor kedua memaparkan skrin Duplicate, klik LULUS pada Port HDMI secara manual.";
+        msg.textContent = "ℹ️ Tiada monitor kedua (Extended) dikesan ketika ini. Jika guna mod Duplicate, klik LULUS pada Port HDMI secara manual.";
       }
     }
 
-    // Live Charger Plug-in Detection via Web Battery API (Chrome/Edge)
     if (navigator.getBattery) {
       navigator.getBattery().then(bat => {
-        const onChargeChange = () => {
+        bat.addEventListener("chargingchange", () => {
           if (bat.charging) {
             setPortStatus("charger", "pass");
             document.getElementById("live-port-sensor-msg").textContent = "⚡ Kuasa pengecas masuk dikesan secara LIVE! Port Cas ditanda LULUS.";
           }
-        };
-        bat.addEventListener("chargingchange", onChargeChange);
+        });
       }).catch(() => {});
     }
 
-    // =========================================================================
-    // 10. PHOTO EVIDENCE MODULE (OFFLINE COMPRESSION + PRINT APPENDIX)
-    // =========================================================================
+    // Photo Evidence Module
     let pendingPhotoDefaultCat = PHOTO_CATEGORIES[0];
 
     function openPhotoPicker(defaultCategory) {
@@ -2393,22 +2306,12 @@ null
       openPhotoPicker(category);
     }
 
-    function handleDragOver(e) {
-      e.preventDefault();
-      document.getElementById("photo-dropzone").classList.add("dragover");
-    }
-
-    function handleDragLeave(e) {
-      e.preventDefault();
-      document.getElementById("photo-dropzone").classList.remove("dragover");
-    }
-
+    function handleDragOver(e) { e.preventDefault(); document.getElementById("photo-dropzone").classList.add("dragover"); }
+    function handleDragLeave(e) { e.preventDefault(); document.getElementById("photo-dropzone").classList.remove("dragover"); }
     function handleDrop(e) {
       e.preventDefault();
       document.getElementById("photo-dropzone").classList.remove("dragover");
-      if (e.dataTransfer && e.dataTransfer.files) {
-        handlePhotoFiles(e.dataTransfer.files);
-      }
+      if (e.dataTransfer && e.dataTransfer.files) handlePhotoFiles(e.dataTransfer.files);
     }
 
     function compressImageFile(file) {
@@ -2418,8 +2321,7 @@ null
           const img = new Image();
           img.onload = () => {
             const maxDim = 1100;
-            let w = img.width;
-            let h = img.height;
+            let w = img.width, h = img.height;
             if (w > maxDim || h > maxDim) {
               if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
               else { w = Math.round((w * maxDim) / h); h = maxDim; }
@@ -2459,10 +2361,7 @@ null
 
     function updatePhotoMeta(id, field, val) {
       const ph = state.photos.find(p => p.id === id);
-      if (ph) {
-        ph[field] = val;
-        renderPrintPhotos();
-      }
+      if (ph) { ph[field] = val; renderPrintPhotos(); }
     }
 
     function deletePhoto(id) {
@@ -2483,14 +2382,14 @@ null
         return `
           <div class="photo-card">
             <div class="photo-img-wrap">
-              <img src="${p.dataUrl}" alt="Bukti QC ${idx + 1}" />
-              <button type="button" class="photo-del-btn" onclick="deletePhoto('${p.id}')" title="Padam gambar ini">✕ Padam</button>
+              <img src="${p.dataUrl}" alt="Gambar ${idx + 1}" />
+              <button type="button" class="photo-del-btn" onclick="deletePhoto('${p.id}')">✕ Padam</button>
             </div>
             <div class="photo-body">
               <select onchange="updatePhotoMeta('${p.id}', 'category', this.value)">${opts}</select>
               <input
                 type="text"
-                placeholder="Catatan (cth: 2 skru bawah tiada sejak diterima)"
+                placeholder="Catatan (cth: 2 skru bawah tiada / keadaan luaran bersih)"
                 value="${esc(p.caption || "")}"
                 oninput="updatePhotoMeta('${p.id}', 'caption', this.value)"
               />
@@ -2498,7 +2397,6 @@ null
           </div>
         `;
       }).join("");
-
       renderPrintPhotos();
     }
 
@@ -2516,22 +2414,20 @@ null
           <img src="${p.dataUrl}" alt="Bukti ${i + 1}" />
           <div class="print-photo-cap">
             <strong>#${i + 1} ${esc(p.category)}</strong><br />
-            <span>${esc(p.caption || "Bukti pemeriksaan fizikal / QC")}</span>
+            <span>${esc(p.caption || "Lampiran pemeriksaan fizikal")}</span>
           </div>
         </div>
       `).join("");
     }
 
-    // =========================================================================
-    // 11. MASTER CHECKLIST, OVERALL SCORE & EXPORT / PRINT SYNC
-    // =========================================================================
+    // Master Checklist & Dynamic CTA
     function setCheckStatus(id, status) {
       state.checks[id] = status;
       if (state.details[id] === "-" || !state.details[id]) {
         const labels = {
           pass: "Telah diuji & berfungsi dengan baik",
-          warn: "Berfungsi dengan catatan/perhatian (Rujuk nota/gambar)",
-          fail: "Bermasalah / Gagal QC (Rujuk nota/gambar bukti)",
+          warn: "Berfungsi dengan catatan/perhatian",
+          fail: "Bermasalah / Perlu pembaikan",
           na: "Tidak berkaitan bagi peranti ini"
         };
         state.details[id] = labels[status] || "-";
@@ -2549,7 +2445,7 @@ null
         if (state.checks[item.id] === "pending") {
           state.checks[item.id] = "pass";
           if (!state.details[item.id] || state.details[item.id] === "-") {
-            state.details[item.id] = "Telah diperiksa oleh juruteknik — Lulus";
+            state.details[item.id] = "Telah diuji — Berfungsi dengan baik";
           }
         }
       });
@@ -2559,7 +2455,7 @@ null
     function statusLabel(st) {
       if (st === "pass") return { text: "LULUS", cls: "badge-pass" };
       if (st === "warn") return { text: "PERHATIAN", cls: "badge-warn" };
-      if (st === "fail") return { text: "GAGAL / ROSAK", cls: "badge-fail" };
+      if (st === "fail") return { text: "BERMASALAH", cls: "badge-fail" };
       if (st === "na")   return { text: "TIADA (N/A)", cls: "badge-neutral" };
       return { text: "BELUM DIUJI", cls: "badge-neutral" };
     }
@@ -2581,13 +2477,9 @@ null
 
     function renderChecklist() {
       const grid = document.getElementById("checklist-grid");
-      let doneCount = 0;
-      let failCount = 0;
-      let warnCount = 0;
+      let doneCount = 0, failCount = 0, warnCount = 0;
 
-      const cardsHtml = [];
-
-      CHECK_ITEMS.forEach(item => {
+      const cardsHtml = CHECK_ITEMS.map(item => {
         const st = state.checks[item.id] || "pending";
         if (st !== "pending") doneCount++;
         if (st === "fail") failCount++;
@@ -2595,7 +2487,7 @@ null
 
         const showIssueTools = (st === "fail" || st === "warn");
 
-        cardsHtml.push(`
+        return `
           <div class="check-item">
             <div class="check-item-top">
               <div>
@@ -2614,15 +2506,15 @@ null
                 <input
                   type="text"
                   style="flex:1;font-size:12px;padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;background:#fff;"
-                  placeholder="Tulis butiran isu (cth: Tak cukup 2 skru bawah / USB kanan longgar)"
+                  placeholder="Tulis catatan isu (cth: Tak cukup 2 skru bawah / bateri cepat habis)"
                   value="${esc(state.details[item.id] !== '-' ? state.details[item.id] : '')}"
                   oninput="updateCheckDetail('${item.id}', this.value)"
                 />
-                <button type="button" class="btn-sm" onclick="openPhotoPicker('${item.photoCat}')">📸 + Gambar Bukti</button>
+                <button type="button" class="btn-sm" onclick="openPhotoPicker('${item.photoCat}')">📸 + Gambar</button>
               </div>
             ` : ""}
           </div>
-        `);
+        `;
       });
 
       grid.innerHTML = cardsHtml.join("");
@@ -2641,75 +2533,59 @@ null
       const pBadge = document.getElementById("p-overall-badge");
       document.getElementById("sum-qc-progress").textContent = `${doneCount} / ${CHECK_ITEMS.length} komponen diperiksa`;
 
+      const ctaBanner = document.getElementById("cta-banner");
+      const ctaHead = document.getElementById("cta-headline");
+      const ctaSub = document.getElementById("cta-subtext");
+
+      if (failCount > 0 || warnCount > 0) {
+        ctaBanner.className = "brand-cta brand-cta-warn no-print";
+        ctaHead.textContent = "⚠️ Ada Komponen Komputer / Laptop Anda Yang Memerlukan Perhatian?";
+        ctaSub.textContent = "Jangan biarkan kerosakan kecil melarat. Dapatkan khidmat pemeriksaan lanjut, tukar bateri/skrin/keyboard, naik taraf SSD atau baik pulih profesional di www.okcsjb.com.";
+      } else {
+        ctaBanner.className = "brand-cta no-print";
+        ctaHead.textContent = "Perlukan Khidmat Baik Pulih, Servis atau Naik Taraf PC, Laptop & MacBook?";
+        ctaSub.textContent = "Alat ujian 1-klik ini dibangunkan & disediakan secara percuma oleh Hazwan Hamid. Untuk servis penyelenggaraan berkala, tukar thermal paste, naik taraf SSD/RAM atau repair komputer & MacBook, layari www.okcsjb.com.";
+      }
+
       if (failCount > 0) {
-        sumStatus.textContent = `ISU DIKESAN (${failCount})`;
+        sumStatus.textContent = `ADA ISU (${failCount})`;
         sumStatus.style.color = "var(--danger)";
-        pBadge.innerHTML = `<span class="badge badge-fail">KEPUTUSAN QC: ADA ISU PERKAKASAN (${failCount})</span>`;
+        pBadge.innerHTML = `<span class="badge badge-fail">KEPUTUSAN: ISU PERKAKASAN DIKESAN (${failCount})</span>`;
       } else if (doneCount === CHECK_ITEMS.length && warnCount === 0) {
         sumStatus.textContent = "LULUS PENUH ✓";
         sumStatus.style.color = "var(--accent)";
-        pBadge.innerHTML = `<span class="badge badge-pass">KEPUTUSAN QC: LULUS PENUH (100% VERIFIED)</span>`;
+        pBadge.innerHTML = `<span class="badge badge-pass">KEPUTUSAN: SEMUA KOMPONEN LULUS (100% OK)</span>`;
       } else if (doneCount === CHECK_ITEMS.length && warnCount > 0) {
         sumStatus.textContent = "LULUS + CATATAN";
         sumStatus.style.color = "var(--warn)";
-        pBadge.innerHTML = `<span class="badge badge-warn">KEPUTUSAN QC: LULUS DENGAN PERHATIAN</span>`;
+        pBadge.innerHTML = `<span class="badge badge-warn">KEPUTUSAN: LULUS DENGAN PERHATIAN</span>`;
       } else {
         sumStatus.textContent = "DALAM UJIAN";
         sumStatus.style.color = "var(--text)";
-        pBadge.innerHTML = `<span class="badge badge-info">LAPORAN PEMERIKSAAN QC (${doneCount}/${CHECK_ITEMS.length})</span>`;
+        pBadge.innerHTML = `<span class="badge badge-info">LAPORAN DIAGNOSTIK (${doneCount}/${CHECK_ITEMS.length})</span>`;
       }
     }
 
     function syncMeta() {
-      state.meta.shop = document.getElementById("inp-shop").value.trim() || "Kedai Repair Hazwan";
-      state.meta.shopContact = document.getElementById("inp-shop-contact").value.trim();
-      state.meta.jobNo = document.getElementById("inp-jobno").value.trim();
-      state.meta.customer = document.getElementById("inp-customer").value.trim();
-      state.meta.tech = document.getElementById("inp-tech").value.trim();
+      state.meta.owner = document.getElementById("inp-owner").value.trim();
+      state.meta.purpose = document.getElementById("inp-purpose").value;
       state.meta.notes = document.getElementById("inp-notes").value.trim();
-
-      try {
-        localStorage.setItem("kk_qc_shop", state.meta.shop);
-        localStorage.setItem("kk_qc_contact", state.meta.shopContact);
-        localStorage.setItem("kk_qc_tech", state.meta.tech);
-      } catch (e) {}
 
       const sys = HW.system || {};
       const fullModel = [sys.manufacturer, sys.model].filter(Boolean).join(" ").trim() || "-";
 
-      document.getElementById("p-shop-name").textContent = state.meta.shop;
-      document.getElementById("p-shop-phone").textContent = state.meta.shopContact
-        ? `${state.meta.shopContact} • Sijil Pemeriksaan Kualiti (Post-Repair QC)`
-        : "Sijil Rasmi Pemeriksaan Kualiti Perkakasan (Post-Repair QC)";
-      document.getElementById("p-job-no").textContent = "NO. JOBSHEET: " + (state.meta.jobNo || "-");
-      document.getElementById("p-customer").textContent = state.meta.customer || "Pelanggan Walk-in";
       document.getElementById("p-device").textContent = fullModel;
-      document.getElementById("p-serial").textContent = sys.serial_number || "-";
-      document.getElementById("p-tech").textContent = state.meta.tech || "-";
-      document.getElementById("p-sig-tech").textContent = (state.meta.tech ? state.meta.tech + " — " : "") + state.meta.shop;
-      document.getElementById("p-notes").textContent = state.meta.notes || "Semua pemeriksaan standard telah dijalankan mengikut SOP kedai.";
+      document.getElementById("p-serial").textContent = cleanSerialDisplay(sys.serial_number);
+      document.getElementById("p-owner").textContent = state.meta.owner || "-";
+      document.getElementById("p-purpose").textContent = state.meta.purpose || "Semakan Kesihatan Peranti";
+      document.getElementById("p-notes").textContent = state.meta.notes || "Tiada catatan tambahan.";
     }
 
     function hydrateFormInputs() {
-      document.getElementById("inp-shop").value = state.meta.shop || "Kedai Repair Hazwan";
-      document.getElementById("inp-shop-contact").value = state.meta.shopContact || "";
-      document.getElementById("inp-jobno").value = state.meta.jobNo || "";
-      document.getElementById("inp-customer").value = state.meta.customer || "";
-      document.getElementById("inp-tech").value = state.meta.tech || "";
+      document.getElementById("inp-owner").value = state.meta.owner || "";
+      document.getElementById("inp-purpose").value = state.meta.purpose || "Semakan Kesihatan Peranti Sendiri";
       document.getElementById("inp-notes").value = state.meta.notes || "";
       syncMeta();
-    }
-
-    // =========================================================================
-    // 12. SAVE STANDALONE HTML & EXPORT KIRAKEDAI JSON (INCLUDING PHOTOS)
-    // =========================================================================
-    function makeSafeFilename(prefix, ext) {
-      const sys = HW.system || {};
-      const job = state.meta.jobNo ? state.meta.jobNo : "";
-      const sn = (sys.serial_number && !/Perlu Skrip/i.test(sys.serial_number)) ? sys.serial_number : (sys.model || "Device");
-      const raw = [prefix, job, sn].filter(Boolean).join("-");
-      const clean = raw.replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/_+/g, "_").slice(0, 75);
-      return clean + "." + ext;
     }
 
     function saveCompletedHtml() {
@@ -2723,48 +2599,12 @@ null
       }
       const htmlStr = "<!DOCTYPE html>\n" + clone.outerHTML;
       const blob = new Blob([htmlStr], { type: "text/html;charset=utf-8" });
-      triggerDownload(blob, makeSafeFilename("QC-Report", "html"));
-    }
-
-    function exportKiraKedaiJson() {
-      syncMeta();
       const sys = HW.system || {};
-      const payload = {
-        schema_version: "kirakedai.qc.v2",
-        exported_at: new Date().toISOString(),
-        jobsheet_link: {
-          job_no: state.meta.jobNo || null,
-          customer_name: state.meta.customer || null,
-          technician_name: state.meta.tech || null,
-          shop_name: state.meta.shop || null,
-          brand: sys.manufacturer || "",
-          device_model: sys.model || "",
-          serial_no: sys.serial_number || "",
-          equipment_type: sys.device_type || ""
-        },
-        qc_summary: {
-          overall_passed: Object.values(state.checks).every(v => v !== "fail"),
-          checks: state.checks,
-          details: state.details,
-          ports: state.ports,
-          notes: state.meta.notes
-        },
-        photo_evidence: state.photos.map(p => ({
-          category: p.category,
-          caption: p.caption,
-          image_data: p.dataUrl
-        })),
-        hardware_telemetry: HW
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
-      triggerDownload(blob, makeSafeFilename("KiraKedai-QC", "json"));
-    }
-
-    function triggerDownload(blob, filename) {
+      const cleanModel = (sys.model || "Peranti").replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 45);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = filename;
+      a.download = `Laporan-Diagnostik-${cleanModel}.html`;
       document.body.appendChild(a);
       a.click();
       setTimeout(() => {

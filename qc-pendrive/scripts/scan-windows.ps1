@@ -1,7 +1,6 @@
 ﻿# =============================================================================
-# KiraKedai Offline 1-Click Hardware Diagnostic & QC Scanner (Windows 10 / 11)
-# Includes: Battery Health/Cycles, SSD Health % & Real Read/Write MB/s Benchmark,
-#           RAM Slots, WiFi Signal, USB Devices & Device Manager Driver Check
+# Hazwan Hamid (www.okcsjb.com) — Free 1-Click PC & Laptop Hardware Diagnostic
+# Compatible with Windows 10 & Windows 11 (PowerShell 5.1+)
 # =============================================================================
 
 $ErrorActionPreference = "SilentlyContinue"
@@ -9,7 +8,7 @@ $ErrorActionPreference = "SilentlyContinue"
 
 $ScriptDir    = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $RootDir      = Split-Path -Parent $ScriptDir
-$TemplateFile = Join-Path $RootDir "templates\qc-template.html"
+$TemplateFile = Join-Path $RootDir "templates\diagnostic-template.html"
 $ReportsDir   = Join-Path $RootDir "Reports"
 
 if (-not (Test-Path $TemplateFile)) {
@@ -21,22 +20,34 @@ if (-not (Test-Path $ReportsDir)) {
     New-Item -ItemType Directory -Path $ReportsDir -Force | Out-Null
 }
 
-# Check if running with Administrator privileges
 $isAdmin = $false
 try {
     $currentPrincipal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
     $isAdmin = $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 } catch {}
 
-Write-Host "  [1/6] Mengimbas Sistem, Model, BIOS & Lesen Windows..." -ForegroundColor Cyan
-$cs   = Get-CimInstance Win32_ComputerSystem
-$bios = Get-CimInstance Win32_BIOS
-$os   = Get-CimInstance Win32_OperatingSystem
-$enc  = Get-CimInstance Win32_SystemEnclosure | Select-Object -First 1
+Write-Host "  [1/6] Mengimbas Sistem, Model, Motherboard & Lesen Windows..." -ForegroundColor Cyan
+$cs    = Get-CimInstance Win32_ComputerSystem
+$bios  = Get-CimInstance Win32_BIOS
+$board = Get-CimInstance Win32_BaseBoard | Select-Object -First 1
+$os    = Get-CimInstance Win32_OperatingSystem
+$enc   = Get-CimInstance Win32_SystemEnclosure | Select-Object -First 1
 
-$manufacturer = if ($cs.Manufacturer) { ($cs.Manufacturer).Trim() } else { "PC" }
-$model        = if ($cs.Model) { ($cs.Model).Trim() } else { "Windows PC" }
-$serialNo     = if ($bios.SerialNumber) { ($bios.SerialNumber).Trim() } else { "Tiada S/N" }
+$invalidStrings = @("Default string", "To be filled by O.E.M.", "System Product Name", "System Serial Number", "System Manufacturer", "None", "N/A", "OEM", "0")
+
+function Test-ValidHwString {
+    param([string]$Val)
+    if ([string]::IsNullOrWhiteSpace($Val)) { return $false }
+    $t = $Val.Trim()
+    foreach ($bad in $invalidStrings) {
+        if ($t -ieq $bad) { return $false }
+    }
+    return $true
+}
+
+$manufacturer = if (Test-ValidHwString $cs.Manufacturer) { $cs.Manufacturer.Trim() } elseif ($board -and (Test-ValidHwString $board.Manufacturer)) { $board.Manufacturer.Trim() } else { "Custom PC" }
+$model        = if (Test-ValidHwString $cs.Model) { $cs.Model.Trim() } elseif ($board -and (Test-ValidHwString $board.Product)) { $board.Product.Trim() } else { "Windows PC" }
+$serialNo     = if (Test-ValidHwString $bios.SerialNumber) { $bios.SerialNumber.Trim() } elseif ($board -and (Test-ValidHwString $board.SerialNumber)) { $board.SerialNumber.Trim() } else { "Custom PC (Tiada S/N OEM)" }
 $biosVer      = if ($bios.SMBIOSBIOSVersion) { ($bios.SMBIOSBIOSVersion).Trim() } else { "-" }
 
 $deviceType  = "PC / Komputer"
@@ -54,7 +65,7 @@ $osActivated = "Tidak Diketahui"
 try {
     $lic = Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID='55c92734-d682-4d71-983e-d6ec3f16059f' AND PartialProductKey IS NOT NULL" |
            Where-Object { $_.LicenseStatus -eq 1 } | Select-Object -First 1
-    if ($lic) { $osActivated = "Aktif (Activated)" } else { $osActivated = "Belum Aktif (Not Activated)" }
+    if ($lic) { $osActivated = "Aktif (Original / Activated)" } else { $osActivated = "Belum Aktif (Not Activated)" }
 } catch {}
 
 $uptimeStr = "-"
@@ -129,7 +140,7 @@ $chargePct    = $null
 $acConnected  = $null
 $batStatusTxt = "Tiada Bateri"
 
-$tempXml = Join-Path $env:TEMP ("kk_bat_" + [guid]::NewGuid().ToString("N") + ".xml")
+$tempXml = Join-Path $env:TEMP ("hh_bat_" + [guid]::NewGuid().ToString("N") + ".xml")
 try {
     & powercfg.exe /batteryreport /xml /output "$tempXml" 2>&1 | Out-Null
     if (Test-Path $tempXml) {
@@ -205,19 +216,17 @@ $batteryObj = [ordered]@{
 
 Write-Host "  [4/6] Menguji Kesihatan SSD/HDD (Health %) & Kelajuan Baca/Tulis (Performance %)..." -ForegroundColor Cyan
 
-# Run Real Unbuffered Sequential Write & Read Benchmark (32 MB on System Drive)
 function Invoke-DiskSpeedBenchmark {
     param([string]$TargetFolder)
     $res = @{ read_mbs = 0; write_mbs = 0 }
-    $benchFile  = Join-Path $TargetFolder ("kk_diskbench_" + [guid]::NewGuid().ToString("N") + ".tmp")
-    $chunkSize  = 4194304 # 4 MB (4096-byte aligned for FILE_FLAG_NO_BUFFERING)
-    $chunks     = 8       # 32 MB total
+    $benchFile  = Join-Path $TargetFolder ("hh_diskbench_" + [guid]::NewGuid().ToString("N") + ".tmp")
+    $chunkSize  = 4194304
+    $chunks     = 8
     $totalBytes = [double]($chunkSize * $chunks)
     $buffer     = New-Object byte[] $chunkSize
     (New-Object System.Random).NextBytes($buffer)
 
     try {
-        # 1. Uncached Sequential Write (WriteThrough)
         $swWrite = [System.Diagnostics.Stopwatch]::StartNew()
         $fsW = New-Object System.IO.FileStream($benchFile, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None, $chunkSize, [System.IO.FileOptions]::WriteThrough)
         for ($i = 0; $i -lt $chunks; $i++) {
@@ -230,7 +239,6 @@ function Invoke-DiskSpeedBenchmark {
             $res.write_mbs = [int][math]::Round(($totalBytes / 1MB) / $swWrite.Elapsed.TotalSeconds, 0)
         }
 
-        # 2. Uncached Sequential Read (FILE_FLAG_NO_BUFFERING = 0x20000000)
         $readBuf = New-Object byte[] $chunkSize
         $noBufOpts = [System.IO.FileOptions]0x20000000
         try {
@@ -243,7 +251,6 @@ function Invoke-DiskSpeedBenchmark {
                 $res.read_mbs = [int][math]::Round(($totalBytes / 1MB) / $swRead.Elapsed.TotalSeconds, 0)
             }
         } catch {
-            # Fallback SequentialScan read if filesystem rejects NO_BUFFERING
             $swRead = [System.Diagnostics.Stopwatch]::StartNew()
             $fsR = New-Object System.IO.FileStream($benchFile, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read, $chunkSize, [System.IO.FileOptions]::SequentialScan)
             while ($fsR.Read($readBuf, 0, $chunkSize) -gt 0) {}
@@ -261,7 +268,6 @@ function Invoke-DiskSpeedBenchmark {
 
 $sysBench = Invoke-DiskSpeedBenchmark -TargetFolder $env:TEMP
 
-# Optional Raw WMI SMART Attribute Parser (Works when Admin on SATA/AHCI drives)
 $rawSmartHealthMap = @{}
 try {
     $smartDataList = @(Get-CimInstance -Namespace "root\WMI" -ClassName "MSStorageDriver_FailurePredictData")
@@ -271,11 +277,10 @@ try {
             $lifePct = $null
             $realloc = 0
             for ($offset = 2; $offset -le 350; $offset += 12) {
-                $attrId = [int]$bytes[$offset]
+                $attrId  = [int]$bytes[$offset]
                 if ($attrId -eq 0) { continue }
                 $normVal = [int]$bytes[$offset + 3]
                 $rawLow  = [int]$bytes[$offset + 5] + ([int]$bytes[$offset + 6] * 256)
-                # 231 (0xE7) SSD Life Left, 233 (0xE9) Media Wearout, 177 (0xB1) Wear Leveling, 169/202 Remaining Life
                 if ($attrId -in @(177, 231, 233) -and $normVal -gt 0 -and $normVal -le 100) {
                     $lifePct = $normVal
                 } elseif ($attrId -eq 202 -and $rawLow -ge 0 -and $rawLow -le 100 -and $null -eq $lifePct) {
@@ -310,10 +315,9 @@ function Get-PerformanceScore {
         if ($peak -ge 110)  { return @{ pct = 76;  label = "Sederhana" } }
         return @{ pct = 52; label = "Perlahan (Degraded)" }
     } else {
-        # HDD Mechanical
         if ($peak -ge 100)  { return @{ pct = 100; label = "Optimal (HDD Normal)" } }
         if ($peak -ge 65)   { return @{ pct = 86;  label = "Normal (HDD)" } }
-        if ($peak -ge 35)   { return @{ pct = 65;  label = "Perlahan (Disaran Tukar SSD)" } }
+        if ($peak -ge 35)   { return @{ pct = 65;  label = "Perlahan (Disaran Naik Taraf SSD)" } }
         return @{ pct = 40; label = "Sangat Perlahan / Lagging" }
     }
 }
@@ -329,10 +333,10 @@ if ($physDisks.Count -gt 0) {
         $mType  = if ($pd.BusType -eq "NVMe") { "NVMe SSD" } elseif ($pd.MediaType -and $pd.MediaType -ne "Unspecified") { "$($pd.MediaType) ($($pd.BusType))" } else { "$($pd.BusType) Drive" }
         $hStat  = if ($pd.HealthStatus) { "$($pd.HealthStatus)" } else { "Healthy" }
 
-        $tempC        = $null
-        $wearPct      = $null
-        $powerHours   = $null
-        $mediaErrors  = 0
+        $tempC       = $null
+        $wearPct     = $null
+        $powerHours  = $null
+        $mediaErrors = 0
 
         try {
             $rel = $pd | Get-StorageReliabilityCounter
@@ -345,7 +349,6 @@ if ($physDisks.Count -gt 0) {
             }
         } catch {}
 
-        # Compute Health %
         $diskHealthPct = $null
         if ($null -ne $wearPct -and $wearPct -ge 0 -and $wearPct -le 100) {
             $diskHealthPct = 100 - $wearPct
@@ -365,7 +368,6 @@ if ($physDisks.Count -gt 0) {
         }
         if ($mediaErrors -gt 0 -and $diskHealthPct -gt 78) { $diskHealthPct = 78 }
 
-        # Performance benchmark applies directly to primary OS disk; secondary disks get tested if mounted
         $rMbs = if ($diskIdx -eq 0) { $sysBench.read_mbs } else { 0 }
         $wMbs = if ($diskIdx -eq 0) { $sysBench.write_mbs } else { 0 }
         $perf = Get-PerformanceScore -DriveType $mType -ReadMbs $rMbs -WriteMbs $wMbs
@@ -479,7 +481,6 @@ $btStatus  = if ($btPresent) { "Driver Aktif" } else { "Tiada" }
 $camDevices = @($allPnp | Where-Object { $_.PNPClass -in @("Camera", "Image") -and $_.Name -notmatch 'Scanner|Print' } | Select-Object -ExpandProperty Name -Unique)
 $audDevices = @($allPnp | Where-Object { $_.PNPClass -eq "MEDIA" -and $_.Name -notmatch 'Virtual' } | Select-Object -ExpandProperty Name -Unique)
 
-# Connected external USB peripherals (Pendrive, USB Mouse, Dongle, etc.)
 $usbConnectedList = @()
 $usbDisks = @(Get-CimInstance Win32_DiskDrive | Where-Object { $_.InterfaceType -eq "USB" })
 foreach ($ud in $usbDisks) {
@@ -561,16 +562,15 @@ $jsonSafe   = $jsonString.Replace("</", "<\/")
 $templateHtml = [System.IO.File]::ReadAllText($TemplateFile, [System.Text.Encoding]::UTF8)
 $finalHtml    = $templateHtml.Replace("__QC_JSON_PAYLOAD__", $jsonSafe)
 
-$safeModel  = ($model -replace '[^a-zA-Z0-9_-]', '_').Trim('_')
-$safeSerial = ($serialNo -replace '[^a-zA-Z0-9_-]', '_').Trim('_')
-$stamp      = (Get-Date).ToString("yyyyMMdd-HHmm")
-$outName    = "QC-Report-$safeModel-$safeSerial-$stamp.html"
-$outPath    = Join-Path $ReportsDir $outName
+$safeModel = ($model -replace '[^a-zA-Z0-9_-]', '_').Trim('_')
+$stamp     = (Get-Date).ToString("yyyyMMdd-HHmm")
+$outName   = "Laporan-Diagnostik-$safeModel-$stamp.html"
+$outPath   = Join-Path $ReportsDir $outName
 
 [System.IO.File]::WriteAllText($outPath, $finalHtml, [System.Text.UTF8Encoding]::new($false))
 
 Write-Host ""
-Write-Host "  [SIAP] Laporan QC berjaya dijana:" -ForegroundColor Green
+Write-Host "  [SIAP] Laporan Diagnostik berjaya dijana:" -ForegroundColor Green
 Write-Host "  $outPath" -ForegroundColor Yellow
 Write-Host "  Membuka laporan dalam pelayar web..." -ForegroundColor Green
 

@@ -1,0 +1,53 @@
+========================================================================
+  ALAT DIAGNOSTIK & UJIAN PERKAKASAN PC / LAPTOP / MACBOOK (PERCUMA)
+  Dibangunkan oleh: Hazwan Hamid  |  Muat turun rasmi: www.okcsjb.com
+========================================================================
+
+Terima kasih kerana memuat turun Alat Diagnostik Perkakasan 1-Klik ini!
+Alat ini selamat, ringan, tidak memasang sebarang perisian (tiada install),
+dan boleh digunakan terus dari komputer atau USB Pendrive.
+
+ Sesuai untuk:
+ - Semak kesihatan sebenar Laptop / PC / MacBook / iMac sendiri
+ - Uji kesemua komponen sebelum membeli atau menjual laptop terpakai (2nd hand)
+ - Jana Sijil Laporan PDF lengkap beserta gambar keadaan fizikal
+
+------------------------------------------------------------------------
+CARA GUNA PADA WINDOWS 10 / WINDOWS 11 (PC & LAPTOP)
+------------------------------------------------------------------------
+1. Pastikan anda telah "Extract All / Unzip" folder ini terlebih dahulu.
+2. Double-click fail: `1-Klik-Test-Windows.bat`
+3. Klik "Yes" jika tetingkap UAC keluar supaya sistem dapat membaca sensor
+   penuh kesihatan S.M.A.R.T. SSD (Health %, Suhu & Jam Penggunaan).
+4. Tunggu 4 - 7 saat. Pelayar web akan terbuka secara automatik memaparkan:
+   - Battery Health %, Kapasiti Sebenar vs Asal & Cycle Count
+   - SSD / HDD Health % + Performance % + Kelajuan Baca/Tulis (MB/s)
+   - Spesifikasi penuh CPU, Grafik (GPU), pecahan slot RAM & Lesen Windows
+   - Status WiFi, kekuatan signal, Bluetooth & semakan Driver Device Manager
+
+------------------------------------------------------------------------
+CARA GUNA PADA MACBOOK AIR / MACBOOK PRO / IMAC / MAC MINI
+------------------------------------------------------------------------
+1. Double-click fail: `1-Klik-Test-Mac.command`
+   *(Jika macOS memaparkan pengesahan keselamatan kali pertama: Klik kanan
+   pada `1-Klik-Test-Mac.command` -> pilih "Open" -> klik "Open").*
+2. Tunggu 4 - 7 saat, laporan penuh cip Intel / Apple Silicon (M1/M2/M3/M4),
+   Battery Maximum Capacity %, Cycle Count, SSD SMART & Speed akan terbuka!
+
+------------------------------------------------------------------------
+UJIAN FIZIKAL INTERAKTIF & CETAK PDF
+------------------------------------------------------------------------
+- Di dalam halaman laporan yang terbuka, anda boleh terus menguji:
+  * Keyboard (Tekan semua butang sehingga menyala hijau)
+  * Speaker Stereo Kiri & Kanan + Bass Sweep (esan speaker pecah)
+  * Trackpad / Mouse, Webcam, Mikrofon & Skrin Penuh (Dead Pixel / Spot)
+  * Setiap lubang Port USB, Type-C, Pengecas, HDMI & Audio Jack
+  * Lampirkan gambar keadaan fizikal / isu (jika ada)
+- Klik [Cetak / Simpan PDF] di penjuru kanan atas untuk menyimpan laporan
+  rasmi dalam format PDF.
+
+------------------------------------------------------------------------
+PERLUKAN BANTUAN PAKAR / SERVIS & BAIK PULIH KOMPUTER & MACBOOK?
+------------------------------------------------------------------------
+Layari laman web rasmi kami di: https://www.okcsjb.com
+========================================================================

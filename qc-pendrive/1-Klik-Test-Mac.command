@@ -1,22 +1,22 @@
 #!/bin/bash
 # =============================================================================
-# KiraKedai Offline 1-Click Hardware Diagnostic & QC Scanner
+# Hazwan Hamid (www.okcsjb.com) — Free 1-Click Mac & PC Hardware Diagnostic
 # Supports: macOS (MacBook Air/Pro Intel & Apple Silicon M1/M2/M3/M4, iMac, Mac mini)
 #           & Linux PC/Laptop
-# Includes: Battery Health/Cycles, SSD Health % & Real Write/Read MB/s Benchmark,
-#           Connected USB Peripherals, WiFi & Bluetooth
 # =============================================================================
 
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-TEMPLATE_FILE="$SCRIPT_DIR/templates/qc-template.html"
+TEMPLATE_FILE="$SCRIPT_DIR/templates/diagnostic-template.html"
 REPORTS_DIR="$SCRIPT_DIR/Reports"
 
 echo "===================================================================="
-echo "  KIRAKEDAI - SISTEM UJIAN KUALITI (QC) & DIAGNOSTIK PERKAKASAN"
-echo "  Mengimbas Bateri, SSD Health % & Speed Test, RAM, WiFi & USB..."
-echo "  Sila tunggu 4 - 7 saat (Tiada perisian dipasang pada peranti)."
+echo "  ALAT DIAGNOSTIK & UJIAN PERKAKASAN MACBOOK / IMAC / PC (PERCUMA)"
+echo "  Dibangunkan oleh: Hazwan Hamid  |  www.okcsjb.com"
+echo "--------------------------------------------------------------------"
+echo "  Sedang mengimbas Bateri, SSD Health % & Speed Test, RAM, WiFi..."
+echo "  Sila tunggu 4 - 7 saat (Selamat & tiada perisian dipasang)."
 echo "===================================================================="
 echo ""
 
@@ -43,12 +43,11 @@ json_escape() {
   '
 }
 
-# Fast 32MB Sequential Write & Read Benchmark using built-in perl (preinstalled on all macOS & Linux)
 run_disk_benchmark() {
   if command -v perl >/dev/null 2>&1; then
     perl -MTime::HiRes=time -e '
-      my $f = ($ENV{TMPDIR} || "/tmp") . "/kk_bench_$$.tmp";
-      my $chunk = "A" x (1024 * 1024); # 1 MB
+      my $f = ($ENV{TMPDIR} || "/tmp") . "/hh_bench_$$.tmp";
+      my $chunk = "A" x (1024 * 1024);
       my $mb = 32;
       my $t0 = time();
       if (open(my $fh, ">", $f)) {
@@ -129,9 +128,6 @@ AUD_JSON="[]"
 USB_JSON="[]"
 
 if [ "$OS_KERNEL" = "Darwin" ]; then
-  # ===========================================================================
-  # macOS (MacBook Air / MacBook Pro / iMac / Mac mini / Mac Studio)
-  # ===========================================================================
   OS_FAMILY="macOS"
   echo "  [1/5] Mengimbas Model Mac, Nombor Siri & Cip Pemproses..."
 
@@ -258,7 +254,6 @@ if [ "$OS_KERNEL" = "Darwin" ]; then
     fi
   fi
 
-  # Storage SMART + Speed Test
   echo "  [4/5] Menguji Kesihatan SSD (S.M.A.R.T.) & Kelajuan Baca/Tulis (MB/s)..."
   BENCH_OUT="$(run_disk_benchmark)"
   WRITE_MBS="$(printf '%s' "$BENCH_OUT" | awk '{print $1}')"
@@ -302,7 +297,6 @@ if [ "$OS_KERNEL" = "Darwin" ]; then
     OS_FREE_GB="$(awk -v kb="$FREE_KB" 'BEGIN { printf "%.1f", kb / 1048576 }')"
   fi
 
-  # WiFi, Bluetooth, USB Devices, Camera & Audio
   echo "  [5/5] Mengimbas WiFi, Bluetooth, Peranti USB, Kamera & Audio..."
   WIFI_DEV="$(/usr/sbin/networksetup -listallhardwareports 2>/dev/null | awk '/Wi-Fi|AirPort/{getline; print $2; exit}')"
   if [ -n "$WIFI_DEV" ]; then
@@ -329,7 +323,6 @@ if [ "$OS_KERNEL" = "Darwin" ]; then
   AUD_NAMES="$(/usr/sbin/system_profiler SPAudioDataType 2>/dev/null | awk -F': ' '/Output Source:|Default Output Device: Yes/ {print $1}' | head -n 1)"
   [ -n "$AUD_NAMES" ] && AUD_JSON="[\"Apple CoreAudio Built-in\"]"
 
-  # Detect plugged-in USB devices on macOS
   USB_ITEMS="$(/usr/sbin/system_profiler SPUSBDataType 2>/dev/null | awk '
     /^[ ]{6,12}[A-Za-z0-9].*:$/ {
       gsub(/^[ ]+|:$/, "", $0)
@@ -352,9 +345,6 @@ if [ "$OS_KERNEL" = "Darwin" ]; then
   fi
 
 else
-  # ===========================================================================
-  # Linux PC / Laptop
-  # ===========================================================================
   OS_FAMILY="Linux"
   OS_ACTIVATED="Aktif (Open Source)"
   echo "  [1/4] Mengimbas Sistem, Model, CPU & RAM..."
@@ -428,7 +418,7 @@ else
   fi
 fi
 
-JSON_TMP="$(mktemp "${TMPDIR:-/tmp}/kk_qc_json.XXXXXX")"
+JSON_TMP="$(mktemp "${TMPDIR:-/tmp}/hh_diag_json.XXXXXX")"
 trap 'rm -f "$JSON_TMP"' EXIT
 
 cat > "$JSON_TMP" <<EOF
@@ -494,8 +484,7 @@ cat > "$JSON_TMP" <<EOF
 EOF
 
 SAFE_MODEL="$(printf '%s' "$MODEL" | tr -cs 'A-Za-z0-9_-' '_' | sed 's/^_//;s/_$//')"
-SAFE_SERIAL="$(printf '%s' "$SERIAL_NO" | tr -cs 'A-Za-z0-9_-' '_' | sed 's/^_//;s/_$//')"
-OUT_FILE="$REPORTS_DIR/QC-Report-${SAFE_MODEL}-${SAFE_SERIAL}-${STAMP}.html"
+OUT_FILE="$REPORTS_DIR/Laporan-Diagnostik-${SAFE_MODEL}-${STAMP}.html"
 
 JSON_TMP="$JSON_TMP" awk '
   /__QC_JSON_PAYLOAD__/ {
@@ -509,7 +498,7 @@ JSON_TMP="$JSON_TMP" awk '
 ' "$TEMPLATE_FILE" > "$OUT_FILE"
 
 echo ""
-echo "  [SIAP] Laporan QC berjaya dijana:"
+echo "  [SIAP] Laporan Diagnostik berjaya dijana:"
 echo "  $OUT_FILE"
 echo "  Membuka laporan dalam pelayar web..."
 
