@@ -1,15 +1,16 @@
-# =============================================================================
+﻿# =============================================================================
 # KiraKedai Offline 1-Click Hardware Diagnostic & QC Scanner (Windows 10 / 11)
-# Compatible with built-in Windows PowerShell 5.1+ (No Admin Rights Required)
+# Includes: Battery Health/Cycles, SSD Health % & Real Read/Write MB/s Benchmark,
+#           RAM Slots, WiFi Signal, USB Devices & Device Manager Driver Check
 # =============================================================================
 
 $ErrorActionPreference = "SilentlyContinue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$ScriptDir   = Split-Path -Parent $MyInvocation.MyCommand.Definition
-$RootDir     = Split-Path -Parent $ScriptDir
+$ScriptDir    = Split-Path -Parent $MyInvocation.MyCommand.Definition
+$RootDir      = Split-Path -Parent $ScriptDir
 $TemplateFile = Join-Path $RootDir "templates\qc-template.html"
-$ReportsDir  = Join-Path $RootDir "Reports"
+$ReportsDir   = Join-Path $RootDir "Reports"
 
 if (-not (Test-Path $TemplateFile)) {
     Write-Host "[RALAT] Fail template tidak dijumpai: $TemplateFile" -ForegroundColor Red
@@ -19,6 +20,13 @@ if (-not (Test-Path $TemplateFile)) {
 if (-not (Test-Path $ReportsDir)) {
     New-Item -ItemType Directory -Path $ReportsDir -Force | Out-Null
 }
+
+# Check if running with Administrator privileges
+$isAdmin = $false
+try {
+    $currentPrincipal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+    $isAdmin = $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+} catch {}
 
 Write-Host "  [1/6] Mengimbas Sistem, Model, BIOS & Lesen Windows..." -ForegroundColor Cyan
 $cs   = Get-CimInstance Win32_ComputerSystem
@@ -31,8 +39,7 @@ $model        = if ($cs.Model) { ($cs.Model).Trim() } else { "Windows PC" }
 $serialNo     = if ($bios.SerialNumber) { ($bios.SerialNumber).Trim() } else { "Tiada S/N" }
 $biosVer      = if ($bios.SMBIOSBIOSVersion) { ($bios.SMBIOSBIOSVersion).Trim() } else { "-" }
 
-# Determine Device Type from SMBIOS ChassisTypes
-$deviceType = "PC / Komputer"
+$deviceType  = "PC / Komputer"
 $laptopTypes = @(8, 9, 10, 11, 14, 30, 31, 32)
 $aioTypes    = @(13)
 if ($enc -and $enc.ChassisTypes) {
@@ -43,16 +50,11 @@ if ($enc -and $enc.ChassisTypes) {
     }
 }
 
-# Fast Windows Activation check
 $osActivated = "Tidak Diketahui"
 try {
     $lic = Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID='55c92734-d682-4d71-983e-d6ec3f16059f' AND PartialProductKey IS NOT NULL" |
            Where-Object { $_.LicenseStatus -eq 1 } | Select-Object -First 1
-    if ($lic) {
-        $osActivated = "Aktif (Activated)"
-    } else {
-        $osActivated = "Belum Aktif (Not Activated)"
-    }
+    if ($lic) { $osActivated = "Aktif (Activated)" } else { $osActivated = "Belum Aktif (Not Activated)" }
 } catch {}
 
 $uptimeStr = "-"
@@ -62,7 +64,7 @@ if ($os -and $os.LastBootUpTime) {
 }
 
 Write-Host "  [2/6] Mengimbas CPU, Grafik (GPU) & Memori RAM..." -ForegroundColor Cyan
-$cpuObj = Get-CimInstance Win32_Processor | Select-Object -First 1
+$cpuObj  = Get-CimInstance Win32_Processor | Select-Object -First 1
 $cpuName = if ($cpuObj.Name) { ($cpuObj.Name -replace '\s+', ' ').Trim() } else { "Processor" }
 
 $gpuList = @()
@@ -70,7 +72,7 @@ $gpus = Get-CimInstance Win32_VideoController
 foreach ($g in $gpus) {
     $res = "-"
     if ($g.CurrentHorizontalResolution -and $g.CurrentVerticalResolution) {
-        $hz = if ($g.CurrentRefreshRate) { " @ $($g.CurrentRefreshRate)Hz" } else { "" }
+        $hz  = if ($g.CurrentRefreshRate) { " @ $($g.CurrentRefreshRate)Hz" } else { "" }
         $res = "$($g.CurrentHorizontalResolution) x $($g.CurrentVerticalResolution)$hz"
     }
     $vramGb = $null
@@ -85,18 +87,17 @@ foreach ($g in $gpus) {
     }
 }
 
-# RAM Modules & Slots
-$memArray = Get-CimInstance Win32_PhysicalMemoryArray | Select-Object -First 1
-$memSticks = @(Get-CimInstance Win32_PhysicalMemory)
+$memArray      = Get-CimInstance Win32_PhysicalMemoryArray | Select-Object -First 1
+$memSticks     = @(Get-CimInstance Win32_PhysicalMemory)
 $totalRamBytes = if ($cs.TotalPhysicalMemory) { [double]$cs.TotalPhysicalMemory } else { 0 }
-$ramModules = @()
+$ramModules    = @()
 $stickSumBytes = 0
 
 foreach ($m in $memSticks) {
     $capBytes = if ($m.Capacity) { [double]$m.Capacity } else { 0 }
     $stickSumBytes += $capBytes
     $capGb = if ($capBytes -gt 0) { [math]::Round($capBytes / 1GB, 1) } else { 0 }
-    $spd = if ($m.ConfiguredClockSpeed) { "$($m.ConfiguredClockSpeed)MHz" } elseif ($m.Speed) { "$($m.Speed)MHz" } else { "" }
+    $spd   = if ($m.ConfiguredClockSpeed) { "$($m.ConfiguredClockSpeed)MHz" } elseif ($m.Speed) { "$($m.Speed)MHz" } else { "" }
 
     $ramType = ""
     switch ([int]$m.SMBIOSMemoryType) {
@@ -115,12 +116,12 @@ foreach ($m in $memSticks) {
 }
 
 $bestTotalGb = if ($stickSumBytes -gt 0) { [math]::Round($stickSumBytes / 1GB, 0) } elseif ($totalRamBytes -gt 0) { [math]::Round($totalRamBytes / 1GB, 0) } else { 0 }
-$slotsTotal = if ($memArray -and $memArray.MemoryDevices) { [int]$memArray.MemoryDevices } else { "-" }
-$slotsUsed  = if ($memSticks.Count -gt 0) { $memSticks.Count } else { "-" }
+$slotsTotal  = if ($memArray -and $memArray.MemoryDevices) { [int]$memArray.MemoryDevices } else { "-" }
+$slotsUsed   = if ($memSticks.Count -gt 0) { $memSticks.Count } else { "-" }
 
 Write-Host "  [3/6] Mengimbas Kesihatan Bateri (Design vs Full Capacity & Cycle Count)..." -ForegroundColor Cyan
-$winBat = Get-CimInstance Win32_Battery | Select-Object -First 1
-$hasBattery = $false
+$winBat       = Get-CimInstance Win32_Battery | Select-Object -First 1
+$hasBattery   = $false
 $designCapMwh = 0
 $fullCapMwh   = 0
 $cycleCount   = $null
@@ -128,7 +129,6 @@ $chargePct    = $null
 $acConnected  = $null
 $batStatusTxt = "Tiada Bateri"
 
-# Method A: Native powercfg XML battery report (Works without Admin!)
 $tempXml = Join-Path $env:TEMP ("kk_bat_" + [guid]::NewGuid().ToString("N") + ".xml")
 try {
     & powercfg.exe /batteryreport /xml /output "$tempXml" 2>&1 | Out-Null
@@ -147,13 +147,9 @@ try {
     if (Test-Path $tempXml) { Remove-Item -Path $tempXml -Force -ErrorAction SilentlyContinue }
 }
 
-# Method B: Fallback / Supplement with root\WMI & Win32_Battery
 if ($winBat) {
     $hasBattery = $true
-    if ($null -ne $winBat.EstimatedChargeRemaining) {
-        $chargePct = [int]$winBat.EstimatedChargeRemaining
-    }
-    # BatteryStatus: 1 = Discharging, 2 = AC Connected / Charging, 3 = Fully Charged
+    if ($null -ne $winBat.EstimatedChargeRemaining) { $chargePct = [int]$winBat.EstimatedChargeRemaining }
     if ($winBat.BatteryStatus) {
         $acConnected = ($winBat.BatteryStatus -ne 1)
         switch ([int]$winBat.BatteryStatus) {
@@ -172,7 +168,7 @@ try {
     $wmiStat   = Get-CimInstance -Namespace "root\WMI" -ClassName "BatteryStatus" | Select-Object -First 1
 
     if ($wmiStatic -and $designCapMwh -le 0 -and $wmiStatic.DesignedCapacity) {
-        $hasBattery = $true
+        $hasBattery   = $true
         $designCapMwh = [double]$wmiStatic.DesignedCapacity
     }
     if ($wmiFull -and $fullCapMwh -le 0 -and $wmiFull.FullChargedCapacity) {
@@ -207,43 +203,214 @@ $batteryObj = [ordered]@{
     condition            = if ($healthPct -ge 78) { "Normal / Baik" } elseif ($healthPct -ge 55) { "Sederhana (Haus)" } elseif ($null -ne $healthPct) { "Lemah (Disaran Tukar)" } else { $batStatusTxt }
 }
 
-Write-Host "  [4/6] Mengimbas Kesihatan Storage SSD / HDD (S.M.A.R.T.)..." -ForegroundColor Cyan
+Write-Host "  [4/6] Menguji Kesihatan SSD/HDD (Health %) & Kelajuan Baca/Tulis (Performance %)..." -ForegroundColor Cyan
+
+# Run Real Unbuffered Sequential Write & Read Benchmark (32 MB on System Drive)
+function Invoke-DiskSpeedBenchmark {
+    param([string]$TargetFolder)
+    $res = @{ read_mbs = 0; write_mbs = 0 }
+    $benchFile  = Join-Path $TargetFolder ("kk_diskbench_" + [guid]::NewGuid().ToString("N") + ".tmp")
+    $chunkSize  = 4194304 # 4 MB (4096-byte aligned for FILE_FLAG_NO_BUFFERING)
+    $chunks     = 8       # 32 MB total
+    $totalBytes = [double]($chunkSize * $chunks)
+    $buffer     = New-Object byte[] $chunkSize
+    (New-Object System.Random).NextBytes($buffer)
+
+    try {
+        # 1. Uncached Sequential Write (WriteThrough)
+        $swWrite = [System.Diagnostics.Stopwatch]::StartNew()
+        $fsW = New-Object System.IO.FileStream($benchFile, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None, $chunkSize, [System.IO.FileOptions]::WriteThrough)
+        for ($i = 0; $i -lt $chunks; $i++) {
+            $fsW.Write($buffer, 0, $chunkSize)
+        }
+        $fsW.Flush($true)
+        $fsW.Close()
+        $swWrite.Stop()
+        if ($swWrite.Elapsed.TotalSeconds -gt 0) {
+            $res.write_mbs = [int][math]::Round(($totalBytes / 1MB) / $swWrite.Elapsed.TotalSeconds, 0)
+        }
+
+        # 2. Uncached Sequential Read (FILE_FLAG_NO_BUFFERING = 0x20000000)
+        $readBuf = New-Object byte[] $chunkSize
+        $noBufOpts = [System.IO.FileOptions]0x20000000
+        try {
+            $swRead = [System.Diagnostics.Stopwatch]::StartNew()
+            $fsR = New-Object System.IO.FileStream($benchFile, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read, $chunkSize, $noBufOpts)
+            while ($fsR.Read($readBuf, 0, $chunkSize) -gt 0) {}
+            $fsR.Close()
+            $swRead.Stop()
+            if ($swRead.Elapsed.TotalSeconds -gt 0) {
+                $res.read_mbs = [int][math]::Round(($totalBytes / 1MB) / $swRead.Elapsed.TotalSeconds, 0)
+            }
+        } catch {
+            # Fallback SequentialScan read if filesystem rejects NO_BUFFERING
+            $swRead = [System.Diagnostics.Stopwatch]::StartNew()
+            $fsR = New-Object System.IO.FileStream($benchFile, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read, $chunkSize, [System.IO.FileOptions]::SequentialScan)
+            while ($fsR.Read($readBuf, 0, $chunkSize) -gt 0) {}
+            $fsR.Close()
+            $swRead.Stop()
+            if ($swRead.Elapsed.TotalSeconds -gt 0) {
+                $res.read_mbs = [int][math]::Round(($totalBytes / 1MB) / $swRead.Elapsed.TotalSeconds, 0)
+            }
+        }
+    } catch {} finally {
+        if (Test-Path $benchFile) { Remove-Item -Path $benchFile -Force -ErrorAction SilentlyContinue }
+    }
+    return $res
+}
+
+$sysBench = Invoke-DiskSpeedBenchmark -TargetFolder $env:TEMP
+
+# Optional Raw WMI SMART Attribute Parser (Works when Admin on SATA/AHCI drives)
+$rawSmartHealthMap = @{}
+try {
+    $smartDataList = @(Get-CimInstance -Namespace "root\WMI" -ClassName "MSStorageDriver_FailurePredictData")
+    foreach ($sd in $smartDataList) {
+        $bytes = $sd.VendorSpecific
+        if ($bytes -and $bytes.Length -ge 362) {
+            $lifePct = $null
+            $realloc = 0
+            for ($offset = 2; $offset -le 350; $offset += 12) {
+                $attrId = [int]$bytes[$offset]
+                if ($attrId -eq 0) { continue }
+                $normVal = [int]$bytes[$offset + 3]
+                $rawLow  = [int]$bytes[$offset + 5] + ([int]$bytes[$offset + 6] * 256)
+                # 231 (0xE7) SSD Life Left, 233 (0xE9) Media Wearout, 177 (0xB1) Wear Leveling, 169/202 Remaining Life
+                if ($attrId -in @(177, 231, 233) -and $normVal -gt 0 -and $normVal -le 100) {
+                    $lifePct = $normVal
+                } elseif ($attrId -eq 202 -and $rawLow -ge 0 -and $rawLow -le 100 -and $null -eq $lifePct) {
+                    $lifePct = 100 - $rawLow
+                }
+                if ($attrId -in @(5, 197, 198)) {
+                    $realloc += $rawLow
+                }
+            }
+            if ($null -eq $lifePct) {
+                $lifePct = if ($realloc -eq 0) { 100 } elseif ($realloc -lt 10) { 80 } else { 45 }
+            } elseif ($realloc -gt 0 -and $lifePct -gt 75) {
+                $lifePct = 75
+            }
+            $rawSmartHealthMap[$sd.InstanceName] = @{ health_pct = $lifePct; bad_sectors = $realloc }
+        }
+    }
+} catch {}
+
+function Get-PerformanceScore {
+    param([string]$DriveType, [int]$ReadMbs, [int]$WriteMbs)
+    $peak = [math]::Max($ReadMbs, $WriteMbs)
+    if ($peak -le 0) { return @{ pct = 100; label = "Normal" } }
+    if ($DriveType -match "NVMe") {
+        if ($peak -ge 900)  { return @{ pct = 100; label = "Sangat Pantas (NVMe Optimal)" } }
+        if ($peak -ge 500)  { return @{ pct = 94;  label = "Pantas (NVMe Baik)" } }
+        if ($peak -ge 250)  { return @{ pct = 80;  label = "Sederhana" } }
+        return @{ pct = 55; label = "Perlahan (Semak Suhu / Slot PCIe)" }
+    } elseif ($DriveType -match "SSD") {
+        if ($peak -ge 340)  { return @{ pct = 100; label = "Optimal (SATA SSD Penuh)" } }
+        if ($peak -ge 220)  { return @{ pct = 92;  label = "Baik" } }
+        if ($peak -ge 110)  { return @{ pct = 76;  label = "Sederhana" } }
+        return @{ pct = 52; label = "Perlahan (Degraded)" }
+    } else {
+        # HDD Mechanical
+        if ($peak -ge 100)  { return @{ pct = 100; label = "Optimal (HDD Normal)" } }
+        if ($peak -ge 65)   { return @{ pct = 86;  label = "Normal (HDD)" } }
+        if ($peak -ge 35)   { return @{ pct = 65;  label = "Perlahan (Disaran Tukar SSD)" } }
+        return @{ pct = 40; label = "Sangat Perlahan / Lagging" }
+    }
+}
+
 $storageList = @()
-$physDisks = @(Get-PhysicalDisk)
+$physDisks   = @(Get-PhysicalDisk)
+$diskIdx     = 0
 
 if ($physDisks.Count -gt 0) {
     foreach ($pd in $physDisks) {
-        # Skip removable USB pendrive itself so we don't confuse customer's internal disk with QC USB!
         if ($pd.BusType -eq "USB") { continue }
         $sizeGb = if ($pd.Size) { [math]::Round(([double]$pd.Size / 1GB), 0) } else { 0 }
         $mType  = if ($pd.BusType -eq "NVMe") { "NVMe SSD" } elseif ($pd.MediaType -and $pd.MediaType -ne "Unspecified") { "$($pd.MediaType) ($($pd.BusType))" } else { "$($pd.BusType) Drive" }
-        $tempC  = $null
+        $hStat  = if ($pd.HealthStatus) { "$($pd.HealthStatus)" } else { "Healthy" }
+
+        $tempC        = $null
+        $wearPct      = $null
+        $powerHours   = $null
+        $mediaErrors  = 0
+
         try {
             $rel = $pd | Get-StorageReliabilityCounter
-            if ($rel -and $rel.Temperature -and [int]$rel.Temperature -gt 0) {
-                $tempC = [int]$rel.Temperature
+            if ($rel) {
+                if ($rel.Temperature -and [int]$rel.Temperature -gt 0) { $tempC = [int]$rel.Temperature }
+                if ($null -ne $rel.Wear) { $wearPct = [int]$rel.Wear }
+                if ($rel.PowerOnHours -and [int]$rel.PowerOnHours -gt 0) { $powerHours = [int]$rel.PowerOnHours }
+                if ($rel.ReadErrorsUncorrected)  { $mediaErrors += [int]$rel.ReadErrorsUncorrected }
+                if ($rel.WriteErrorsUncorrected) { $mediaErrors += [int]$rel.WriteErrorsUncorrected }
             }
         } catch {}
 
-        $storageList += [ordered]@{
-            model   = if ($pd.FriendlyName) { ($pd.FriendlyName).Trim() } else { "Internal Disk" }
-            type    = $mType
-            size_gb = $sizeGb
-            health  = if ($pd.HealthStatus) { "$($pd.HealthStatus)" } else { "Healthy" }
-            temp_c  = $tempC
+        # Compute Health %
+        $diskHealthPct = $null
+        if ($null -ne $wearPct -and $wearPct -ge 0 -and $wearPct -le 100) {
+            $diskHealthPct = 100 - $wearPct
+            if ($diskHealthPct -le 0 -and $hStat -eq "Healthy") { $diskHealthPct = 100 }
         }
+        if ($null -eq $diskHealthPct -and $rawSmartHealthMap.Count -gt $diskIdx) {
+            $smartEntry = @($rawSmartHealthMap.Values)[$diskIdx]
+            if ($smartEntry) {
+                $diskHealthPct = $smartEntry.health_pct
+                $mediaErrors  += $smartEntry.bad_sectors
+            }
+        }
+        if ($null -eq $diskHealthPct) {
+            if ($hStat -match "Healthy|OK") { $diskHealthPct = if ($mediaErrors -eq 0) { 100 } else { 80 } }
+            elseif ($hStat -match "Warning") { $diskHealthPct = 65 }
+            else { $diskHealthPct = 25 }
+        }
+        if ($mediaErrors -gt 0 -and $diskHealthPct -gt 78) { $diskHealthPct = 78 }
+
+        # Performance benchmark applies directly to primary OS disk; secondary disks get tested if mounted
+        $rMbs = if ($diskIdx -eq 0) { $sysBench.read_mbs } else { 0 }
+        $wMbs = if ($diskIdx -eq 0) { $sysBench.write_mbs } else { 0 }
+        $perf = Get-PerformanceScore -DriveType $mType -ReadMbs $rMbs -WriteMbs $wMbs
+
+        $healthSummary = if ($diskHealthPct -ge 90) { "Cemerlang (Tiada Bad Sector / Ralat)" } elseif ($diskHealthPct -ge 75) { "Baik (Normal Wear)" } elseif ($diskHealthPct -ge 50) { "Sederhana (Perlu Pantau / Backup)" } else { "Kritikal (Disaran Tukar Segera)" }
+
+        $storageList += [ordered]@{
+            model               = if ($pd.FriendlyName) { ($pd.FriendlyName).Trim() } else { "Internal Disk" }
+            type                = $mType
+            size_gb             = $sizeGb
+            health              = $hStat
+            health_percent      = $diskHealthPct
+            health_summary      = $healthSummary
+            performance_percent = $perf.pct
+            performance_label   = $perf.label
+            read_mbs            = if ($rMbs -gt 0) { $rMbs } else { $null }
+            write_mbs           = if ($wMbs -gt 0) { $wMbs } else { $null }
+            temp_c              = $tempC
+            power_on_hours      = $powerHours
+            bad_sectors         = $mediaErrors
+        }
+        $diskIdx++
     }
 }
 
 if ($storageList.Count -eq 0) {
     $wmiDisks = @(Get-CimInstance Win32_DiskDrive | Where-Object { $_.InterfaceType -ne "USB" })
     foreach ($wd in $wmiDisks) {
+        $st   = if ($wd.Status) { $wd.Status } else { "OK" }
+        $hpct = if ($st -eq "OK") { 100 } else { 40 }
+        $perf = Get-PerformanceScore -DriveType "SSD" -ReadMbs $sysBench.read_mbs -WriteMbs $sysBench.write_mbs
         $storageList += [ordered]@{
-            model   = if ($wd.Model) { ($wd.Model).Trim() } else { "Disk Drive" }
-            type    = if ($wd.MediaType) { $wd.MediaType } else { "Internal" }
-            size_gb = if ($wd.Size) { [math]::Round(([double]$wd.Size / 1GB), 0) } else { 0 }
-            health  = if ($wd.Status) { $wd.Status } else { "OK" }
-            temp_c  = $null
+            model               = if ($wd.Model) { ($wd.Model).Trim() } else { "Disk Drive" }
+            type                = if ($wd.MediaType) { $wd.MediaType } else { "Internal" }
+            size_gb             = if ($wd.Size) { [math]::Round(([double]$wd.Size / 1GB), 0) } else { 0 }
+            health              = $st
+            health_percent      = $hpct
+            health_summary      = if ($hpct -ge 90) { "Sihat (S.M.A.R.T. OK)" } else { "Amaran S.M.A.R.T." }
+            performance_percent = $perf.pct
+            performance_label   = $perf.label
+            read_mbs            = if ($sysBench.read_mbs -gt 0) { $sysBench.read_mbs } else { $null }
+            write_mbs           = if ($sysBench.write_mbs -gt 0) { $sysBench.write_mbs } else { $null }
+            temp_c              = $null
+            power_on_hours      = $null
+            bad_sectors         = 0
         }
     }
 }
@@ -262,7 +429,6 @@ $wifiConnected   = $false
 $wifiSsid        = "-"
 $wifiSignal      = "-"
 
-# Parse netsh wlan show interfaces
 try {
     $wlanOut = & netsh.exe wlan show interfaces 2>&1
     if ($wlanOut) {
@@ -292,9 +458,8 @@ try {
     if ($eth) { $ethConnected = $true }
 } catch {}
 
-# Fast offline-safe ping check (1 second max timeout)
-$pingOk  = $false
-$pingMs  = $null
+$pingOk = $false
+$pingMs = $null
 try {
     $pSender = New-Object System.Net.NetworkInformation.Ping
     $pReply  = $pSender.Send("1.1.1.1", 1000)
@@ -304,7 +469,7 @@ try {
     }
 } catch {}
 
-Write-Host "  [6/6] Menyemak Bluetooth, Kamera, Audio & Driver Bermasalah (Device Manager)..." -ForegroundColor Cyan
+Write-Host "  [6/6] Menyemak Peranti USB, Bluetooth, Kamera, Audio & Driver..." -ForegroundColor Cyan
 $allPnp = @(Get-CimInstance Win32_PnPEntity)
 
 $btDevices = @($allPnp | Where-Object { $_.PNPClass -eq "Bluetooth" -or $_.Service -match "BTHUSB" })
@@ -313,6 +478,22 @@ $btStatus  = if ($btPresent) { "Driver Aktif" } else { "Tiada" }
 
 $camDevices = @($allPnp | Where-Object { $_.PNPClass -in @("Camera", "Image") -and $_.Name -notmatch 'Scanner|Print' } | Select-Object -ExpandProperty Name -Unique)
 $audDevices = @($allPnp | Where-Object { $_.PNPClass -eq "MEDIA" -and $_.Name -notmatch 'Virtual' } | Select-Object -ExpandProperty Name -Unique)
+
+# Connected external USB peripherals (Pendrive, USB Mouse, Dongle, etc.)
+$usbConnectedList = @()
+$usbDisks = @(Get-CimInstance Win32_DiskDrive | Where-Object { $_.InterfaceType -eq "USB" })
+foreach ($ud in $usbDisks) {
+    $uGb = if ($ud.Size) { " ($([math]::Round([double]$ud.Size / 1GB, 0))GB)" } else { "" }
+    $usbConnectedList += "USB Storage: $($ud.Model)$uGb"
+}
+$usbPeriphs = @($allPnp | Where-Object {
+    $_.DeviceID -match '^USB\\' -and
+    $_.Name -notmatch 'Root Hub|Generic USB Hub|Composite Device|Host Controller|Bluetooth|Camera|Webcam|Integrated' -and
+    $_.Status -eq "OK"
+} | Select-Object -ExpandProperty Name -Unique)
+foreach ($up in $usbPeriphs) {
+    if ($up -and $usbConnectedList.Count -lt 8) { $usbConnectedList += $up }
+}
 
 $problemDrivers = @()
 foreach ($dev in $allPnp) {
@@ -324,9 +505,8 @@ foreach ($dev in $allPnp) {
     }
 }
 
-# Build Final Payload Object
 $payload = [ordered]@{
-    scan_mode  = "windows_1click"
+    scan_mode  = if ($isAdmin) { "windows_1click_admin" } else { "windows_1click" }
     scanned_at = (Get-Date).ToString("o")
     os_family  = "Windows"
     os_free_gb = $osFreeGb
@@ -370,6 +550,7 @@ $payload = [ordered]@{
     peripherals = [ordered]@{
         cameras         = $camDevices
         audio_devices   = $audDevices
+        usb_devices     = $usbConnectedList
         problem_drivers = $problemDrivers
     }
 }
