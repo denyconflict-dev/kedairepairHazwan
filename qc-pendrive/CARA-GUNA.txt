@@ -13,7 +13,7 @@ dan boleh digunakan terus dari komputer atau USB Pendrive.
  - Jana Sijil Laporan PDF lengkap beserta gambar keadaan fizikal
 
 ------------------------------------------------------------------------
-CARA GUNA PADA WINDOWS 10 / WINDOWS 11 (PC & LAPTOP)
+CARA GUNA PADA WINDOWS 7 / 8 / 8.1 / 10 / 11 (PC & LAPTOP LAMA / BARU)
 ------------------------------------------------------------------------
 1. Double-click terus fail: `1-Klik-Test-Windows.bat` (boleh terus klik walaupun
    masih di dalam fail ZIP, atau "Extract All" dahulu jika guna pada USB Pendrive

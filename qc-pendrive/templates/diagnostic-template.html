@@ -1331,748 +1331,786 @@ null
   </script>
 
   <script>
-    function detectWebGLRenderer() {
-      try {
-        const canvas = document.createElement("canvas");
-        const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
-        if (!gl) return "GPU Standard";
-        const ext = gl.getExtension("WEBGL_debug_renderer_info");
-        return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "GPU WebGL";
-      } catch (e) {
-        return "GPU Standard";
-      }
+    if (!String.prototype.includes) {
+      String.prototype.includes = function(s, p) { return this.indexOf(s, p || 0) !== -1; };
+    }
+    if (!String.prototype.startsWith) {
+      String.prototype.startsWith = function(s, p) { var pos = p || 0; return this.substr(pos, s.length) === s; };
+    }
+    if (!Array.prototype.includes) {
+      Array.prototype.includes = function(el) { return this.indexOf(el) !== -1; };
+    }
+    if (!Array.from) {
+      Array.from = function(arr) { return [].slice.call(arr || []); };
+    }
+    if (!Object.assign) {
+      Object.assign = function(target) {
+        var to = Object(target);
+        for (var i = 1; i < arguments.length; i++) {
+          var next = arguments[i];
+          if (next != null) {
+            for (var k in next) { if (Object.prototype.hasOwnProperty.call(next, k)) to[k] = next[k]; }
+          }
+        }
+        return to;
+      };
     }
 
-    function getBrowserFallbackPayload() {
-      const ua = navigator.userAgent || "";
-      const isMac = /Macintosh|Mac OS X/i.test(ua);
-      const isWin = /Windows/i.test(ua);
-      return {
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+function detectWebGLRenderer() {
+    try {
+        var canvas = document.createElement("canvas");
+        var gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+        if (!gl)
+            return "GPU Standard";
+        var ext = gl.getExtension("WEBGL_debug_renderer_info");
+        return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "GPU WebGL";
+    }
+    catch (e) {
+        return "GPU Standard";
+    }
+}
+function getBrowserFallbackPayload() {
+    var ua = navigator.userAgent || "";
+    var isMac = /Macintosh|Mac OS X/i.test(ua);
+    var isWin = /Windows/i.test(ua);
+    return {
         scan_mode: "browser_manual",
         scanned_at: new Date().toISOString(),
         os_family: isMac ? "macOS" : (isWin ? "Windows" : "Linux / Lain-lain"),
         system: {
-          manufacturer: isMac ? "Apple Inc." : "Tidak Dikesan (Mod Manual Browser)",
-          model: isMac ? "Mac (Jalankan 1-Klik-Test-Mac.command)" : "PC / Laptop (Jalankan 1-Klik-Test-Windows.bat)",
-          device_type: "Komputer / Laptop",
-          serial_number: "Jalankan Fail 1-Klik Untuk Bacaan Penuh",
-          os_name: navigator.platform || "Pelayar Web",
-          os_version: "-",
-          os_activated: "Tidak Diketahui",
-          bios_version: "-",
-          uptime: "-"
+            manufacturer: isMac ? "Apple Inc." : "Tidak Dikesan (Mod Manual Browser)",
+            model: isMac ? "Mac (Jalankan 1-Klik-Test-Mac.command)" : "PC / Laptop (Jalankan 1-Klik-Test-Windows.bat)",
+            device_type: "Komputer / Laptop",
+            serial_number: "Jalankan Fail 1-Klik Untuk Bacaan Penuh",
+            os_name: navigator.platform || "Pelayar Web",
+            os_version: "-",
+            os_activated: "Tidak Diketahui",
+            bios_version: "-",
+            uptime: "-"
         },
         cpu: {
-          name: "Teras Logik: " + (navigator.hardwareConcurrency || "-") + " Threads",
-          cores: navigator.hardwareConcurrency || 0,
-          threads: navigator.hardwareConcurrency || 0,
-          max_mhz: 0
+            name: "Teras Logik: " + (navigator.hardwareConcurrency || "-") + " Threads",
+            cores: navigator.hardwareConcurrency || 0,
+            threads: navigator.hardwareConcurrency || 0,
+            max_mhz: 0
         },
         gpu: [{ name: detectWebGLRenderer(), resolution: window.screen.width + " x " + window.screen.height + " px" }],
         ram: {
-          total_gb: navigator.deviceMemory ? ("~" + navigator.deviceMemory + " GB (Anggaran Browser)") : "Jalankan Fail 1-Klik",
-          slots_used: "-",
-          slots_total: "-",
-          modules: []
+            total_gb: navigator.deviceMemory ? ("~" + navigator.deviceMemory + " GB (Anggaran Browser)") : "Jalankan Fail 1-Klik",
+            slots_used: "-",
+            slots_total: "-",
+            modules: []
         },
         battery: {
-          has_battery: false,
-          note: "Jalankan fail 1-Klik untuk bacaan tepat Battery Health % & Cycle Count."
+            has_battery: false,
+            note: "Jalankan fail 1-Klik untuk bacaan tepat Battery Health % & Cycle Count."
         },
         storage: [],
         network: {
-          wifi_adapter: "Semak melalui Fail 1-Klik",
-          wifi_connected: navigator.onLine,
-          wifi_ssid: navigator.onLine ? "Tersambung" : "Offline",
-          wifi_signal: "-",
-          bluetooth_present: null,
-          bluetooth_status: "-",
-          internet_ping_ok: navigator.onLine,
-          internet_latency_ms: null
+            wifi_adapter: "Semak melalui Fail 1-Klik",
+            wifi_connected: navigator.onLine,
+            wifi_ssid: navigator.onLine ? "Tersambung" : "Offline",
+            wifi_signal: "-",
+            bluetooth_present: null,
+            bluetooth_status: "-",
+            internet_ping_ok: navigator.onLine,
+            internet_latency_ms: null
         },
         peripherals: {
-          cameras: [],
-          audio_devices: [],
-          usb_devices: [],
-          problem_drivers: []
+            cameras: [],
+            audio_devices: [],
+            usb_devices: [],
+            problem_drivers: []
         }
-      };
-    }
-
-    let HW = null;
-    try {
-      const raw = document.getElementById("qc-payload").textContent.trim();
-      if (raw && !raw.includes("__QC_JSON_" + "PAYLOAD__")) {
+    };
+}
+var HW = null;
+try {
+    var raw = document.getElementById("qc-payload").textContent.trim();
+    if (raw && !raw.includes("__QC_JSON_" + "PAYLOAD__")) {
         HW = JSON.parse(raw);
-      }
-    } catch (err) {
-      console.warn("Payload parse fallback:", err);
     }
-    if (!HW) {
-      HW = getBrowserFallbackPayload();
-    }
-
-    const CHECK_ITEMS = [
-      { id: "battery",  label: "Bateri & Sistem Cas",               sub: "Kesihatan bateri, cycle count & cas masuk", photoCat: "Komponen Bermasalah / Rosak" },
-      { id: "storage",  label: "Storage SSD / HDD (Health & Speed)", sub: "Health %, Performance % & kelajuan MB/s",  photoCat: "Komponen Bermasalah / Rosak" },
-      { id: "ram_cpu",  label: "RAM, CPU & Grafik",                 sub: "Kapasiti memori, driver & kestabilan",     photoCat: "Komponen Bermasalah / Rosak" },
-      { id: "wifi_bt",  label: "WiFi & Bluetooth",                  sub: "Kad rangkaian, kekuatan signal & sambungan", photoCat: "Komponen Bermasalah / Rosak" },
-      { id: "keyboard", label: "Keyboard (Papan Kekunci)",          sub: "Semua butang berfungsi tanpa lekat/mati",  photoCat: "Keyboard / Trackpad Bermasalah" },
-      { id: "trackpad", label: "Trackpad / Mouse & Klik",           sub: "Pergerakan kursor, klik kiri/kanan & skrol", photoCat: "Keyboard / Trackpad Bermasalah" },
-      { id: "screen",   label: "Skrin Paparan (Dead Pixel/Spot)",   sub: "Kecerahan, warna, tiada garis/tompok",     photoCat: "Isu Skrin (Garis / White Spot / Pecah)" },
-      { id: "speaker",  label: "Speaker Stereo (Kiri & Kanan)",     sub: "Bunyi jelas kiri/kanan & tiada pecah",     photoCat: "Komponen Bermasalah / Rosak" },
-      { id: "webcam",   label: "Kamera (Webcam)",                   sub: "Imej kamera hadapan jelas & berfungsi",    photoCat: "Komponen Bermasalah / Rosak" },
-      { id: "mic",      label: "Mikrofon",                          sub: "Rakaman suara jelas & gelombang aktif",    photoCat: "Komponen Bermasalah / Rosak" },
-      { id: "ports",    label: "Port USB / Type-C / HDMI / Audio",  sub: "Semua lubang port membaca peranti & cas",  photoCat: "Port USB / HDMI / Cas Rosak" },
-      { id: "thermal",  label: "Kipas, Casing & Skru Fizikal",      sub: "Kipas senyap, skru bawah cukup & casing elok", photoCat: "Skru Bawah Tak Cukup / Hilang" }
-    ];
-
-    const PORT_SLOTS = [
-      { id: "usba_1",  name: "Port USB-A #1",               hint: "Cucuk Pendrive / USB Mouse" },
-      { id: "usba_2",  name: "Port USB-A #2",               hint: "Pindah USB Mouse / Pendrive ke lubang ke-2" },
-      { id: "usba_3",  name: "Port USB-A #3",               hint: "Klik TIADA jika laptop cuma ada 2 USB-A" },
-      { id: "usbc_1",  name: "Port USB-C / Thunderbolt #1", hint: "Uji guna kabel/hub/pendrive Type-C" },
-      { id: "usbc_2",  name: "Port USB-C / Thunderbolt #2", hint: "Klik TIADA jika cuma ada 1 Type-C" },
-      { id: "charger", name: "Port Cas (Charger / MagSafe)", hint: "Cucuk adapter cas & pastikan cas masuk" },
-      { id: "hdmi",    name: "Port HDMI / Display",         hint: "Cucuk kabel monitor luar (jika ada port HDMI)" },
-      { id: "audio",   name: "Audio Jack 3.5mm (Earphone)", hint: "Cucuk earphone & uji bunyi kiri/kanan", hasAudioBtn: true },
-      { id: "lan_sd",  name: "Port LAN RJ45 / Slot SD",     hint: "Semak kabel LAN / kad SD jika berkenaan" }
-    ];
-
-    const PHOTO_CATEGORIES = [
-      "Keadaan Fizikal Keseluruhan (Elok)",
-      "Skru Bawah Tak Cukup / Hilang",
-      "Casing Pecah / Retak / Calar",
-      "Isu Skrin (Garis / White Spot / Pecah)",
-      "Port USB / HDMI / Cas Rosak",
-      "Keyboard / Trackpad Bermasalah",
-      "Engsel (Hinge) Longgar / Patah",
-      "Kesan Masuk Air / Karat",
-      "Komponen Bermasalah / Rosak"
-    ];
-
-    const state = {
-      meta: {
+}
+catch (err) {
+    console.warn("Payload parse fallback:", err);
+}
+if (!HW) {
+    HW = getBrowserFallbackPayload();
+}
+var CHECK_ITEMS = [
+    { id: "battery", label: "Bateri & Sistem Cas", sub: "Kesihatan bateri, cycle count & cas masuk", photoCat: "Komponen Bermasalah / Rosak" },
+    { id: "storage", label: "Storage SSD / HDD (Health & Speed)", sub: "Health %, Performance % & kelajuan MB/s", photoCat: "Komponen Bermasalah / Rosak" },
+    { id: "ram_cpu", label: "RAM, CPU & Grafik", sub: "Kapasiti memori, driver & kestabilan", photoCat: "Komponen Bermasalah / Rosak" },
+    { id: "wifi_bt", label: "WiFi & Bluetooth", sub: "Kad rangkaian, kekuatan signal & sambungan", photoCat: "Komponen Bermasalah / Rosak" },
+    { id: "keyboard", label: "Keyboard (Papan Kekunci)", sub: "Semua butang berfungsi tanpa lekat/mati", photoCat: "Keyboard / Trackpad Bermasalah" },
+    { id: "trackpad", label: "Trackpad / Mouse & Klik", sub: "Pergerakan kursor, klik kiri/kanan & skrol", photoCat: "Keyboard / Trackpad Bermasalah" },
+    { id: "screen", label: "Skrin Paparan (Dead Pixel/Spot)", sub: "Kecerahan, warna, tiada garis/tompok", photoCat: "Isu Skrin (Garis / White Spot / Pecah)" },
+    { id: "speaker", label: "Speaker Stereo (Kiri & Kanan)", sub: "Bunyi jelas kiri/kanan & tiada pecah", photoCat: "Komponen Bermasalah / Rosak" },
+    { id: "webcam", label: "Kamera (Webcam)", sub: "Imej kamera hadapan jelas & berfungsi", photoCat: "Komponen Bermasalah / Rosak" },
+    { id: "mic", label: "Mikrofon", sub: "Rakaman suara jelas & gelombang aktif", photoCat: "Komponen Bermasalah / Rosak" },
+    { id: "ports", label: "Port USB / Type-C / HDMI / Audio", sub: "Semua lubang port membaca peranti & cas", photoCat: "Port USB / HDMI / Cas Rosak" },
+    { id: "thermal", label: "Kipas, Casing & Skru Fizikal", sub: "Kipas senyap, skru bawah cukup & casing elok", photoCat: "Skru Bawah Tak Cukup / Hilang" }
+];
+var PORT_SLOTS = [
+    { id: "usba_1", name: "Port USB-A #1", hint: "Cucuk Pendrive / USB Mouse" },
+    { id: "usba_2", name: "Port USB-A #2", hint: "Pindah USB Mouse / Pendrive ke lubang ke-2" },
+    { id: "usba_3", name: "Port USB-A #3", hint: "Klik TIADA jika laptop cuma ada 2 USB-A" },
+    { id: "usbc_1", name: "Port USB-C / Thunderbolt #1", hint: "Uji guna kabel/hub/pendrive Type-C" },
+    { id: "usbc_2", name: "Port USB-C / Thunderbolt #2", hint: "Klik TIADA jika cuma ada 1 Type-C" },
+    { id: "charger", name: "Port Cas (Charger / MagSafe)", hint: "Cucuk adapter cas & pastikan cas masuk" },
+    { id: "hdmi", name: "Port HDMI / Display", hint: "Cucuk kabel monitor luar (jika ada port HDMI)" },
+    { id: "audio", name: "Audio Jack 3.5mm (Earphone)", hint: "Cucuk earphone & uji bunyi kiri/kanan", hasAudioBtn: true },
+    { id: "lan_sd", name: "Port LAN RJ45 / Slot SD", hint: "Semak kabel LAN / kad SD jika berkenaan" }
+];
+var PHOTO_CATEGORIES = [
+    "Keadaan Fizikal Keseluruhan (Elok)",
+    "Skru Bawah Tak Cukup / Hilang",
+    "Casing Pecah / Retak / Calar",
+    "Isu Skrin (Garis / White Spot / Pecah)",
+    "Port USB / HDMI / Cas Rosak",
+    "Keyboard / Trackpad Bermasalah",
+    "Engsel (Hinge) Longgar / Patah",
+    "Kesan Masuk Air / Karat",
+    "Komponen Bermasalah / Rosak"
+];
+var state = {
+    meta: {
         owner: "",
         purpose: "Semakan Kesihatan Peranti Sendiri",
         notes: ""
-      },
-      checks: {},
-      details: {},
-      ports: {},
-      photos: [],
-      keyboard: {
+    },
+    checks: {},
+    details: {},
+    ports: {},
+    photos: [],
+    keyboard: {
         layout: /mac/i.test(HW.os_family || "") ? "mac" : "win",
         showNumpad: !/mac/i.test(HW.os_family || ""),
         testedCodes: [],
         failedCodes: []
-      },
-      trackpad: { left: false, right: false, scroll: false }
-    };
-
-    CHECK_ITEMS.forEach(item => {
-      state.checks[item.id] = "pending";
-      state.details[item.id] = "-";
-    });
-
-    PORT_SLOTS.forEach(p => {
-      state.ports[p.id] = "pending";
-    });
-
-    function cleanSerialDisplay(sn) {
-      if (!sn) return "-";
-      if (/^(default string|to be filled by o\.e\.m\.|system serial number|none|0)$/i.test(String(sn).trim())) {
+    },
+    trackpad: { left: false, right: false, scroll: false }
+};
+CHECK_ITEMS.forEach(function (item) {
+    state.checks[item.id] = "pending";
+    state.details[item.id] = "-";
+});
+PORT_SLOTS.forEach(function (p) {
+    state.ports[p.id] = "pending";
+});
+function cleanSerialDisplay(sn) {
+    if (!sn)
+        return "-";
+    if (/^(default string|to be filled by o\.e\.m\.|system serial number|none|0)$/i.test(String(sn).trim())) {
         return "Custom PC (Tiada S/N OEM)";
-      }
-      return sn;
     }
-
-    function applyAutoTelemetryChecks() {
-      const b = HW.battery || {};
-      if (b.has_battery) {
-        const pct = Number(b.health_percent || 0);
-        const cyc = b.cycle_count != null && b.cycle_count !== "" ? ` • Cycle: ${b.cycle_count}` : "";
-        if (b.ac_connected === true) state.ports.charger = "pass";
+    return sn;
+}
+function applyAutoTelemetryChecks() {
+    var _a;
+    var b = HW.battery || {};
+    if (b.has_battery) {
+        var pct = Number(b.health_percent || 0);
+        var cyc = b.cycle_count != null && b.cycle_count !== "" ? " \u2022 Cycle: ".concat(b.cycle_count) : "";
+        if (b.ac_connected === true)
+            state.ports.charger = "pass";
         if (pct >= 78) {
-          state.checks.battery = "pass";
-          state.details.battery = `Health ${pct}%${cyc} (${b.status || "OK"})`;
-        } else if (pct >= 55) {
-          state.checks.battery = "warn";
-          state.details.battery = `Health ${pct}% (Sederhana/Haus)${cyc}`;
-        } else if (pct > 0) {
-          state.checks.battery = "fail";
-          state.details.battery = `Health ${pct}% (Lemah — Disaran Tukar Bateri)${cyc}`;
-        } else {
-          state.checks.battery = b.status && /normal|ok|good|charging|discharging|charged/i.test(b.status) ? "pass" : "warn";
-          state.details.battery = `Cas Semasa: ${b.charge_percent ?? "-"}%${cyc} (${b.condition || b.status || "Dikesan"})`;
+            state.checks.battery = "pass";
+            state.details.battery = "Health ".concat(pct, "%").concat(cyc, " (").concat(b.status || "OK", ")");
         }
-      } else if (HW.scan_mode !== "browser_manual") {
+        else if (pct >= 55) {
+            state.checks.battery = "warn";
+            state.details.battery = "Health ".concat(pct, "% (Sederhana/Haus)").concat(cyc);
+        }
+        else if (pct > 0) {
+            state.checks.battery = "fail";
+            state.details.battery = "Health ".concat(pct, "% (Lemah \u2014 Disaran Tukar Bateri)").concat(cyc);
+        }
+        else {
+            state.checks.battery = b.status && /normal|ok|good|charging|discharging|charged/i.test(b.status) ? "pass" : "warn";
+            state.details.battery = "Cas Semasa: ".concat((_a = b.charge_percent) !== null && _a !== void 0 ? _a : "-", "%").concat(cyc, " (").concat(b.condition || b.status || "Dikesan", ")");
+        }
+    }
+    else if (HW.scan_mode !== "browser_manual") {
         state.checks.battery = "na";
         state.details.battery = "Tiada Bateri (Desktop PC / iMac Kuasa AC)";
         state.ports.charger = "na";
-      }
-
-      const disks = Array.isArray(HW.storage) ? HW.storage : [];
-      if (disks.length > 0) {
-        const anyBad = disks.some(d => /fail|unhealthy|bad|critical|error/i.test(d.health || "") || (d.health_percent != null && Number(d.health_percent) < 55));
-        const anyWarn = disks.some(d => /warn|caution|degraded/i.test(d.health || "") || (d.health_percent != null && Number(d.health_percent) < 80));
-        const summary = disks.map(d => {
-          const hp = d.health_percent != null ? `Health ${d.health_percent}%` : (d.health || "OK");
-          const pp = d.performance_percent != null ? `, Perf ${d.performance_percent}%` : "";
-          const spd = (d.read_mbs || d.write_mbs) ? ` [R:${d.read_mbs || "-"} / W:${d.write_mbs || "-"} MB/s]` : "";
-          return `${d.model || "Disk"} (${d.size_gb || "?"}GB — ${hp}${pp}${spd})`;
+    }
+    var disks = Array.isArray(HW.storage) ? HW.storage : [];
+    if (disks.length > 0) {
+        var anyBad = disks.some(function (d) { return /fail|unhealthy|bad|critical|error/i.test(d.health || "") || (d.health_percent != null && Number(d.health_percent) < 55); });
+        var anyWarn = disks.some(function (d) { return /warn|caution|degraded/i.test(d.health || "") || (d.health_percent != null && Number(d.health_percent) < 80); });
+        var summary = disks.map(function (d) {
+            var hp = d.health_percent != null ? "Health ".concat(d.health_percent, "%") : (d.health || "OK");
+            var pp = d.performance_percent != null ? ", Perf ".concat(d.performance_percent, "%") : "";
+            var spd = (d.read_mbs || d.write_mbs) ? " [R:".concat(d.read_mbs || "-", " / W:").concat(d.write_mbs || "-", " MB/s]") : "";
+            return "".concat(d.model || "Disk", " (").concat(d.size_gb || "?", "GB \u2014 ").concat(hp).concat(pp).concat(spd, ")");
         }).join("; ");
         state.checks.storage = anyBad ? "fail" : (anyWarn ? "warn" : "pass");
         state.details.storage = summary;
-      }
-
-      if (HW.scan_mode !== "browser_manual" && HW.cpu && HW.cpu.name) {
-        const badDrivers = (HW.peripherals && Array.isArray(HW.peripherals.problem_drivers)) ? HW.peripherals.problem_drivers : [];
-        state.checks.ram_cpu = badDrivers.length > 0 ? "warn" : "pass";
-        state.details.ram_cpu = `${HW.cpu.name} • RAM ${HW.ram ? HW.ram.total_gb : "-"}`;
-      }
-
-      const net = HW.network || {};
-      if (HW.scan_mode !== "browser_manual") {
-        if (net.ethernet_connected) state.ports.lan_sd = "pass";
-        if (net.wifi_adapter && net.wifi_adapter !== "Tiada") {
-          state.checks.wifi_bt = net.wifi_connected ? "pass" : "warn";
-          const sig = net.wifi_signal && net.wifi_signal !== "-" ? ` (${net.wifi_signal})` : "";
-          const bt = net.bluetooth_present ? " • BT: Ada" : " • BT: Tiada";
-          state.details.wifi_bt = `${net.wifi_adapter} — ${net.wifi_connected ? "Tersambung " + (net.wifi_ssid || "") + sig : "Adapter OK (Belum sambung WiFi)"}${bt}`;
-        } else if (net.ethernet_connected || net.internet_ping_ok) {
-          state.checks.wifi_bt = "pass";
-          state.details.wifi_bt = "Sambungan LAN / Ethernet Aktif";
-        } else {
-          state.checks.wifi_bt = "warn";
-          state.details.wifi_bt = "Tiada kad WiFi dikesan";
-        }
-      }
-
-      const usbDevs = (HW.peripherals && Array.isArray(HW.peripherals.usb_devices)) ? HW.peripherals.usb_devices : [];
-      if (usbDevs.length > 0) {
-        if (/mac/i.test(HW.os_family || "") && /MacBook/i.test((HW.system && HW.system.model) || "")) {
-          state.ports.usbc_1 = "pass";
-        } else {
-          state.ports.usba_1 = "pass";
-        }
-        if (usbDevs.length >= 2) state.ports.usba_2 = "pass";
-      }
     }
-
-    applyAutoTelemetryChecks();
-
-    try {
-      const savedRaw = document.getElementById("qc-saved-state").textContent.trim();
-      if (savedRaw && savedRaw !== "null") {
-        const parsed = JSON.parse(savedRaw);
-        if (parsed && typeof parsed === "object") {
-          Object.assign(state.meta, parsed.meta || {});
-          Object.assign(state.checks, parsed.checks || {});
-          Object.assign(state.details, parsed.details || {});
-          if (parsed.ports) Object.assign(state.ports, parsed.ports);
-          if (Array.isArray(parsed.photos)) state.photos = parsed.photos;
-          if (parsed.keyboard) Object.assign(state.keyboard, parsed.keyboard);
-          if (parsed.trackpad) Object.assign(state.trackpad, parsed.trackpad);
+    if (HW.scan_mode !== "browser_manual" && HW.cpu && HW.cpu.name) {
+        var badDrivers = (HW.peripherals && Array.isArray(HW.peripherals.problem_drivers)) ? HW.peripherals.problem_drivers : [];
+        state.checks.ram_cpu = badDrivers.length > 0 ? "warn" : "pass";
+        state.details.ram_cpu = "".concat(HW.cpu.name, " \u2022 RAM ").concat(HW.ram ? HW.ram.total_gb : "-");
+    }
+    var net = HW.network || {};
+    if (HW.scan_mode !== "browser_manual") {
+        if (net.ethernet_connected)
+            state.ports.lan_sd = "pass";
+        if (net.wifi_adapter && net.wifi_adapter !== "Tiada") {
+            state.checks.wifi_bt = net.wifi_connected ? "pass" : "warn";
+            var sig = net.wifi_signal && net.wifi_signal !== "-" ? " (".concat(net.wifi_signal, ")") : "";
+            var bt = net.bluetooth_present ? " • BT: Ada" : " • BT: Tiada";
+            state.details.wifi_bt = "".concat(net.wifi_adapter, " \u2014 ").concat(net.wifi_connected ? "Tersambung " + (net.wifi_ssid || "") + sig : "Adapter OK (Belum sambung WiFi)").concat(bt);
         }
-      }
-    } catch (e) {}
-
-    function esc(str) {
-      return String(str == null || str === "" ? "-" : str)
+        else if (net.ethernet_connected || net.internet_ping_ok) {
+            state.checks.wifi_bt = "pass";
+            state.details.wifi_bt = "Sambungan LAN / Ethernet Aktif";
+        }
+        else {
+            state.checks.wifi_bt = "warn";
+            state.details.wifi_bt = "Tiada kad WiFi dikesan";
+        }
+    }
+    var usbDevs = (HW.peripherals && Array.isArray(HW.peripherals.usb_devices)) ? HW.peripherals.usb_devices : [];
+    if (usbDevs.length > 0) {
+        if (/mac/i.test(HW.os_family || "") && /MacBook/i.test((HW.system && HW.system.model) || "")) {
+            state.ports.usbc_1 = "pass";
+        }
+        else {
+            state.ports.usba_1 = "pass";
+        }
+        if (usbDevs.length >= 2)
+            state.ports.usba_2 = "pass";
+    }
+}
+applyAutoTelemetryChecks();
+try {
+    var savedRaw = document.getElementById("qc-saved-state").textContent.trim();
+    if (savedRaw && savedRaw !== "null") {
+        var parsed = JSON.parse(savedRaw);
+        if (parsed && typeof parsed === "object") {
+            Object.assign(state.meta, parsed.meta || {});
+            Object.assign(state.checks, parsed.checks || {});
+            Object.assign(state.details, parsed.details || {});
+            if (parsed.ports)
+                Object.assign(state.ports, parsed.ports);
+            if (Array.isArray(parsed.photos))
+                state.photos = parsed.photos;
+            if (parsed.keyboard)
+                Object.assign(state.keyboard, parsed.keyboard);
+            if (parsed.trackpad)
+                Object.assign(state.trackpad, parsed.trackpad);
+        }
+    }
+}
+catch (e) { }
+function esc(str) {
+    return String(str == null || str === "" ? "-" : str)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
-    }
-
-    function kvRow(k, v) {
-      return `<div class="kv-row"><span class="kv-key">${esc(k)}</span><span class="kv-val">${esc(v)}</span></div>`;
-    }
-
-    function renderHardwareTelemetry() {
-      const sys = HW.system || {};
-      const cpu = HW.cpu || {};
-      const gpus = Array.isArray(HW.gpu) && HW.gpu.length ? HW.gpu : [{ name: "-", resolution: "-" }];
-      const ram = HW.ram || {};
-      const bat = HW.battery || {};
-      const disks = Array.isArray(HW.storage) ? HW.storage : [];
-      const net = HW.network || {};
-      const per = HW.peripherals || {};
-
-      const cleanSn = cleanSerialDisplay(sys.serial_number);
-      const dt = HW.scanned_at ? new Date(HW.scanned_at) : new Date();
-      const dateStr = isNaN(dt.getTime()) ? String(HW.scanned_at) : dt.toLocaleString("ms-MY", { dateStyle: "medium", timeStyle: "short" });
-      document.getElementById("scan-timestamp-badge").textContent = "Diimbas: " + dateStr;
-      document.getElementById("os-family-badge").textContent = (HW.os_family || "OS") + (HW.scan_mode === "browser_manual" ? " • Mod Manual" : " • Auto-Scan 1-Klik");
-      document.getElementById("p-date").textContent = "Tarikh Ujian: " + dateStr;
-
-      const fullModel = [sys.manufacturer, sys.model].filter(Boolean).join(" ").replace(/\s+/g, " ").trim() || "Komputer";
-      document.getElementById("sum-model").textContent = sys.model || fullModel;
-      document.getElementById("sum-serial").textContent = "S/N: " + cleanSn;
-
-      const gpuText = gpus.map(g => g.name + (g.vram_gb ? ` (${g.vram_gb}GB)` : "")).join(" / ");
-      const resText = gpus.map(g => g.resolution).filter(r => r && r !== "-").join(", ") || `${window.screen.width}x${window.screen.height}`;
-      document.getElementById("kv-system").innerHTML = [
+}
+function kvRow(k, v) {
+    return "<div class=\"kv-row\"><span class=\"kv-key\">".concat(esc(k), "</span><span class=\"kv-val\">").concat(esc(v), "</span></div>");
+}
+function renderHardwareTelemetry() {
+    var _a, _b;
+    var sys = HW.system || {};
+    var cpu = HW.cpu || {};
+    var gpus = Array.isArray(HW.gpu) && HW.gpu.length ? HW.gpu : [{ name: "-", resolution: "-" }];
+    var ram = HW.ram || {};
+    var bat = HW.battery || {};
+    var disks = Array.isArray(HW.storage) ? HW.storage : [];
+    var net = HW.network || {};
+    var per = HW.peripherals || {};
+    var cleanSn = cleanSerialDisplay(sys.serial_number);
+    var dt = HW.scanned_at ? new Date(HW.scanned_at) : new Date();
+    var dateStr = isNaN(dt.getTime()) ? String(HW.scanned_at) : dt.toLocaleString("ms-MY", { dateStyle: "medium", timeStyle: "short" });
+    document.getElementById("scan-timestamp-badge").textContent = "Diimbas: " + dateStr;
+    document.getElementById("os-family-badge").textContent = (HW.os_family || "OS") + (HW.scan_mode === "browser_manual" ? " • Mod Manual" : " • Auto-Scan 1-Klik");
+    document.getElementById("p-date").textContent = "Tarikh Ujian: " + dateStr;
+    var fullModel = [sys.manufacturer, sys.model].filter(Boolean).join(" ").replace(/\s+/g, " ").trim() || "Komputer";
+    document.getElementById("sum-model").textContent = sys.model || fullModel;
+    document.getElementById("sum-serial").textContent = "S/N: " + cleanSn;
+    var gpuText = gpus.map(function (g) { return g.name + (g.vram_gb ? " (".concat(g.vram_gb, "GB)") : ""); }).join(" / ");
+    var resText = gpus.map(function (g) { return g.resolution; }).filter(function (r) { return r && r !== "-"; }).join(", ") || "".concat(window.screen.width, "x").concat(window.screen.height);
+    document.getElementById("kv-system").innerHTML = [
         kvRow("Jenama & Model", fullModel),
-        kvRow("Jenis / No. Siri", `${sys.device_type || "Komputer"} • ${cleanSn}`),
-        kvRow("Sistem Operasi", `${sys.os_name || "-"} (${sys.os_version || "-"})`),
+        kvRow("Jenis / No. Siri", "".concat(sys.device_type || "Komputer", " \u2022 ").concat(cleanSn)),
+        kvRow("Sistem Operasi", "".concat(sys.os_name || "-", " (").concat(sys.os_version || "-", ")")),
         kvRow("Status Lesen OS", sys.os_activated || "-"),
         kvRow("Pemproses (CPU)", cpu.name || "-"),
         kvRow("Grafik (GPU)", gpuText),
         kvRow("Resolusi Skrin", resText)
-      ].join("");
-
-      const batBadge = document.getElementById("bat-badge");
-      if (bat.has_battery) {
-        const pct = Number(bat.health_percent || 0);
-        document.getElementById("sum-battery").textContent = pct > 0 ? `${pct}% Health` : `${bat.charge_percent ?? "-"}% Cas`;
-        document.getElementById("sum-battery-sub").textContent = `Cycle: ${bat.cycle_count ?? "-"} • ${bat.condition || bat.status || "Dikesan"}`;
-
+    ].join("");
+    var batBadge = document.getElementById("bat-badge");
+    if (bat.has_battery) {
+        var pct = Number(bat.health_percent || 0);
+        document.getElementById("sum-battery").textContent = pct > 0 ? "".concat(pct, "% Health") : "".concat((_a = bat.charge_percent) !== null && _a !== void 0 ? _a : "-", "% Cas");
+        document.getElementById("sum-battery-sub").textContent = "Cycle: ".concat((_b = bat.cycle_count) !== null && _b !== void 0 ? _b : "-", " \u2022 ").concat(bat.condition || bat.status || "Dikesan");
         if (pct > 0) {
-          document.getElementById("bat-meter-wrap").style.display = "block";
-          document.getElementById("bat-health-pct").textContent = pct + "%";
-          const fill = document.getElementById("bat-meter-fill");
-          fill.style.width = Math.min(100, Math.max(5, pct)) + "%";
-          fill.className = "meter-fill " + (pct >= 78 ? "" : (pct >= 55 ? "warn" : "fail"));
+            document.getElementById("bat-meter-wrap").style.display = "block";
+            document.getElementById("bat-health-pct").textContent = pct + "%";
+            var fill = document.getElementById("bat-meter-fill");
+            fill.style.width = Math.min(100, Math.max(5, pct)) + "%";
+            fill.className = "meter-fill " + (pct >= 78 ? "" : (pct >= 55 ? "warn" : "fail"));
         }
-
-        const cls = state.checks.battery === "pass" ? "badge-pass" : (state.checks.battery === "fail" ? "badge-fail" : "badge-warn");
+        var cls = state.checks.battery === "pass" ? "badge-pass" : (state.checks.battery === "fail" ? "badge-fail" : "badge-warn");
         batBadge.className = "badge " + cls;
         batBadge.textContent = pct >= 78 ? "BAIK" : (pct >= 55 ? "SEDERHANA" : (pct > 0 ? "LEMAH / TUKAR" : (bat.condition || "DIKESAN")));
-
         document.getElementById("kv-battery").innerHTML = [
-          kvRow("Paras Cas Semasa", (bat.charge_percent != null ? bat.charge_percent + "%" : "-") + (bat.ac_connected != null ? (bat.ac_connected ? " (Pengecas Tersambung)" : " (Guna Bateri)") : "")),
-          kvRow("Kapasiti Asal (Design)", bat.design_capacity || "-"),
-          kvRow("Kapasiti Penuh Kini", bat.full_charge_capacity || "-"),
-          kvRow("Kiraan Kitaran (Cycle)", bat.cycle_count != null && bat.cycle_count !== "" ? bat.cycle_count + " kitaran" : "-"),
-          kvRow("Status Kesihatan OS", bat.condition || bat.status || "-")
+            kvRow("Paras Cas Semasa", (bat.charge_percent != null ? bat.charge_percent + "%" : "-") + (bat.ac_connected != null ? (bat.ac_connected ? " (Pengecas Tersambung)" : " (Guna Bateri)") : "")),
+            kvRow("Kapasiti Asal (Design)", bat.design_capacity || "-"),
+            kvRow("Kapasiti Penuh Kini", bat.full_charge_capacity || "-"),
+            kvRow("Kiraan Kitaran (Cycle)", bat.cycle_count != null && bat.cycle_count !== "" ? bat.cycle_count + " kitaran" : "-"),
+            kvRow("Status Kesihatan OS", bat.condition || bat.status || "-")
         ].join("");
-      } else {
+    }
+    else {
         document.getElementById("sum-battery").textContent = HW.scan_mode === "browser_manual" ? "Perlu Skrip" : "Tiada Bateri";
         document.getElementById("sum-battery-sub").textContent = bat.note || "Desktop PC / iMac (Kuasa AC)";
         batBadge.className = "badge badge-neutral";
         batBadge.textContent = HW.scan_mode === "browser_manual" ? "MOD MANUAL" : "DESKTOP / AC";
         document.getElementById("kv-battery").innerHTML = [
-          kvRow("Status Bateri", bat.note || "Tiada bateri dalaman (Desktop PC / iMac)"),
-          kvRow("Sumber Kuasa", "Kuasa Utama AC")
+            kvRow("Status Bateri", bat.note || "Tiada bateri dalaman (Desktop PC / iMac)"),
+            kvRow("Sumber Kuasa", "Kuasa Utama AC")
         ].join("");
-      }
-
-      const ramSlots = (ram.slots_used && ram.slots_total && ram.slots_total !== "-") ? ` (${ram.slots_used}/${ram.slots_total} slot)` : "";
-      const ramModulesText = Array.isArray(ram.modules) && ram.modules.length
-        ? ram.modules.map(m => `${m.capacity_gb || "?"}GB ${m.type || ""} ${m.speed || ""}`.trim()).join(" + ")
+    }
+    var ramSlots = (ram.slots_used && ram.slots_total && ram.slots_total !== "-") ? " (".concat(ram.slots_used, "/").concat(ram.slots_total, " slot)") : "";
+    var ramModulesText = Array.isArray(ram.modules) && ram.modules.length
+        ? ram.modules.map(function (m) { return "".concat(m.capacity_gb || "?", "GB ").concat(m.type || "", " ").concat(m.speed || "").trim(); }).join(" + ")
         : "-";
-
-      const ramRows = [
-        kvRow("Jumlah Memori RAM", `${ram.total_gb || "-"}${ramSlots}`),
+    var ramRows = [
+        kvRow("Jumlah Memori RAM", "".concat(ram.total_gb || "-").concat(ramSlots)),
         kvRow("Pecahan Kepingan RAM", ramModulesText)
-      ];
-      if (HW.os_free_gb != null) {
-        ramRows.push(kvRow("Baki Ruang Kosong OS", `${HW.os_free_gb} GB kosong`));
-      }
-      document.getElementById("kv-ram").innerHTML = ramRows.join("");
-
-      const diskContainer = document.getElementById("disks-detail-container");
-      const dBadge = document.getElementById("disk-badge");
-
-      if (disks.length > 0) {
-        const d0 = disks[0];
-        const h0 = d0.health_percent != null ? Number(d0.health_percent) : (/fail|unhealthy/i.test(d0.health || "") ? 30 : 100);
-        const p0 = d0.performance_percent != null ? Number(d0.performance_percent) : 100;
-
-        document.getElementById("sum-storage").textContent = `H: ${h0}% • P: ${p0}%`;
-        const spdSummary = (d0.read_mbs || d0.write_mbs)
-          ? `R: ${d0.read_mbs || "-"} MB/s • W: ${d0.write_mbs || "-"} MB/s`
-          : `${d0.size_gb || "?"}GB ${d0.type || "Drive"}`;
+    ];
+    if (HW.os_free_gb != null) {
+        ramRows.push(kvRow("Baki Ruang Kosong OS", "".concat(HW.os_free_gb, " GB kosong")));
+    }
+    document.getElementById("kv-ram").innerHTML = ramRows.join("");
+    var diskContainer = document.getElementById("disks-detail-container");
+    var dBadge = document.getElementById("disk-badge");
+    if (disks.length > 0) {
+        var d0 = disks[0];
+        var h0 = d0.health_percent != null ? Number(d0.health_percent) : (/fail|unhealthy/i.test(d0.health || "") ? 30 : 100);
+        var p0 = d0.performance_percent != null ? Number(d0.performance_percent) : 100;
+        document.getElementById("sum-storage").textContent = "H: ".concat(h0, "% \u2022 P: ").concat(p0, "%");
+        var spdSummary = (d0.read_mbs || d0.write_mbs)
+            ? "R: ".concat(d0.read_mbs || "-", " MB/s \u2022 W: ").concat(d0.write_mbs || "-", " MB/s")
+            : "".concat(d0.size_gb || "?", "GB ").concat(d0.type || "Drive");
         document.getElementById("sum-storage-sub").textContent = spdSummary;
-
-        const allHealthy = disks.every(d => (d.health_percent == null || Number(d.health_percent) >= 80) && !/fail|unhealthy|warn/i.test(d.health || ""));
+        var allHealthy = disks.every(function (d) { return (d.health_percent == null || Number(d.health_percent) >= 80) && !/fail|unhealthy|warn/i.test(d.health || ""); });
         dBadge.className = "badge " + (allHealthy ? "badge-pass" : "badge-warn");
-        dBadge.textContent = allHealthy ? `HEALTH ${h0}% • PERF ${p0}%` : "SEMAK SMART";
-
-        diskContainer.innerHTML = disks.map((d, idx) => {
-          const hp = d.health_percent != null ? Number(d.health_percent) : (/fail|unhealthy/i.test(d.health || "") ? 30 : 100);
-          const pp = d.performance_percent != null ? Number(d.performance_percent) : 100;
-          const hCls = hp >= 80 ? "" : (hp >= 55 ? "warn" : "fail");
-          const pCls = pp >= 80 ? "info" : (pp >= 55 ? "warn" : "fail");
-          const speedTxt = (d.read_mbs || d.write_mbs)
-            ? `Baca: ${d.read_mbs || "-"} MB/s • Tulis: ${d.write_mbs || "-"} MB/s`
-            : (d.performance_label || "Kelajuan Normal");
-          const extraMeta = [
-            d.temp_c ? `Suhu: ${d.temp_c}°C` : null,
-            d.power_on_hours ? `Masa Guna: ${d.power_on_hours} jam` : null,
-            d.bad_sectors != null ? `Bad Sector/Ralat: ${d.bad_sectors}` : null
-          ].filter(Boolean).join(" • ");
-
-          return `
-            <div class="disk-card">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;">
-                <strong>Disk ${idx + 1}: ${esc(d.model || "Internal Drive")} (${esc(d.size_gb || "?")} GB)</strong>
-                <span class="badge ${hp >= 80 ? 'badge-pass' : (hp >= 55 ? 'badge-warn' : 'badge-fail')}">${esc(d.type || "SSD/HDD")}</span>
-              </div>
-              <div class="disk-bars-grid">
-                <div>
-                  <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;">
-                    <span><strong>Health</strong> (S.M.A.R.T.)</span>
-                    <strong>${hp}%</strong>
-                  </div>
-                  <div class="meter-bar"><div class="meter-fill ${hCls}" style="width:${Math.max(5, Math.min(100, hp))}%"></div></div>
-                  <div style="font-size:11px;color:var(--muted);margin-top:3px;">${esc(d.health_summary || ("Status: " + (d.health || "Healthy")))}</div>
-                </div>
-                <div>
-                  <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;">
-                    <span><strong>Performance</strong> (Speed)</span>
-                    <strong>${pp}%</strong>
-                  </div>
-                  <div class="meter-bar"><div class="meter-fill ${pCls}" style="width:${Math.max(5, Math.min(100, pp))}%"></div></div>
-                  <div style="font-size:11px;color:var(--muted);margin-top:3px;">${esc(speedTxt)}</div>
-                </div>
-              </div>
-              ${extraMeta ? `<div style="font-size:11px;color:var(--text-secondary);border-top:1px dashed #e2e8f0;padding-top:4px;">${esc(extraMeta)}</div>` : ""}
-            </div>
-          `;
+        dBadge.textContent = allHealthy ? "HEALTH ".concat(h0, "% \u2022 PERF ").concat(p0, "%") : "SEMAK SMART";
+        diskContainer.innerHTML = disks.map(function (d, idx) {
+            var hp = d.health_percent != null ? Number(d.health_percent) : (/fail|unhealthy/i.test(d.health || "") ? 30 : 100);
+            var pp = d.performance_percent != null ? Number(d.performance_percent) : 100;
+            var hCls = hp >= 80 ? "" : (hp >= 55 ? "warn" : "fail");
+            var pCls = pp >= 80 ? "info" : (pp >= 55 ? "warn" : "fail");
+            var speedTxt = (d.read_mbs || d.write_mbs)
+                ? "Baca: ".concat(d.read_mbs || "-", " MB/s \u2022 Tulis: ").concat(d.write_mbs || "-", " MB/s")
+                : (d.performance_label || "Kelajuan Normal");
+            var extraMeta = [
+                d.temp_c ? "Suhu: ".concat(d.temp_c, "\u00B0C") : null,
+                d.power_on_hours ? "Masa Guna: ".concat(d.power_on_hours, " jam") : null,
+                d.bad_sectors != null ? "Bad Sector/Ralat: ".concat(d.bad_sectors) : null
+            ].filter(Boolean).join(" • ");
+            return "\n            <div class=\"disk-card\">\n              <div style=\"display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;\">\n                <strong>Disk ".concat(idx + 1, ": ").concat(esc(d.model || "Internal Drive"), " (").concat(esc(d.size_gb || "?"), " GB)</strong>\n                <span class=\"badge ").concat(hp >= 80 ? 'badge-pass' : (hp >= 55 ? 'badge-warn' : 'badge-fail'), "\">").concat(esc(d.type || "SSD/HDD"), "</span>\n              </div>\n              <div class=\"disk-bars-grid\">\n                <div>\n                  <div style=\"display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;\">\n                    <span><strong>Health</strong> (S.M.A.R.T.)</span>\n                    <strong>").concat(hp, "%</strong>\n                  </div>\n                  <div class=\"meter-bar\"><div class=\"meter-fill ").concat(hCls, "\" style=\"width:").concat(Math.max(5, Math.min(100, hp)), "%\"></div></div>\n                  <div style=\"font-size:11px;color:var(--muted);margin-top:3px;\">").concat(esc(d.health_summary || ("Status: " + (d.health || "Healthy"))), "</div>\n                </div>\n                <div>\n                  <div style=\"display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;\">\n                    <span><strong>Performance</strong> (Speed)</span>\n                    <strong>").concat(pp, "%</strong>\n                  </div>\n                  <div class=\"meter-bar\"><div class=\"meter-fill ").concat(pCls, "\" style=\"width:").concat(Math.max(5, Math.min(100, pp)), "%\"></div></div>\n                  <div style=\"font-size:11px;color:var(--muted);margin-top:3px;\">").concat(esc(speedTxt), "</div>\n                </div>\n              </div>\n              ").concat(extraMeta ? "<div style=\"font-size:11px;color:var(--text-secondary);border-top:1px dashed #e2e8f0;padding-top:4px;\">".concat(esc(extraMeta), "</div>") : "", "\n            </div>\n          ");
         }).join("");
-      } else {
+    }
+    else {
         document.getElementById("sum-storage").textContent = "-";
         document.getElementById("sum-storage-sub").textContent = "Jalankan fail 1-klik";
         dBadge.className = "badge badge-neutral";
         dBadge.textContent = "PERLU SKRIP";
-        diskContainer.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-top:8px;">Jalankan fail 1-Klik untuk laporan penuh Health % &amp; Performance MB/s SSD/HDD.</div>`;
-      }
-
-      const netBadge = document.getElementById("net-badge");
-      const netOk = net.wifi_connected || net.internet_ping_ok || (net.wifi_adapter && net.wifi_adapter !== "Tiada");
-      netBadge.className = "badge " + (net.wifi_connected || net.internet_ping_ok ? "badge-pass" : (netOk ? "badge-warn" : "badge-neutral"));
-      netBadge.textContent = net.internet_ping_ok ? "ONLINE" : (netOk ? "ADAPTER OK" : "OFFLINE");
-
-      const cams = Array.isArray(per.cameras) && per.cameras.length ? per.cameras.join(", ") : "Tiada / Belum Dikesan";
-      const auds = Array.isArray(per.audio_devices) && per.audio_devices.length ? per.audio_devices.slice(0, 2).join(", ") : "Standard Audio";
-      const usbs = Array.isArray(per.usb_devices) && per.usb_devices.length ? per.usb_devices.join(", ") : "Tiada peranti USB luar semasa imbasan";
-
-      document.getElementById("kv-network").innerHTML = [
-        kvRow("Adapter WiFi", net.wifi_adapter || "-"),
-        kvRow("Sambungan WiFi / Signal", net.wifi_connected ? `${net.wifi_ssid || "Tersambung"} (${net.wifi_signal || "Aktif"})` : "Belum Disambung ke WiFi"),
-        kvRow("Ujian Ping Internet", net.internet_ping_ok ? `Berjaya (${net.internet_latency_ms ? net.internet_latency_ms + " ms" : "Aktif"})` : "Offline"),
-        kvRow("Bluetooth", net.bluetooth_present === true ? `Ada (${net.bluetooth_status || "OK"})` : (net.bluetooth_present === false ? "Tiada" : "-")),
-        kvRow("Peranti USB Terbaca", usbs),
-        kvRow("Driver Kamera & Audio", `${cams} • ${auds}`)
-      ].join("");
-
-      const usbBanner = document.getElementById("detected-usb-banner");
-      if (Array.isArray(per.usb_devices) && per.usb_devices.length > 0) {
-        usbBanner.textContent = `✓ Peranti USB terbaca semasa imbasan (${per.usb_devices.length}): ${per.usb_devices.join(" • ")}`;
-      } else {
-        usbBanner.textContent = "";
-      }
-
-      const badDrivers = Array.isArray(per.problem_drivers) ? per.problem_drivers : [];
-      const alertEl = document.getElementById("driver-alert-container");
-      if (badDrivers.length > 0) {
-        alertEl.innerHTML = `<div class="alert-box">
-          <strong>⚠️ Amaran Driver Bermasalah Dikesan (${badDrivers.length} peranti di Device Manager):</strong><br />
-          ${badDrivers.map(d => esc(`${d.name} (Kod Ralat: ${d.error_code})`)).join(" • ")}
-        </div>`;
-      } else if (HW.scan_mode !== "browser_manual") {
-        alertEl.innerHTML = `<div class="alert-box ok">
-          <strong>✓ Semakan Driver Perkakasan:</strong> Semua driver lengkap &amp; tiada tanda seru kuning dikesan pada sistem operasi.
-        </div>`;
-      }
+        diskContainer.innerHTML = "<div style=\"font-size:12px;color:var(--muted);margin-top:8px;\">Jalankan fail 1-Klik untuk laporan penuh Health % &amp; Performance MB/s SSD/HDD.</div>";
     }
-
-    // Keyboard Tester
-    const LAYOUT_WIN = [
-      [
+    var netBadge = document.getElementById("net-badge");
+    var netOk = net.wifi_connected || net.internet_ping_ok || (net.wifi_adapter && net.wifi_adapter !== "Tiada");
+    netBadge.className = "badge " + (net.wifi_connected || net.internet_ping_ok ? "badge-pass" : (netOk ? "badge-warn" : "badge-neutral"));
+    netBadge.textContent = net.internet_ping_ok ? "ONLINE" : (netOk ? "ADAPTER OK" : "OFFLINE");
+    var cams = Array.isArray(per.cameras) && per.cameras.length ? per.cameras.join(", ") : "Tiada / Belum Dikesan";
+    var auds = Array.isArray(per.audio_devices) && per.audio_devices.length ? per.audio_devices.slice(0, 2).join(", ") : "Standard Audio";
+    var usbs = Array.isArray(per.usb_devices) && per.usb_devices.length ? per.usb_devices.join(", ") : "Tiada peranti USB luar semasa imbasan";
+    document.getElementById("kv-network").innerHTML = [
+        kvRow("Adapter WiFi", net.wifi_adapter || "-"),
+        kvRow("Sambungan WiFi / Signal", net.wifi_connected ? "".concat(net.wifi_ssid || "Tersambung", " (").concat(net.wifi_signal || "Aktif", ")") : "Belum Disambung ke WiFi"),
+        kvRow("Ujian Ping Internet", net.internet_ping_ok ? "Berjaya (".concat(net.internet_latency_ms ? net.internet_latency_ms + " ms" : "Aktif", ")") : "Offline"),
+        kvRow("Bluetooth", net.bluetooth_present === true ? "Ada (".concat(net.bluetooth_status || "OK", ")") : (net.bluetooth_present === false ? "Tiada" : "-")),
+        kvRow("Peranti USB Terbaca", usbs),
+        kvRow("Driver Kamera & Audio", "".concat(cams, " \u2022 ").concat(auds))
+    ].join("");
+    var usbBanner = document.getElementById("detected-usb-banner");
+    if (Array.isArray(per.usb_devices) && per.usb_devices.length > 0) {
+        usbBanner.textContent = "\u2713 Peranti USB terbaca semasa imbasan (".concat(per.usb_devices.length, "): ").concat(per.usb_devices.join(" • "));
+    }
+    else {
+        usbBanner.textContent = "";
+    }
+    var badDrivers = Array.isArray(per.problem_drivers) ? per.problem_drivers : [];
+    var alertEl = document.getElementById("driver-alert-container");
+    if (badDrivers.length > 0) {
+        alertEl.innerHTML = "<div class=\"alert-box\">\n          <strong>\u26A0\uFE0F Amaran Driver Bermasalah Dikesan (".concat(badDrivers.length, " peranti di Device Manager):</strong><br />\n          ").concat(badDrivers.map(function (d) { return esc("".concat(d.name, " (Kod Ralat: ").concat(d.error_code, ")")); }).join(" • "), "\n        </div>");
+    }
+    else if (HW.scan_mode !== "browser_manual") {
+        alertEl.innerHTML = "<div class=\"alert-box ok\">\n          <strong>\u2713 Semakan Driver Perkakasan:</strong> Semua driver lengkap &amp; tiada tanda seru kuning dikesan pada sistem operasi.\n        </div>";
+    }
+}
+// Keyboard Tester
+var LAYOUT_WIN = [
+    [
         { c: "Escape", l: "Esc" }, { c: "F1", l: "F1" }, { c: "F2", l: "F2" }, { c: "F3", l: "F3" },
         { c: "F4", l: "F4" }, { c: "F5", l: "F5" }, { c: "F6", l: "F6" }, { c: "F7", l: "F7" },
         { c: "F8", l: "F8" }, { c: "F9", l: "F9" }, { c: "F10", l: "F10" }, { c: "F11", l: "F11" },
         { c: "F12", l: "F12" }, { c: "Insert", l: "Ins" }, { c: "Delete", l: "Del" }
-      ],
-      [
+    ],
+    [
         { c: "Backquote", l: "`" }, { c: "Digit1", l: "1" }, { c: "Digit2", l: "2" }, { c: "Digit3", l: "3" },
         { c: "Digit4", l: "4" }, { c: "Digit5", l: "5" }, { c: "Digit6", l: "6" }, { c: "Digit7", l: "7" },
         { c: "Digit8", l: "8" }, { c: "Digit9", l: "9" }, { c: "Digit0", l: "0" }, { c: "Minus", l: "-" },
         { c: "Equal", l: "=" }, { c: "Backspace", l: "Backspace", w: "w-200" }
-      ],
-      [
+    ],
+    [
         { c: "Tab", l: "Tab", w: "w-150" }, { c: "KeyQ", l: "Q" }, { c: "KeyW", l: "W" }, { c: "KeyE", l: "E" },
         { c: "KeyR", l: "R" }, { c: "KeyT", l: "T" }, { c: "KeyY", l: "Y" }, { c: "KeyU", l: "U" },
         { c: "KeyI", l: "I" }, { c: "KeyO", l: "O" }, { c: "KeyP", l: "P" }, { c: "BracketLeft", l: "[" },
         { c: "BracketRight", l: "]" }, { c: "Backslash", l: "\\", w: "w-150" }
-      ],
-      [
+    ],
+    [
         { c: "CapsLock", l: "Caps", w: "w-175" }, { c: "KeyA", l: "A" }, { c: "KeyS", l: "S" }, { c: "KeyD", l: "D" },
         { c: "KeyF", l: "F" }, { c: "KeyG", l: "G" }, { c: "KeyH", l: "H" }, { c: "KeyJ", l: "J" },
         { c: "KeyK", l: "K" }, { c: "KeyL", l: "L" }, { c: "Semicolon", l: ";" }, { c: "Quote", l: "'" },
         { c: "Enter", l: "Enter", w: "w-225" }
-      ],
-      [
+    ],
+    [
         { c: "ShiftLeft", l: "Shift", w: "w-225" }, { c: "KeyZ", l: "Z" }, { c: "KeyX", l: "X" }, { c: "KeyC", l: "C" },
         { c: "KeyV", l: "V" }, { c: "KeyB", l: "B" }, { c: "KeyN", l: "N" }, { c: "KeyM", l: "M" },
         { c: "Comma", l: "," }, { c: "Period", l: "." }, { c: "Slash", l: "/" },
         { c: "ShiftRight", l: "Shift", w: "w-275" }
-      ],
-      [
+    ],
+    [
         { c: "ControlLeft", l: "Ctrl", w: "w-125" }, { c: "MetaLeft", l: "Win", w: "w-125" },
         { c: "AltLeft", l: "Alt", w: "w-125" }, { c: "Space", l: "Spacebar", w: "w-space" },
         { c: "AltRight", l: "Alt", w: "w-125" }, { c: "ContextMenu", l: "Menu" },
         { c: "ControlRight", l: "Ctrl", w: "w-125" },
         { c: "ArrowLeft", l: "←" }, { c: "ArrowUp", l: "↑" }, { c: "ArrowDown", l: "↓" }, { c: "ArrowRight", l: "→" }
-      ]
-    ];
-
-    const LAYOUT_MAC = [
-      [
+    ]
+];
+var LAYOUT_MAC = [
+    [
         { c: "Escape", l: "esc" }, { c: "F1", l: "F1" }, { c: "F2", l: "F2" }, { c: "F3", l: "F3" },
         { c: "F4", l: "F4" }, { c: "F5", l: "F5" }, { c: "F6", l: "F6" }, { c: "F7", l: "F7" },
         { c: "F8", l: "F8" }, { c: "F9", l: "F9" }, { c: "F10", l: "F10" }, { c: "F11", l: "F11" },
         { c: "F12", l: "F12" }
-      ],
-      [
+    ],
+    [
         { c: "Backquote", l: "` ~" }, { c: "Digit1", l: "1" }, { c: "Digit2", l: "2" }, { c: "Digit3", l: "3" },
         { c: "Digit4", l: "4" }, { c: "Digit5", l: "5" }, { c: "Digit6", l: "6" }, { c: "Digit7", l: "7" },
         { c: "Digit8", l: "8" }, { c: "Digit9", l: "9" }, { c: "Digit0", l: "0" }, { c: "Minus", l: "-" },
         { c: "Equal", l: "=" }, { c: "Backspace", l: "delete", w: "w-175" }
-      ],
-      [
+    ],
+    [
         { c: "Tab", l: "tab", w: "w-150" }, { c: "KeyQ", l: "Q" }, { c: "KeyW", l: "W" }, { c: "KeyE", l: "E" },
         { c: "KeyR", l: "R" }, { c: "KeyT", l: "T" }, { c: "KeyY", l: "Y" }, { c: "KeyU", l: "U" },
         { c: "KeyI", l: "I" }, { c: "KeyO", l: "O" }, { c: "KeyP", l: "P" }, { c: "BracketLeft", l: "[" },
         { c: "BracketRight", l: "]" }, { c: "Backslash", l: "\\", w: "w-125" }
-      ],
-      [
+    ],
+    [
         { c: "CapsLock", l: "caps lock", w: "w-175" }, { c: "KeyA", l: "A" }, { c: "KeyS", l: "S" }, { c: "KeyD", l: "D" },
         { c: "KeyF", l: "F" }, { c: "KeyG", l: "G" }, { c: "KeyH", l: "H" }, { c: "KeyJ", l: "J" },
         { c: "KeyK", l: "K" }, { c: "KeyL", l: "L" }, { c: "Semicolon", l: ";" }, { c: "Quote", l: "'" },
         { c: "Enter", l: "return", w: "w-225" }
-      ],
-      [
+    ],
+    [
         { c: "ShiftLeft", l: "shift", w: "w-225" }, { c: "KeyZ", l: "Z" }, { c: "KeyX", l: "X" }, { c: "KeyC", l: "C" },
         { c: "KeyV", l: "V" }, { c: "KeyB", l: "B" }, { c: "KeyN", l: "N" }, { c: "KeyM", l: "M" },
         { c: "Comma", l: "," }, { c: "Period", l: "." }, { c: "Slash", l: "/" },
         { c: "ShiftRight", l: "shift", w: "w-275" }
-      ],
-      [
+    ],
+    [
         { c: "ControlLeft", l: "control", w: "w-125" }, { c: "AltLeft", l: "option ⌥", w: "w-125" },
         { c: "MetaLeft", l: "command ⌘", w: "w-150" }, { c: "Space", l: "space", w: "w-space" },
         { c: "MetaRight", l: "command ⌘", w: "w-150" }, { c: "AltRight", l: "option ⌥", w: "w-125" },
         { c: "ArrowLeft", l: "←" }, { c: "ArrowUp", l: "↑" }, { c: "ArrowDown", l: "↓" }, { c: "ArrowRight", l: "→" }
-      ]
-    ];
-
-    const LAYOUT_NUMPAD = [
-      [{ c: "Home", l: "Home" }, { c: "End", l: "End" }, { c: "PageUp", l: "PgUp" }, { c: "PageDown", l: "PgDn" }],
-      [{ c: "NumLock", l: "Num" }, { c: "NumpadDivide", l: "/" }, { c: "NumpadMultiply", l: "*" }, { c: "NumpadSubtract", l: "-" }],
-      [{ c: "Numpad7", l: "7" }, { c: "Numpad8", l: "8" }, { c: "Numpad9", l: "9" }, { c: "NumpadAdd", l: "+" }],
-      [{ c: "Numpad4", l: "4" }, { c: "Numpad5", l: "5" }, { c: "Numpad6", l: "6" }, { c: "NumpadEnter", l: "Ent" }],
-      [{ c: "Numpad1", l: "1" }, { c: "Numpad2", l: "2" }, { c: "Numpad3", l: "3" }, { c: "NumpadDecimal", l: "." }],
-      [{ c: "Numpad0", l: "0", w: "w-200" }]
-    ];
-
-    function renderKeyboard() {
-      const rows = state.keyboard.layout === "mac" ? LAYOUT_MAC : LAYOUT_WIN;
-      const mainEl = document.getElementById("kb-main-rows");
-      const numEl = document.getElementById("kb-numpad-rows");
-
-      document.getElementById("btn-layout-win").className = "btn-sm " + (state.keyboard.layout === "win" ? "btn-dark" : "");
-      document.getElementById("btn-layout-mac").className = "btn-sm " + (state.keyboard.layout === "mac" ? "btn-dark" : "");
-      numEl.className = "kb-numpad" + (state.keyboard.showNumpad ? "" : " hidden");
-
-      const testedSet = new Set(state.keyboard.testedCodes);
-      const failedSet = new Set(state.keyboard.failedCodes);
-
-      let totalKeys = 0;
-      const buildRows = (matrix) => matrix.map(row => {
-        const keysHtml = row.map(k => {
-          totalKeys++;
-          const cls = [
-            "kb-key",
-            k.w || "",
-            failedSet.has(k.c) ? "failed-key" : (testedSet.has(k.c) ? "tested" : "")
-          ].filter(Boolean).join(" ");
-          return `<div class="${cls}" data-code="${k.c}" onclick="toggleFailedKey('${k.c}')" title="Klik untuk tanda key rosak/pulih">${esc(k.l)}</div>`;
+    ]
+];
+var LAYOUT_NUMPAD = [
+    [{ c: "Home", l: "Home" }, { c: "End", l: "End" }, { c: "PageUp", l: "PgUp" }, { c: "PageDown", l: "PgDn" }],
+    [{ c: "NumLock", l: "Num" }, { c: "NumpadDivide", l: "/" }, { c: "NumpadMultiply", l: "*" }, { c: "NumpadSubtract", l: "-" }],
+    [{ c: "Numpad7", l: "7" }, { c: "Numpad8", l: "8" }, { c: "Numpad9", l: "9" }, { c: "NumpadAdd", l: "+" }],
+    [{ c: "Numpad4", l: "4" }, { c: "Numpad5", l: "5" }, { c: "Numpad6", l: "6" }, { c: "NumpadEnter", l: "Ent" }],
+    [{ c: "Numpad1", l: "1" }, { c: "Numpad2", l: "2" }, { c: "Numpad3", l: "3" }, { c: "NumpadDecimal", l: "." }],
+    [{ c: "Numpad0", l: "0", w: "w-200" }]
+];
+function renderKeyboard() {
+    var rows = state.keyboard.layout === "mac" ? LAYOUT_MAC : LAYOUT_WIN;
+    var mainEl = document.getElementById("kb-main-rows");
+    var numEl = document.getElementById("kb-numpad-rows");
+    document.getElementById("btn-layout-win").className = "btn-sm " + (state.keyboard.layout === "win" ? "btn-dark" : "");
+    document.getElementById("btn-layout-mac").className = "btn-sm " + (state.keyboard.layout === "mac" ? "btn-dark" : "");
+    numEl.className = "kb-numpad" + (state.keyboard.showNumpad ? "" : " hidden");
+    var testedSet = new Set(state.keyboard.testedCodes);
+    var failedSet = new Set(state.keyboard.failedCodes);
+    var totalKeys = 0;
+    var buildRows = function (matrix) { return matrix.map(function (row) {
+        var keysHtml = row.map(function (k) {
+            totalKeys++;
+            var cls = [
+                "kb-key",
+                k.w || "",
+                failedSet.has(k.c) ? "failed-key" : (testedSet.has(k.c) ? "tested" : "")
+            ].filter(Boolean).join(" ");
+            return "<div class=\"".concat(cls, "\" data-code=\"").concat(k.c, "\" onclick=\"toggleFailedKey('").concat(k.c, "')\" title=\"Klik untuk tanda key rosak/pulih\">").concat(esc(k.l), "</div>");
         }).join("");
-        return `<div class="kb-row">${keysHtml}</div>`;
-      }).join("");
-
-      mainEl.innerHTML = buildRows(rows);
-      numEl.innerHTML = state.keyboard.showNumpad ? buildRows(LAYOUT_NUMPAD) : "";
-      document.getElementById("kb-total-count").textContent = totalKeys;
-      updateKeyboardCounter();
-    }
-
-    function updateKeyboardCounter() {
-      const visibleEls = document.querySelectorAll(".kb-layout .kb-numpad:not(.hidden) .kb-key, .kb-layout .kb-main .kb-key");
-      const visibleCodes = new Set(Array.from(visibleEls).map(el => el.dataset.code));
-      const testedVisible = state.keyboard.testedCodes.filter(c => visibleCodes.has(c)).length;
-      document.getElementById("kb-tested-count").textContent = testedVisible;
-      document.getElementById("kb-total-count").textContent = visibleCodes.size;
-
-      if (state.keyboard.failedCodes.length > 0) {
+        return "<div class=\"kb-row\">".concat(keysHtml, "</div>");
+    }).join(""); };
+    mainEl.innerHTML = buildRows(rows);
+    numEl.innerHTML = state.keyboard.showNumpad ? buildRows(LAYOUT_NUMPAD) : "";
+    document.getElementById("kb-total-count").textContent = totalKeys;
+    updateKeyboardCounter();
+}
+function updateKeyboardCounter() {
+    var visibleEls = document.querySelectorAll(".kb-layout .kb-numpad:not(.hidden) .kb-key, .kb-layout .kb-main .kb-key");
+    var visibleCodes = new Set(Array.from(visibleEls).map(function (el) { return el.dataset.code; }));
+    var testedVisible = state.keyboard.testedCodes.filter(function (c) { return visibleCodes.has(c); }).length;
+    document.getElementById("kb-tested-count").textContent = testedVisible;
+    document.getElementById("kb-total-count").textContent = visibleCodes.size;
+    if (state.keyboard.failedCodes.length > 0) {
         state.checks.keyboard = "fail";
-        state.details.keyboard = `Key Rosak: ${state.keyboard.failedCodes.join(", ")} (${testedVisible}/${visibleCodes.size} diuji)`;
-      } else if (testedVisible > 0) {
+        state.details.keyboard = "Key Rosak: ".concat(state.keyboard.failedCodes.join(", "), " (").concat(testedVisible, "/").concat(visibleCodes.size, " diuji)");
+    }
+    else if (testedVisible > 0) {
         if (testedVisible >= Math.min(25, visibleCodes.size - 5) && state.checks.keyboard === "pending") {
-          state.checks.keyboard = "pass";
+            state.checks.keyboard = "pass";
         }
-        state.details.keyboard = `${testedVisible}/${visibleCodes.size} butang telah ditekan & berfungsi`;
-      }
-      renderChecklist();
+        state.details.keyboard = "".concat(testedVisible, "/").concat(visibleCodes.size, " butang telah ditekan & berfungsi");
     }
-
-    function setKeyboardLayout(layout) {
-      state.keyboard.layout = layout;
-      if (layout === "mac") state.keyboard.showNumpad = false;
-      renderKeyboard();
-    }
-
-    function toggleNumpad() {
-      state.keyboard.showNumpad = !state.keyboard.showNumpad;
-      renderKeyboard();
-    }
-
-    function toggleFailedKey(code) {
-      const idx = state.keyboard.failedCodes.indexOf(code);
-      if (idx >= 0) state.keyboard.failedCodes.splice(idx, 1);
-      else state.keyboard.failedCodes.push(code);
-      renderKeyboard();
-    }
-
-    function resetKeyboardTest() {
-      state.keyboard.testedCodes = [];
-      state.keyboard.failedCodes = [];
-      state.checks.keyboard = "pending";
-      state.details.keyboard = "-";
-      document.getElementById("kb-last-key").textContent = "-";
-      renderKeyboard();
-    }
-
-    window.addEventListener("keydown", (e) => {
-      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
-
-      const overlay = document.getElementById("pixel-overlay");
-      if (overlay.style.display === "flex") {
-        if (e.code === "Escape") { e.preventDefault(); stopPixelTest(); }
-        else if (e.code === "Space" || e.code === "ArrowRight") { e.preventDefault(); nextPixelColor(); }
+    renderChecklist();
+}
+function setKeyboardLayout(layout) {
+    state.keyboard.layout = layout;
+    if (layout === "mac")
+        state.keyboard.showNumpad = false;
+    renderKeyboard();
+}
+function toggleNumpad() {
+    state.keyboard.showNumpad = !state.keyboard.showNumpad;
+    renderKeyboard();
+}
+function toggleFailedKey(code) {
+    var idx = state.keyboard.failedCodes.indexOf(code);
+    if (idx >= 0)
+        state.keyboard.failedCodes.splice(idx, 1);
+    else
+        state.keyboard.failedCodes.push(code);
+    renderKeyboard();
+}
+function resetKeyboardTest() {
+    state.keyboard.testedCodes = [];
+    state.keyboard.failedCodes = [];
+    state.checks.keyboard = "pending";
+    state.details.keyboard = "-";
+    document.getElementById("kb-last-key").textContent = "-";
+    renderKeyboard();
+}
+var LEGACY_KC = { 27: "Escape", 112: "F1", 113: "F2", 114: "F3", 115: "F4", 116: "F5", 117: "F6", 118: "F7", 119: "F8", 120: "F9", 121: "F10", 122: "F11", 123: "F12", 45: "Insert", 46: "Delete", 192: "Backquote", 49: "Digit1", 50: "Digit2", 51: "Digit3", 52: "Digit4", 53: "Digit5", 54: "Digit6", 55: "Digit7", 56: "Digit8", 57: "Digit9", 48: "Digit0", 189: "Minus", 173: "Minus", 187: "Equal", 61: "Equal", 8: "Backspace", 9: "Tab", 81: "KeyQ", 87: "KeyW", 69: "KeyE", 82: "KeyR", 84: "KeyT", 89: "KeyY", 85: "KeyU", 73: "KeyI", 79: "KeyO", 80: "KeyP", 219: "BracketLeft", 221: "BracketRight", 220: "Backslash", 20: "CapsLock", 65: "KeyA", 83: "KeyS", 68: "KeyD", 70: "KeyF", 71: "KeyG", 72: "KeyH", 74: "KeyJ", 75: "KeyK", 76: "KeyL", 186: "Semicolon", 59: "Semicolon", 222: "Quote", 13: "Enter", 16: "ShiftLeft", 90: "KeyZ", 88: "KeyX", 67: "KeyC", 86: "KeyV", 66: "KeyB", 78: "KeyN", 77: "KeyM", 188: "Comma", 190: "Period", 191: "Slash", 17: "ControlLeft", 91: "MetaLeft", 92: "MetaRight", 93: "ContextMenu", 18: "AltLeft", 32: "Space", 37: "ArrowLeft", 38: "ArrowUp", 40: "ArrowDown", 39: "ArrowRight", 144: "NumLock", 111: "NumpadDivide", 106: "NumpadMultiply", 109: "NumpadSubtract", 107: "NumpadAdd", 110: "NumpadDecimal", 96: "Numpad0", 97: "Numpad1", 98: "Numpad2", 99: "Numpad3", 100: "Numpad4", 101: "Numpad5", 102: "Numpad6", 103: "Numpad7", 104: "Numpad8", 105: "Numpad9" };
+function resolveKeyCode(e) {
+    if (e.code)
+        return e.code;
+    var kc = e.keyCode || e.which || 0;
+    if (kc === 16 && e.location === 2)
+        return "ShiftRight";
+    if (kc === 17 && e.location === 2)
+        return "ControlRight";
+    if (kc === 18 && e.location === 2)
+        return "AltRight";
+    if (kc === 13 && e.location === 3)
+        return "NumpadEnter";
+    return LEGACY_KC[kc] || "";
+}
+window.addEventListener("keydown", function (e) {
+    var kCode = resolveKeyCode(e);
+    var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || tag === "select")
         return;
-      }
-
-      if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab", "AltLeft", "AltRight", "F1", "F3", "F5", "F6", "F7", "F10"].includes(e.code)) {
+    var overlay = document.getElementById("pixel-overlay");
+    if (overlay.style.display === "flex") {
+        if (kCode === "Escape") {
+            e.preventDefault();
+            stopPixelTest();
+        }
+        else if (kCode === "Space" || kCode === "ArrowRight") {
+            e.preventDefault();
+            nextPixelColor();
+        }
+        return;
+    }
+    if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab", "AltLeft", "AltRight", "F1", "F3", "F5", "F6", "F7", "F10"].includes(e.code)) {
         e.preventDefault();
-      }
-
-      document.getElementById("kb-last-key").textContent = `${e.key === " " ? "Space" : e.key} (${e.code})`;
-      if (!state.keyboard.testedCodes.includes(e.code)) state.keyboard.testedCodes.push(e.code);
-      const fIdx = state.keyboard.failedCodes.indexOf(e.code);
-      if (fIdx >= 0) state.keyboard.failedCodes.splice(fIdx, 1);
-
-      const keyEl = document.querySelector(`.kb-key[data-code="${e.code}"]`);
-      if (keyEl) {
+    }
+    document.getElementById("kb-last-key").textContent = "".concat(e.key === " " ? "Space" : e.key, " (").concat(kCode || "-", ")");
+    if (!state.keyboard.testedCodes.includes(e.code))
+        state.keyboard.testedCodes.push(e.code);
+    var fIdx = state.keyboard.failedCodes.indexOf(e.code);
+    if (fIdx >= 0)
+        state.keyboard.failedCodes.splice(fIdx, 1);
+    var keyEl = document.querySelector(".kb-key[data-code=\"".concat(kCode || "-", "\"]"));
+    if (keyEl) {
         keyEl.classList.remove("failed-key");
         keyEl.classList.add("active", "tested");
-      }
-      updateKeyboardCounter();
-    });
-
-    window.addEventListener("keyup", (e) => {
-      const keyEl = document.querySelector(`.kb-key[data-code="${e.code}"]`);
-      if (keyEl) keyEl.classList.remove("active");
-    });
-
-    // Speaker & Audio + 1-Minute Musical Bass & Stereo Diagnostic
-    let audioCtx = null;
-    const spkMusic = { playing: false, timer: null, uiTimer: null, master: null, noiseBuf: null, startTime: 0, nextStepTime: 0, step: 0 };
-    function ensureAudio() {
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
+    }
+    updateKeyboardCounter();
+});
+window.addEventListener("keyup", function (e) {
+    var keyEl = document.querySelector(".kb-key[data-code=\"".concat(kCode || "-", "\"]"));
+    if (keyEl)
+        keyEl.classList.remove("active");
+});
+// Speaker & Audio + 1-Minute Musical Bass & Stereo Diagnostic
+var audioCtx = null;
+var spkMusic = { playing: false, timer: null, uiTimer: null, master: null, noiseBuf: null, startTime: 0, nextStepTime: 0, step: 0 };
+function ensureAudio() {
+    if (!audioCtx) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
         audioCtx = new Ctx();
-      }
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      return audioCtx;
     }
-
-    function getSpkNoise(ctx) {
-      if (spkMusic.noiseBuf && spkMusic.noiseBuf.sampleRate === ctx.sampleRate) return spkMusic.noiseBuf;
-      const len = Math.floor(ctx.sampleRate * 0.25);
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      spkMusic.noiseBuf = buf;
-      return buf;
+    if (audioCtx.state === "suspended")
+        audioCtx.resume();
+    return audioCtx;
+}
+function getSpkNoise(ctx) {
+    if (spkMusic.noiseBuf && spkMusic.noiseBuf.sampleRate === ctx.sampleRate)
+        return spkMusic.noiseBuf;
+    var len = Math.floor(ctx.sampleRate * 0.25);
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++)
+        d[i] = Math.random() * 2 - 1;
+    spkMusic.noiseBuf = buf;
+    return buf;
+}
+function stopSpeakerMusic(silentMsg) {
+    if (!spkMusic.playing)
+        return;
+    spkMusic.playing = false;
+    if (spkMusic.timer) {
+        clearInterval(spkMusic.timer);
+        spkMusic.timer = null;
     }
-
-    function stopSpeakerMusic(silentMsg) {
-      if (!spkMusic.playing) return;
-      spkMusic.playing = false;
-      if (spkMusic.timer) { clearInterval(spkMusic.timer); spkMusic.timer = null; }
-      if (spkMusic.uiTimer) { clearInterval(spkMusic.uiTimer); spkMusic.uiTimer = null; }
-      if (spkMusic.master && audioCtx) {
+    if (spkMusic.uiTimer) {
+        clearInterval(spkMusic.uiTimer);
+        spkMusic.uiTimer = null;
+    }
+    if (spkMusic.master && audioCtx) {
         try {
-          const now = audioCtx.currentTime;
-          spkMusic.master.gain.cancelScheduledValues(now);
-          spkMusic.master.gain.setValueAtTime(Math.max(0.0001, spkMusic.master.gain.value || 0.8), now);
-          spkMusic.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
-          const oldM = spkMusic.master;
-          setTimeout(() => { try { oldM.disconnect(); } catch (e) {} }, 120);
-        } catch (e) {}
+            var now = audioCtx.currentTime;
+            spkMusic.master.gain.cancelScheduledValues(now);
+            spkMusic.master.gain.setValueAtTime(Math.max(0.0001, spkMusic.master.gain.value || 0.8), now);
+            spkMusic.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+            var oldM_1 = spkMusic.master;
+            setTimeout(function () { try {
+                oldM_1.disconnect();
+            }
+            catch (e) { } }, 120);
+        }
+        catch (e) { }
         spkMusic.master = null;
-      }
-      const btn = document.getElementById("btn-speaker-music");
-      if (btn) {
+    }
+    var btn = document.getElementById("btn-speaker-music");
+    if (btn) {
         btn.textContent = "🎶 Muzik & Bass (1 Minit)";
         btn.style.background = "";
         btn.style.borderColor = "";
         btn.style.color = "";
-      }
-      const pw = document.getElementById("speaker-music-prog-wrap");
-      const pb = document.getElementById("speaker-music-prog-bar");
-      if (pw) pw.style.display = "none";
-      if (pb) pb.style.width = "0%";
-      if (!silentMsg) {
-        const fb = document.getElementById("speaker-feedback");
-        if (fb) fb.textContent = "Ujian muzik 1 minit dihentikan. Tandakan LULUS jika bunyi bersih & tidak pecah.";
-      }
     }
-
-    function connectSpkPan(ctx, src, dest, panVal) {
-      if (ctx.createStereoPanner && typeof panVal === "number" && panVal !== 0) {
-        const p = ctx.createStereoPanner();
+    var pw = document.getElementById("speaker-music-prog-wrap");
+    var pb = document.getElementById("speaker-music-prog-bar");
+    if (pw)
+        pw.style.display = "none";
+    if (pb)
+        pb.style.width = "0%";
+    if (!silentMsg) {
+        var fb = document.getElementById("speaker-feedback");
+        if (fb)
+            fb.textContent = "Ujian muzik 1 minit dihentikan. Tandakan LULUS jika bunyi bersih & tidak pecah.";
+    }
+}
+function connectSpkPan(ctx, src, dest, panVal) {
+    if (ctx.createStereoPanner && typeof panVal === "number" && panVal !== 0) {
+        var p = ctx.createStereoPanner();
         p.pan.value = Math.max(-1, Math.min(1, panVal));
         src.connect(p);
         p.connect(dest);
-      } else {
-        src.connect(dest);
-      }
     }
-
-    function scheduleSpkStep(ctx, dest, step, t, stepDur) {
-      const elapsed = step * stepDur;
-      const bar = Math.floor(step / 16) % 4;
-      const s = step % 16;
-      const phase = elapsed < 15 ? 1 : (elapsed < 30 ? 2 : (elapsed < 45 ? 3 : 4));
-      let stagePan = 0;
-      if (phase === 3) {
-        const sub = elapsed - 30;
+    else {
+        src.connect(dest);
+    }
+}
+function scheduleSpkStep(ctx, dest, step, t, stepDur) {
+    var elapsed = step * stepDur;
+    var bar = Math.floor(step / 16) % 4;
+    var s = step % 16;
+    var phase = elapsed < 15 ? 1 : (elapsed < 30 ? 2 : (elapsed < 45 ? 3 : 4));
+    var stagePan = 0;
+    if (phase === 3) {
+        var sub = elapsed - 30;
         stagePan = sub < 5 ? -0.95 : (sub < 10 ? 0.95 : 0);
-      }
-      const bassRoots = [55.00, 43.65, 65.41, 49.00];
-      const chords = [
+    }
+    var bassRoots = [55.00, 43.65, 65.41, 49.00];
+    var chords = [
         [220.00, 261.63, 329.63, 392.00],
         [174.61, 220.00, 261.63, 329.63],
         [261.63, 329.63, 392.00, 493.88],
         [196.00, 246.94, 293.66, 392.00]
-      ];
-      const arps = [
+    ];
+    var arps = [
         [440.00, 523.25, 659.25, 783.99, 880.00, 783.99, 659.25, 523.25],
         [349.23, 440.00, 523.25, 659.25, 880.00, 659.25, 523.25, 440.00],
         [523.25, 659.25, 783.99, 987.77, 1046.50, 987.77, 783.99, 659.25],
         [392.00, 493.88, 587.33, 783.99, 880.00, 783.99, 587.33, 493.88]
-      ];
-
-      const isKick = (s === 0 || s === 4 || s === 8 || s === 12 || (phase >= 2 && s === 10) || (phase === 4 && s === 14));
-      if (isKick) {
-        const ko = ctx.createOscillator(), kg = ctx.createGain();
+    ];
+    var isKick = (s === 0 || s === 4 || s === 8 || s === 12 || (phase >= 2 && s === 10) || (phase === 4 && s === 14));
+    if (isKick) {
+        var ko = ctx.createOscillator(), kg = ctx.createGain();
         ko.type = "sine";
         ko.frequency.setValueAtTime(phase === 2 ? 190 : 170, t);
         ko.frequency.exponentialRampToValueAtTime(52, t + 0.09);
@@ -2081,9 +2119,9 @@ null
         kg.gain.exponentialRampToValueAtTime(0.001, t + 0.23);
         ko.connect(kg);
         connectSpkPan(ctx, kg, dest, stagePan);
-        ko.start(t); ko.stop(t + 0.24);
-
-        const kb = ctx.createOscillator(), kbg = ctx.createGain();
+        ko.start(t);
+        ko.stop(t + 0.24);
+        var kb = ctx.createOscillator(), kbg = ctx.createGain();
         kb.type = "triangle";
         kb.frequency.setValueAtTime(145, t);
         kb.frequency.exponentialRampToValueAtTime(72, t + 0.08);
@@ -2092,211 +2130,229 @@ null
         kbg.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
         kb.connect(kbg);
         connectSpkPan(ctx, kbg, dest, stagePan);
-        kb.start(t); kb.stop(t + 0.15);
-      }
-
-      if (s === 4 || s === 12) {
-        const ns = ctx.createBufferSource();
+        kb.start(t);
+        kb.stop(t + 0.15);
+    }
+    if (s === 4 || s === 12) {
+        var ns = ctx.createBufferSource();
         ns.buffer = getSpkNoise(ctx);
-        const sf = ctx.createBiquadFilter(), sg = ctx.createGain();
-        sf.type = "bandpass"; sf.frequency.value = 1850; sf.Q.value = 0.9;
+        var sf = ctx.createBiquadFilter(), sg = ctx.createGain();
+        sf.type = "bandpass";
+        sf.frequency.value = 1850;
+        sf.Q.value = 0.9;
         sg.gain.setValueAtTime(0.24, t);
         sg.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-        ns.connect(sf); sf.connect(sg);
+        ns.connect(sf);
+        sf.connect(sg);
         connectSpkPan(ctx, sg, dest, stagePan);
-        ns.start(t); ns.stop(t + 0.16);
-      }
-      if (s % 2 === 0 || (phase === 4 && s % 2 === 1)) {
-        const hs = ctx.createBufferSource();
+        ns.start(t);
+        ns.stop(t + 0.16);
+    }
+    if (s % 2 === 0 || (phase === 4 && s % 2 === 1)) {
+        var hs = ctx.createBufferSource();
         hs.buffer = getSpkNoise(ctx);
-        const hf = ctx.createBiquadFilter(), hg = ctx.createGain();
-        hf.type = "highpass"; hf.frequency.value = 6200;
+        var hf = ctx.createBiquadFilter(), hg = ctx.createGain();
+        hf.type = "highpass";
+        hf.frequency.value = 6200;
         hg.gain.setValueAtTime((s % 4 === 2) ? 0.13 : 0.06, t);
         hg.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
-        hs.connect(hf); hf.connect(hg);
+        hs.connect(hf);
+        hf.connect(hg);
         connectSpkPan(ctx, hg, dest, stagePan || ((s % 4 === 2) ? 0.25 : -0.25));
-        hs.start(t); hs.stop(t + 0.06);
-      }
-
-      const bassPattern = (phase === 2)
+        hs.start(t);
+        hs.stop(t + 0.06);
+    }
+    var bassPattern = (phase === 2)
         ? [1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 2, 0]
         : [1, 0, 2, 0, 1, 0, 2, 1, 1, 0, 2, 0, 1, 2, 0, 1];
-      const bp = bassPattern[s];
-      if (bp > 0) {
-        const root = bassRoots[bar] * (bp === 2 ? 2 : 1);
-        const bo = ctx.createOscillator(), bf = ctx.createBiquadFilter(), bg = ctx.createGain();
+    var bp = bassPattern[s];
+    if (bp > 0) {
+        var root = bassRoots[bar] * (bp === 2 ? 2 : 1);
+        var bo = ctx.createOscillator(), bf = ctx.createBiquadFilter(), bg = ctx.createGain();
         bo.type = "sawtooth";
         bo.frequency.setValueAtTime(root * 2, t);
         bf.type = "lowpass";
         bf.frequency.setValueAtTime(phase === 2 ? 560 : 440, t);
         bf.frequency.exponentialRampToValueAtTime(170, t + stepDur * 1.6);
         bf.Q.value = phase === 2 ? 3.2 : 2.2;
-        const bDur = (phase === 2 && (s === 0 || s === 8)) ? stepDur * 2.1 : stepDur * 1.45;
+        var bDur = (phase === 2 && (s === 0 || s === 8)) ? stepDur * 2.1 : stepDur * 1.45;
         bg.gain.setValueAtTime(0.001, t);
         bg.gain.linearRampToValueAtTime(phase === 2 ? 0.34 : 0.25, t + 0.012);
         bg.gain.exponentialRampToValueAtTime(0.001, t + bDur);
-        bo.connect(bf); bf.connect(bg);
+        bo.connect(bf);
+        bf.connect(bg);
         connectSpkPan(ctx, bg, dest, stagePan);
-        bo.start(t); bo.stop(t + bDur + 0.02);
-      }
-
-      if (s === 0 || s === 6 || s === 12) {
-        const cNotes = chords[bar];
-        const cDur = (s === 12) ? stepDur * 3.6 : stepDur * 4.8;
-        for (let ci = 0; ci < cNotes.length; ci++) {
-          const co = ctx.createOscillator(), cg = ctx.createGain();
-          co.type = "triangle";
-          co.frequency.setValueAtTime(cNotes[ci], t);
-          cg.gain.setValueAtTime(0.001, t);
-          cg.gain.linearRampToValueAtTime(0.075, t + 0.025);
-          cg.gain.exponentialRampToValueAtTime(0.001, t + cDur);
-          co.connect(cg);
-          connectSpkPan(ctx, cg, dest, stagePan !== 0 ? stagePan : (ci % 2 === 0 ? -0.35 : 0.35));
-          co.start(t); co.stop(t + cDur + 0.02);
-        }
-      }
-
-      if (phase !== 2 || s % 4 === 0) {
-        if (s % 2 === 0) {
-          const arpNote = arps[bar][(s / 2) % 8];
-          const lo = ctx.createOscillator(), lf = ctx.createBiquadFilter(), lg = ctx.createGain();
-          lo.type = "triangle";
-          lo.frequency.setValueAtTime(arpNote, t);
-          lf.type = "lowpass"; lf.frequency.value = 2600;
-          lg.gain.setValueAtTime(0.001, t);
-          lg.gain.linearRampToValueAtTime(phase === 4 ? 0.14 : 0.11, t + 0.01);
-          lg.gain.exponentialRampToValueAtTime(0.001, t + stepDur * 1.8);
-          lo.connect(lf); lf.connect(lg);
-          connectSpkPan(ctx, lg, dest, stagePan !== 0 ? stagePan : Math.sin(step * 0.45) * 0.65);
-          lo.start(t); lo.stop(t + stepDur * 1.85);
-        }
-      }
+        bo.start(t);
+        bo.stop(t + bDur + 0.02);
     }
-
-    function toggleSpeakerMusic() {
-      if (spkMusic.playing) {
+    if (s === 0 || s === 6 || s === 12) {
+        var cNotes = chords[bar];
+        var cDur = (s === 12) ? stepDur * 3.6 : stepDur * 4.8;
+        for (var ci = 0; ci < cNotes.length; ci++) {
+            var co = ctx.createOscillator(), cg = ctx.createGain();
+            co.type = "triangle";
+            co.frequency.setValueAtTime(cNotes[ci], t);
+            cg.gain.setValueAtTime(0.001, t);
+            cg.gain.linearRampToValueAtTime(0.075, t + 0.025);
+            cg.gain.exponentialRampToValueAtTime(0.001, t + cDur);
+            co.connect(cg);
+            connectSpkPan(ctx, cg, dest, stagePan !== 0 ? stagePan : (ci % 2 === 0 ? -0.35 : 0.35));
+            co.start(t);
+            co.stop(t + cDur + 0.02);
+        }
+    }
+    if (phase !== 2 || s % 4 === 0) {
+        if (s % 2 === 0) {
+            var arpNote = arps[bar][(s / 2) % 8];
+            var lo = ctx.createOscillator(), lf = ctx.createBiquadFilter(), lg = ctx.createGain();
+            lo.type = "triangle";
+            lo.frequency.setValueAtTime(arpNote, t);
+            lf.type = "lowpass";
+            lf.frequency.value = 2600;
+            lg.gain.setValueAtTime(0.001, t);
+            lg.gain.linearRampToValueAtTime(phase === 4 ? 0.14 : 0.11, t + 0.01);
+            lg.gain.exponentialRampToValueAtTime(0.001, t + stepDur * 1.8);
+            lo.connect(lf);
+            lf.connect(lg);
+            connectSpkPan(ctx, lg, dest, stagePan !== 0 ? stagePan : Math.sin(step * 0.45) * 0.65);
+            lo.start(t);
+            lo.stop(t + stepDur * 1.85);
+        }
+    }
+}
+function toggleSpeakerMusic() {
+    if (spkMusic.playing) {
         stopSpeakerMusic(false);
         return;
-      }
-      try {
-        const ctx = ensureAudio();
-        const master = ctx.createGain();
-        master.gain.setValueAtTime(0.88, ctx.currentTime);
-        if (ctx.createDynamicsCompressor) {
-          const comp = ctx.createDynamicsCompressor();
-          comp.threshold.setValueAtTime(-6, ctx.currentTime);
-          comp.knee.setValueAtTime(10, ctx.currentTime);
-          comp.ratio.setValueAtTime(6, ctx.currentTime);
-          comp.attack.setValueAtTime(0.003, ctx.currentTime);
-          comp.release.setValueAtTime(0.15, ctx.currentTime);
-          master.connect(comp);
-          comp.connect(ctx.destination);
-        } else {
-          master.connect(ctx.destination);
+    }
+    try {
+        var ctx_1 = ensureAudio();
+        var master_1 = ctx_1.createGain();
+        master_1.gain.setValueAtTime(0.88, ctx_1.currentTime);
+        if (ctx_1.createDynamicsCompressor) {
+            var comp = ctx_1.createDynamicsCompressor();
+            comp.threshold.setValueAtTime(-6, ctx_1.currentTime);
+            comp.knee.setValueAtTime(10, ctx_1.currentTime);
+            comp.ratio.setValueAtTime(6, ctx_1.currentTime);
+            comp.attack.setValueAtTime(0.003, ctx_1.currentTime);
+            comp.release.setValueAtTime(0.15, ctx_1.currentTime);
+            master_1.connect(comp);
+            comp.connect(ctx_1.destination);
         }
-
-        const stepDur = 60 / 116 / 4;
-        const totalSteps = Math.round(60 / stepDur);
+        else {
+            master_1.connect(ctx_1.destination);
+        }
+        var stepDur_1 = 60 / 116 / 4;
+        var totalSteps_1 = Math.round(60 / stepDur_1);
         spkMusic.playing = true;
-        spkMusic.master = master;
-        spkMusic.startTime = ctx.currentTime + 0.04;
+        spkMusic.master = master_1;
+        spkMusic.startTime = ctx_1.currentTime + 0.04;
         spkMusic.nextStepTime = spkMusic.startTime;
         spkMusic.step = 0;
-
-        const btn = document.getElementById("btn-speaker-music");
-        const pw = document.getElementById("speaker-music-prog-wrap");
-        const pb = document.getElementById("speaker-music-prog-bar");
-        const fb = document.getElementById("speaker-feedback");
-        if (pw) pw.style.display = "block";
-        if (pb) pb.style.width = "0%";
-        if (btn) {
-          btn.style.background = "#dc2626";
-          btn.style.borderColor = "#dc2626";
-          btn.style.color = "#ffffff";
-          btn.textContent = "⏹️ Henti Muzik (1:00)";
+        var btn_1 = document.getElementById("btn-speaker-music");
+        var pw = document.getElementById("speaker-music-prog-wrap");
+        var pb_1 = document.getElementById("speaker-music-prog-bar");
+        var fb_1 = document.getElementById("speaker-feedback");
+        if (pw)
+            pw.style.display = "block";
+        if (pb_1)
+            pb_1.style.width = "0%";
+        if (btn_1) {
+            btn_1.style.background = "#dc2626";
+            btn_1.style.borderColor = "#dc2626";
+            btn_1.style.color = "#ffffff";
+            btn_1.textContent = "⏹️ Henti Muzik (1:00)";
         }
-
-        const pump = () => {
-          if (!spkMusic.playing) return;
-          while (spkMusic.nextStepTime < ctx.currentTime + 0.32 && spkMusic.step < totalSteps) {
-            scheduleSpkStep(ctx, master, spkMusic.step, spkMusic.nextStepTime, stepDur);
-            spkMusic.nextStepTime += stepDur;
-            spkMusic.step++;
-          }
-          if (spkMusic.step >= totalSteps && ctx.currentTime >= spkMusic.startTime + 60.1) {
-            stopSpeakerMusic(true);
-            if (fb) fb.textContent = "✓ Ujian Muzik & Bass 1 Minit selesai! Tandakan LULUS atau ROSAK.";
-          }
+        var pump = function () {
+            if (!spkMusic.playing)
+                return;
+            while (spkMusic.nextStepTime < ctx_1.currentTime + 0.32 && spkMusic.step < totalSteps_1) {
+                scheduleSpkStep(ctx_1, master_1, spkMusic.step, spkMusic.nextStepTime, stepDur_1);
+                spkMusic.nextStepTime += stepDur_1;
+                spkMusic.step++;
+            }
+            if (spkMusic.step >= totalSteps_1 && ctx_1.currentTime >= spkMusic.startTime + 60.1) {
+                stopSpeakerMusic(true);
+                if (fb_1)
+                    fb_1.textContent = "✓ Ujian Muzik & Bass 1 Minit selesai! Tandakan LULUS atau ROSAK.";
+            }
         };
-        const updUi = () => {
-          if (!spkMusic.playing) return;
-          const el = Math.max(0, Math.min(60, ctx.currentTime - spkMusic.startTime));
-          const rem = Math.max(0, Math.ceil(60 - el));
-          const mm = Math.floor(rem / 60);
-          const ss = rem % 60;
-          if (btn) btn.textContent = "⏹️ Henti Muzik (" + mm + ":" + (ss < 10 ? "0" + ss : ss) + ")";
-          if (pb) pb.style.width = Math.min(100, (el / 60) * 100).toFixed(1) + "%";
-          if (fb) {
-            if (el < 15) fb.textContent = "🎶 Fasa 1/4: Rentak Muzik Penuh & Bass Punch (Dengar kejernihan speaker)...";
-            else if (el < 30) fb.textContent = "🎸 Fasa 2/4: Ujian Bass Berat 60Hz–200Hz (Kesan jika membran speaker pecah/bergetar)...";
-            else if (el < 35) fb.textContent = "🎧 Fasa 3/4: Muzik & Bass → SPEAKER KIRI (L) sahaja...";
-            else if (el < 40) fb.textContent = "🎧 Fasa 3/4: Muzik & Bass → SPEAKER KANAN (R) sahaja...";
-            else if (el < 45) fb.textContent = "🎧 Fasa 3/4: Imbangan Stereo Penuh Kiri + Kanan...";
-            else fb.textContent = "🔥 Fasa 4/4: Klimaks Bass + Vokal Mid + Treble Maksima (Ujian puncak)...";
-          }
+        var updUi = function () {
+            if (!spkMusic.playing)
+                return;
+            var el = Math.max(0, Math.min(60, ctx_1.currentTime - spkMusic.startTime));
+            var rem = Math.max(0, Math.ceil(60 - el));
+            var mm = Math.floor(rem / 60);
+            var ss = rem % 60;
+            if (btn_1)
+                btn_1.textContent = "⏹️ Henti Muzik (" + mm + ":" + (ss < 10 ? "0" + ss : ss) + ")";
+            if (pb_1)
+                pb_1.style.width = Math.min(100, (el / 60) * 100).toFixed(1) + "%";
+            if (fb_1) {
+                if (el < 15)
+                    fb_1.textContent = "🎶 Fasa 1/4: Rentak Muzik Penuh & Bass Punch (Dengar kejernihan speaker)...";
+                else if (el < 30)
+                    fb_1.textContent = "🎸 Fasa 2/4: Ujian Bass Berat 60Hz–200Hz (Kesan jika membran speaker pecah/bergetar)...";
+                else if (el < 35)
+                    fb_1.textContent = "🎧 Fasa 3/4: Muzik & Bass → SPEAKER KIRI (L) sahaja...";
+                else if (el < 40)
+                    fb_1.textContent = "🎧 Fasa 3/4: Muzik & Bass → SPEAKER KANAN (R) sahaja...";
+                else if (el < 45)
+                    fb_1.textContent = "🎧 Fasa 3/4: Imbangan Stereo Penuh Kiri + Kanan...";
+                else
+                    fb_1.textContent = "🔥 Fasa 4/4: Klimaks Bass + Vokal Mid + Treble Maksima (Ujian puncak)...";
+            }
         };
-
         pump();
         updUi();
         spkMusic.timer = setInterval(pump, 110);
         spkMusic.uiTimer = setInterval(updUi, 250);
-      } catch (err) {
-        document.getElementById("speaker-feedback").textContent = "Ralat Audio: " + err.message;
-      }
     }
-
-    function playSpeakerTest(panValue) {
-      stopSpeakerMusic(true);
-      try {
-        const ctx = ensureAudio();
-        const notes = panValue < 0 ? [440, 554.37, 659.25] : [523.25, 659.25, 783.99];
-        const label = panValue < 0 ? "Speaker KIRI (Left Channel)" : "Speaker KANAN (Right Channel)";
+    catch (err) {
+        document.getElementById("speaker-feedback").textContent = "Ralat Audio: " + err.message;
+    }
+}
+function playSpeakerTest(panValue) {
+    stopSpeakerMusic(true);
+    try {
+        var ctx_2 = ensureAudio();
+        var notes = panValue < 0 ? [440, 554.37, 659.25] : [523.25, 659.25, 783.99];
+        var label = panValue < 0 ? "Speaker KIRI (Left Channel)" : "Speaker KANAN (Right Channel)";
         document.getElementById("speaker-feedback").textContent = "Membunyikan " + label + "...";
-
-        notes.forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.value = freq;
-          const start = ctx.currentTime + idx * 0.18;
-          gain.gain.setValueAtTime(0.001, start);
-          gain.gain.exponentialRampToValueAtTime(0.28, start + 0.03);
-          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
-
-          if (ctx.createStereoPanner) {
-            const panner = ctx.createStereoPanner();
-            panner.pan.value = panValue;
-            osc.connect(gain).connect(panner).connect(ctx.destination);
-          } else {
-            osc.connect(gain).connect(ctx.destination);
-          }
-          osc.start(start);
-          osc.stop(start + 0.24);
+        notes.forEach(function (freq, idx) {
+            var osc = ctx_2.createOscillator();
+            var gain = ctx_2.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            var start = ctx_2.currentTime + idx * 0.18;
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.exponentialRampToValueAtTime(0.28, start + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+            if (ctx_2.createStereoPanner) {
+                var panner = ctx_2.createStereoPanner();
+                panner.pan.value = panValue;
+                osc.connect(gain).connect(panner).connect(ctx_2.destination);
+            }
+            else {
+                osc.connect(gain).connect(ctx_2.destination);
+            }
+            osc.start(start);
+            osc.stop(start + 0.24);
         });
-      } catch (err) {
-        document.getElementById("speaker-feedback").textContent = "Ralat Audio: " + err.message;
-      }
     }
-
-    function playBassSweep() {
-      stopSpeakerMusic(true);
-      try {
-        const ctx = ensureAudio();
+    catch (err) {
+        document.getElementById("speaker-feedback").textContent = "Ralat Audio: " + err.message;
+    }
+}
+function playBassSweep() {
+    stopSpeakerMusic(true);
+    try {
+        var ctx = ensureAudio();
         document.getElementById("speaker-feedback").textContent = "Ujian Sweep 120Hz → 1800Hz (Dengar jika ada getaran/pecah)...";
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
         osc.type = "sine";
-        const now = ctx.currentTime;
+        var now = ctx.currentTime;
         osc.frequency.setValueAtTime(120, now);
         osc.frequency.exponentialRampToValueAtTime(1800, now + 1.6);
         gain.gain.setValueAtTime(0.001, now);
@@ -2306,594 +2362,540 @@ null
         osc.connect(gain).connect(ctx.destination);
         osc.start(now);
         osc.stop(now + 1.7);
-      } catch (err) {
-        document.getElementById("speaker-feedback").textContent = "Ralat Audio: " + err.message;
-      }
     }
-
-    // Trackpad
-    function initTrackpadZone() {
-      const zone = document.getElementById("trackpad-zone");
-      const refreshTp = () => {
+    catch (err) {
+        document.getElementById("speaker-feedback").textContent = "Ralat Audio: " + err.message;
+    }
+}
+// Trackpad
+function initTrackpadZone() {
+    var zone = document.getElementById("trackpad-zone");
+    var refreshTp = function () {
         document.getElementById("tp-left").className = "badge " + (state.trackpad.left ? "badge-pass" : "badge-neutral");
         document.getElementById("tp-right").className = "badge " + (state.trackpad.right ? "badge-pass" : "badge-neutral");
         document.getElementById("tp-scroll").className = "badge " + (state.trackpad.scroll ? "badge-pass" : "badge-neutral");
-
         if (state.trackpad.left && state.trackpad.right && state.trackpad.scroll) {
-          state.checks.trackpad = "pass";
-          state.details.trackpad = "Klik Kiri, Klik Kanan & Skrol 2-Jari berfungsi lancar";
-          renderChecklist();
+            state.checks.trackpad = "pass";
+            state.details.trackpad = "Klik Kiri, Klik Kanan & Skrol 2-Jari berfungsi lancar";
+            renderChecklist();
         }
-      };
-
-      zone.addEventListener("mousedown", (e) => {
-        if (e.button === 0) state.trackpad.left = true;
-        if (e.button === 2) state.trackpad.right = true;
+    };
+    zone.addEventListener("mousedown", function (e) {
+        if (e.button === 0)
+            state.trackpad.left = true;
+        if (e.button === 2)
+            state.trackpad.right = true;
         refreshTp();
-      });
-      zone.addEventListener("contextmenu", (e) => {
+    });
+    zone.addEventListener("contextmenu", function (e) {
         e.preventDefault();
         state.trackpad.right = true;
         refreshTp();
-      });
-      zone.addEventListener("wheel", (e) => {
+    });
+    zone.addEventListener("wheel", function (e) {
         e.preventDefault();
         state.trackpad.scroll = true;
         refreshTp();
-      }, { passive: false });
-
-      refreshTp();
-    }
-
-    // Webcam & Mic
-    let mediaStream = null;
-    let micRaf = null;
-
-    async function toggleMediaTest() {
-      const btn = document.getElementById("btn-start-media");
-      const snapBtn = document.getElementById("btn-snap-cam");
-      const video = document.getElementById("cam-video");
-      const placeholder = document.getElementById("cam-placeholder");
-      const hint = document.getElementById("media-hint");
-
-      if (mediaStream) {
-        mediaStream.getTracks().forEach(t => t.stop());
-        mediaStream = null;
-        if (micRaf) cancelAnimationFrame(micRaf);
-        video.style.display = "none";
-        snapBtn.style.display = "none";
-        placeholder.style.display = "block";
-        placeholder.textContent = "Kamera & Mikrofon Ditutup.";
-        btn.textContent = "📷 Mulakan Kamera & Mic";
+    }, { passive: false });
+    refreshTp();
+}
+// Webcam & Mic
+var mediaStream = null;
+var micRaf = null;
+function toggleMediaTest() {
+    return __awaiter(this, void 0, void 0, function () {
+        var btn, snapBtn, video, placeholder, hint, ctx, src, analyser_1, data_1, tick_1, err_1;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    btn = document.getElementById("btn-start-media");
+                    snapBtn = document.getElementById("btn-snap-cam");
+                    video = document.getElementById("cam-video");
+                    placeholder = document.getElementById("cam-placeholder");
+                    hint = document.getElementById("media-hint");
+                    if (mediaStream) {
+                        mediaStream.getTracks().forEach(function (t) { return t.stop(); });
+                        mediaStream = null;
+                        if (micRaf)
+                            cancelAnimationFrame(micRaf);
+                        video.style.display = "none";
+                        snapBtn.style.display = "none";
+                        placeholder.style.display = "block";
+                        placeholder.textContent = "Kamera & Mikrofon Ditutup.";
+                        btn.textContent = "📷 Mulakan Kamera & Mic";
+                        return [2 /*return*/];
+                    }
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        hint.textContent = "Pelayar menyekat kamera pada mod file://. Buka app Camera/Photo Booth OS & tandakan status di bawah.";
+                        return [2 /*return*/];
+                    }
+                    _a.label = 1;
+                case 1:
+                    _a.trys.push([1, 3, , 4]);
+                    hint.textContent = "Meminta kebenaran kamera & mikrofon...";
+                    return [4 /*yield*/, navigator.mediaDevices.getUserMedia({ video: true, audio: true })];
+                case 2:
+                    mediaStream = _a.sent();
+                    video.srcObject = mediaStream;
+                    video.style.display = "block";
+                    snapBtn.style.display = "inline-flex";
+                    placeholder.style.display = "none";
+                    btn.textContent = "⏹️ Hentikan Kamera & Mic";
+                    hint.textContent = "Kamera aktif! Bercakap untuk menguji mikrofon.";
+                    if (state.checks.webcam === "pending") {
+                        state.checks.webcam = "pass";
+                        state.details.webcam = "Paparan kamera hadapan aktif & jelas";
+                    }
+                    ctx = ensureAudio();
+                    src = ctx.createMediaStreamSource(mediaStream);
+                    analyser_1 = ctx.createAnalyser();
+                    analyser_1.fftSize = 256;
+                    src.connect(analyser_1);
+                    data_1 = new Uint8Array(analyser_1.frequencyBinCount);
+                    tick_1 = function () {
+                        if (!mediaStream)
+                            return;
+                        analyser_1.getByteFrequencyData(data_1);
+                        var sum = 0;
+                        for (var i = 0; i < data_1.length; i++)
+                            sum += data_1[i];
+                        var avg = Math.min(100, Math.round((sum / data_1.length) * 1.8));
+                        document.getElementById("mic-level-fill").style.width = avg + "%";
+                        document.getElementById("mic-db-label").textContent = avg + "%";
+                        if (avg >= 18 && state.checks.mic === "pending") {
+                            state.checks.mic = "pass";
+                            state.details.mic = "Gelombang suara mikrofon dikesan aktif (" + avg + "%)";
+                            renderChecklist();
+                        }
+                        micRaf = requestAnimationFrame(tick_1);
+                    };
+                    tick_1();
+                    renderChecklist();
+                    return [3 /*break*/, 4];
+                case 3:
+                    err_1 = _a.sent();
+                    hint.textContent = "Tidak dapat akses terus (" + err_1.name + "). Jika guna Safari file://, uji guna Photo Booth & tanda manual di bawah.";
+                    return [3 /*break*/, 4];
+                case 4: return [2 /*return*/];
+            }
+        });
+    });
+}
+function captureWebcamEvidence() {
+    var video = document.getElementById("cam-video");
+    if (!mediaStream || !video.videoWidth)
         return;
-      }
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        hint.textContent = "Pelayar menyekat kamera pada mod file://. Buka app Camera/Photo Booth OS & tandakan status di bawah.";
-        return;
-      }
-
-      try {
-        hint.textContent = "Meminta kebenaran kamera & mikrofon...";
-        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        video.srcObject = mediaStream;
-        video.style.display = "block";
-        snapBtn.style.display = "inline-flex";
-        placeholder.style.display = "none";
-        btn.textContent = "⏹️ Hentikan Kamera & Mic";
-        hint.textContent = "Kamera aktif! Bercakap untuk menguji mikrofon.";
-
-        if (state.checks.webcam === "pending") {
-          state.checks.webcam = "pass";
-          state.details.webcam = "Paparan kamera hadapan aktif & jelas";
-        }
-
-        const ctx = ensureAudio();
-        const src = ctx.createMediaStreamSource(mediaStream);
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 256;
-        src.connect(analyser);
-        const data = new Uint8Array(analyser.frequencyBinCount);
-
-        const tick = () => {
-          if (!mediaStream) return;
-          analyser.getByteFrequencyData(data);
-          let sum = 0;
-          for (let i = 0; i < data.length; i++) sum += data[i];
-          const avg = Math.min(100, Math.round((sum / data.length) * 1.8));
-          document.getElementById("mic-level-fill").style.width = avg + "%";
-          document.getElementById("mic-db-label").textContent = avg + "%";
-          if (avg >= 18 && state.checks.mic === "pending") {
-            state.checks.mic = "pass";
-            state.details.mic = "Gelombang suara mikrofon dikesan aktif (" + avg + "%)";
-            renderChecklist();
-          }
-          micRaf = requestAnimationFrame(tick);
-        };
-        tick();
-        renderChecklist();
-      } catch (err) {
-        hint.textContent = "Tidak dapat akses terus (" + err.name + "). Jika guna Safari file://, uji guna Photo Booth & tanda manual di bawah.";
-      }
-    }
-
-    function captureWebcamEvidence() {
-      const video = document.getElementById("cam-video");
-      if (!mediaStream || !video.videoWidth) return;
-      const canvas = document.createElement("canvas");
-      const scale = Math.min(1, 960 / video.videoWidth);
-      canvas.width = Math.round(video.videoWidth * scale);
-      canvas.height = Math.round(video.videoHeight * scale);
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
-      state.photos.push({
+    var canvas = document.createElement("canvas");
+    var scale = Math.min(1, 960 / video.videoWidth);
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    var ctx = canvas.getContext("2d");
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    var dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+    state.photos.push({
         id: "ph_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        dataUrl,
+        dataUrl: dataUrl,
         category: "Keadaan Fizikal Keseluruhan (Elok)",
         caption: "Tangkapan kamera ujian diagnostik"
-      });
-      renderPhotos();
-      document.getElementById("photo-evidence-section").scrollIntoView({ behavior: "smooth" });
-    }
-
-    // Fullscreen Dead Pixel Tester
-    const PIXEL_COLORS = [
-      { bg: "#000000", name: "Hitam (Cek Backlight Bleed / Stuck Pixel)" },
-      { bg: "#ffffff", name: "Putih (Cek White Spot / Dead Pixel / Kotoran)" },
-      { bg: "#ef4444", name: "Merah Penuh (Sub-pixel Merah)" },
-      { bg: "#22c55e", name: "Hijau Penuh (Sub-pixel Hijau)" },
-      { bg: "#3b82f6", name: "Biru Penuh (Sub-pixel Biru)" },
-      { bg: "#64748b", name: "Kelabu 50% (Cek Keseragaman / Burn-in)" }
-    ];
-    let pixelIdx = 0;
-
-    function startPixelTest() {
-      pixelIdx = 0;
-      const overlay = document.getElementById("pixel-overlay");
-      overlay.style.display = "flex";
-      applyPixelColor();
-      if (overlay.requestFullscreen) overlay.requestFullscreen().catch(() => {});
-    }
-
-    function applyPixelColor() {
-      const c = PIXEL_COLORS[pixelIdx];
-      const overlay = document.getElementById("pixel-overlay");
-      const hint = document.getElementById("pixel-hint");
-      overlay.style.background = c.bg;
-      hint.innerHTML = `<strong>${c.name} (${pixelIdx + 1}/${PIXEL_COLORS.length})</strong><br />Klik atau tekan Space untuk warna seterusnya • Esc untuk tamat`;
-      hint.style.opacity = "1";
-      clearTimeout(window._pixelTimer);
-      window._pixelTimer = setTimeout(() => { hint.style.opacity = "0.15"; }, 1800);
-    }
-
-    function nextPixelColor() {
-      pixelIdx++;
-      if (pixelIdx >= PIXEL_COLORS.length) {
+    });
+    renderPhotos();
+    document.getElementById("photo-evidence-section").scrollIntoView({ behavior: "smooth" });
+}
+// Fullscreen Dead Pixel Tester
+var PIXEL_COLORS = [
+    { bg: "#000000", name: "Hitam (Cek Backlight Bleed / Stuck Pixel)" },
+    { bg: "#ffffff", name: "Putih (Cek White Spot / Dead Pixel / Kotoran)" },
+    { bg: "#ef4444", name: "Merah Penuh (Sub-pixel Merah)" },
+    { bg: "#22c55e", name: "Hijau Penuh (Sub-pixel Hijau)" },
+    { bg: "#3b82f6", name: "Biru Penuh (Sub-pixel Biru)" },
+    { bg: "#64748b", name: "Kelabu 50% (Cek Keseragaman / Burn-in)" }
+];
+var pixelIdx = 0;
+function startPixelTest() {
+    pixelIdx = 0;
+    var overlay = document.getElementById("pixel-overlay");
+    overlay.style.display = "flex";
+    applyPixelColor();
+    if (overlay.requestFullscreen)
+        overlay.requestFullscreen().catch(function () { });
+}
+function applyPixelColor() {
+    var c = PIXEL_COLORS[pixelIdx];
+    var overlay = document.getElementById("pixel-overlay");
+    var hint = document.getElementById("pixel-hint");
+    overlay.style.background = c.bg;
+    hint.innerHTML = "<strong>".concat(c.name, " (").concat(pixelIdx + 1, "/").concat(PIXEL_COLORS.length, ")</strong><br />Klik atau tekan Space untuk warna seterusnya \u2022 Esc untuk tamat");
+    hint.style.opacity = "1";
+    clearTimeout(window._pixelTimer);
+    window._pixelTimer = setTimeout(function () { hint.style.opacity = "0.15"; }, 1800);
+}
+function nextPixelColor() {
+    pixelIdx++;
+    if (pixelIdx >= PIXEL_COLORS.length) {
         stopPixelTest();
-        if (state.checks.screen === "pending") setCheckStatus("screen", "pass");
+        if (state.checks.screen === "pending")
+            setCheckStatus("screen", "pass");
         return;
-      }
-      applyPixelColor();
     }
-
-    function stopPixelTest() {
-      document.getElementById("pixel-overlay").style.display = "none";
-      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-    }
-
-    // Port-by-Port Guided Tester
-    function setPortStatus(portId, status) {
-      state.ports[portId] = status;
-      syncPortsToChecklist();
-      renderPortsGrid();
-      if (status === "fail") pendingPhotoDefaultCat = "Port USB / HDMI / Cas Rosak";
-    }
-
-    function syncPortsToChecklist() {
-      const passList = [];
-      const failList = [];
-      PORT_SLOTS.forEach(p => {
-        const st = state.ports[p.id] || "pending";
-        if (st === "pass") passList.push(p.name.replace("Port ", ""));
-        else if (st === "fail") failList.push(p.name.replace("Port ", "") + " (ROSAK)");
-      });
-
-      if (failList.length > 0) {
+    applyPixelColor();
+}
+function stopPixelTest() {
+    document.getElementById("pixel-overlay").style.display = "none";
+    if (document.fullscreenElement && document.exitFullscreen)
+        document.exitFullscreen().catch(function () { });
+}
+// Port-by-Port Guided Tester
+function setPortStatus(portId, status) {
+    state.ports[portId] = status;
+    syncPortsToChecklist();
+    renderPortsGrid();
+    if (status === "fail")
+        pendingPhotoDefaultCat = "Port USB / HDMI / Cas Rosak";
+}
+function syncPortsToChecklist() {
+    var passList = [];
+    var failList = [];
+    PORT_SLOTS.forEach(function (p) {
+        var st = state.ports[p.id] || "pending";
+        if (st === "pass")
+            passList.push(p.name.replace("Port ", ""));
+        else if (st === "fail")
+            failList.push(p.name.replace("Port ", "") + " (ROSAK)");
+    });
+    if (failList.length > 0) {
         state.checks.ports = "fail";
-        state.details.ports = `Rosak: ${failList.join(", ")}${passList.length ? " • Lulus: " + passList.join(", ") : ""}`;
-      } else if (passList.length > 0) {
+        state.details.ports = "Rosak: ".concat(failList.join(", ")).concat(passList.length ? " • Lulus: " + passList.join(", ") : "");
+    }
+    else if (passList.length > 0) {
         state.checks.ports = "pass";
-        state.details.ports = `Lulus (${passList.length} port): ${passList.join(", ")}`;
-      }
-      renderChecklist();
+        state.details.ports = "Lulus (".concat(passList.length, " port): ").concat(passList.join(", "));
     }
-
-    function renderPortsGrid() {
-      const grid = document.getElementById("ports-grid");
-      grid.innerHTML = PORT_SLOTS.map(p => {
-        const st = state.ports[p.id] || "pending";
-        const cardCls = "port-card" + (st === "pass" ? " st-pass" : (st === "fail" ? " st-fail" : ""));
-        return `
-          <div class="${cardCls}">
-            <div class="port-head">
-              <span class="port-name">${esc(p.name)}</span>
-              ${p.hasAudioBtn ? `<button type="button" class="btn-sm" style="padding:2px 7px;font-size:11px;" onclick="playSpeakerTest(-1);setTimeout(()=>playSpeakerTest(1),650)" title="Bunyikan earphone Kiri kemudian Kanan">🔊 Bunyi</button>` : ""}
-            </div>
-            <div class="port-note">${esc(p.hint)}</div>
-            <div class="seg-group" style="align-self:flex-start;">
-              <button type="button" class="seg-btn ${st === 'pass' ? 'sel-pass' : ''}" onclick="setPortStatus('${p.id}', 'pass')">LULUS</button>
-              <button type="button" class="seg-btn ${st === 'fail' ? 'sel-fail' : ''}" onclick="setPortStatus('${p.id}', 'fail')">ROSAK</button>
-              <button type="button" class="seg-btn ${st === 'na' ? 'sel-na' : ''}" onclick="setPortStatus('${p.id}', 'na')">TIADA</button>
-            </div>
-          </div>
-        `;
-      }).join("");
+    renderChecklist();
+}
+function renderPortsGrid() {
+    var grid = document.getElementById("ports-grid");
+    grid.innerHTML = PORT_SLOTS.map(function (p) {
+        var st = state.ports[p.id] || "pending";
+        var cardCls = "port-card" + (st === "pass" ? " st-pass" : (st === "fail" ? " st-fail" : ""));
+        return "\n          <div class=\"".concat(cardCls, "\">\n            <div class=\"port-head\">\n              <span class=\"port-name\">").concat(esc(p.name), "</span>\n              ").concat(p.hasAudioBtn ? "<button type=\"button\" class=\"btn-sm\" style=\"padding:2px 7px;font-size:11px;\" onclick=\"playSpeakerTest(-1);setTimeout(function(){playSpeakerTest(1)},650)\" title=\"Bunyikan earphone Kiri kemudian Kanan\">\uD83D\uDD0A Bunyi</button>" : "", "\n            </div>\n            <div class=\"port-note\">").concat(esc(p.hint), "</div>\n            <div class=\"seg-group\" style=\"align-self:flex-start;\">\n              <button type=\"button\" class=\"seg-btn ").concat(st === 'pass' ? 'sel-pass' : '', "\" onclick=\"setPortStatus('").concat(p.id, "', 'pass')\">LULUS</button>\n              <button type=\"button\" class=\"seg-btn ").concat(st === 'fail' ? 'sel-fail' : '', "\" onclick=\"setPortStatus('").concat(p.id, "', 'fail')\">ROSAK</button>\n              <button type=\"button\" class=\"seg-btn ").concat(st === 'na' ? 'sel-na' : '', "\" onclick=\"setPortStatus('").concat(p.id, "', 'na')\">TIADA</button>\n            </div>\n          </div>\n        ");
+    }).join("");
+}
+function triggerUsbReadDialog() {
+    document.getElementById("usb-verify-input").click();
+}
+function handleUsbFileVerify(files) {
+    if (files && files.length > 0) {
+        document.getElementById("live-port-sensor-msg").textContent = "\u2713 Bacaan fail USB disahkan (\"".concat(files[0].name, "\")! Port USB seterusnya ditanda LULUS.");
+        var nextUsb = ["usba_1", "usba_2", "usba_3", "usbc_1", "usbc_2"].find(function (id) { return state.ports[id] === "pending"; });
+        if (nextUsb)
+            setPortStatus(nextUsb, "pass");
     }
-
-    function triggerUsbReadDialog() {
-      document.getElementById("usb-verify-input").click();
-    }
-
-    function handleUsbFileVerify(files) {
-      if (files && files.length > 0) {
-        document.getElementById("live-port-sensor-msg").textContent = `✓ Bacaan fail USB disahkan ("${files[0].name}")! Port USB seterusnya ditanda LULUS.`;
-        const nextUsb = ["usba_1", "usba_2", "usba_3", "usbc_1", "usbc_2"].find(id => state.ports[id] === "pending");
-        if (nextUsb) setPortStatus(nextUsb, "pass");
-      }
-    }
-
-    function checkDualMonitorLive() {
-      const msg = document.getElementById("live-port-sensor-msg");
-      if (window.screen && window.screen.isExtended) {
+}
+function checkDualMonitorLive() {
+    var msg = document.getElementById("live-port-sensor-msg");
+    if (window.screen && window.screen.isExtended) {
         setPortStatus("hdmi", "pass");
         msg.textContent = "✓ Monitor kedua (Extended Display) berjaya dikesan secara live! Port HDMI/Display ditanda LULUS.";
-      } else {
+    }
+    else {
         msg.textContent = "ℹ️ Tiada monitor kedua (Extended) dikesan ketika ini. Jika guna mod Duplicate, klik LULUS pada Port HDMI secara manual.";
-      }
     }
-
-    if (navigator.getBattery) {
-      navigator.getBattery().then(bat => {
-        bat.addEventListener("chargingchange", () => {
-          if (bat.charging) {
-            setPortStatus("charger", "pass");
-            document.getElementById("live-port-sensor-msg").textContent = "⚡ Kuasa pengecas masuk dikesan secara LIVE! Port Cas ditanda LULUS.";
-          }
-        });
-      }).catch(() => {});
-    }
-
-    // Photo Evidence Module
-    let pendingPhotoDefaultCat = PHOTO_CATEGORIES[0];
-
-    function openPhotoPicker(defaultCategory) {
-      if (defaultCategory) pendingPhotoDefaultCat = defaultCategory;
-      document.getElementById("photo-file-input").value = "";
-      document.getElementById("photo-file-input").click();
-    }
-
-    function flagFailedWithPhoto(checkId, category, statusVal) {
-      setCheckStatus(checkId, statusVal || "fail");
-      openPhotoPicker(category);
-    }
-
-    function handleDragOver(e) { e.preventDefault(); document.getElementById("photo-dropzone").classList.add("dragover"); }
-    function handleDragLeave(e) { e.preventDefault(); document.getElementById("photo-dropzone").classList.remove("dragover"); }
-    function handleDrop(e) {
-      e.preventDefault();
-      document.getElementById("photo-dropzone").classList.remove("dragover");
-      if (e.dataTransfer && e.dataTransfer.files) handlePhotoFiles(e.dataTransfer.files);
-    }
-
-    function compressImageFile(file) {
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            const maxDim = 1100;
-            let w = img.width, h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+}
+if (navigator.getBattery) {
+    navigator.getBattery().then(function (bat) {
+        bat.addEventListener("chargingchange", function () {
+            if (bat.charging) {
+                setPortStatus("charger", "pass");
+                document.getElementById("live-port-sensor-msg").textContent = "⚡ Kuasa pengecas masuk dikesan secara LIVE! Port Cas ditanda LULUS.";
             }
-            const canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", 0.78));
-          };
-          img.onerror = () => resolve(null);
-          img.src = ev.target.result;
+        });
+    }).catch(function () { });
+}
+// Photo Evidence Module
+var pendingPhotoDefaultCat = PHOTO_CATEGORIES[0];
+function openPhotoPicker(defaultCategory) {
+    if (defaultCategory)
+        pendingPhotoDefaultCat = defaultCategory;
+    document.getElementById("photo-file-input").value = "";
+    document.getElementById("photo-file-input").click();
+}
+function flagFailedWithPhoto(checkId, category, statusVal) {
+    setCheckStatus(checkId, statusVal || "fail");
+    openPhotoPicker(category);
+}
+function handleDragOver(e) { e.preventDefault(); document.getElementById("photo-dropzone").classList.add("dragover"); }
+function handleDragLeave(e) { e.preventDefault(); document.getElementById("photo-dropzone").classList.remove("dragover"); }
+function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById("photo-dropzone").classList.remove("dragover");
+    if (e.dataTransfer && e.dataTransfer.files)
+        handlePhotoFiles(e.dataTransfer.files);
+}
+function compressImageFile(file) {
+    return new Promise(function (resolve) {
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+            var img = new Image();
+            img.onload = function () {
+                var maxDim = 1100;
+                var w = img.width, h = img.height;
+                if (w > maxDim || h > maxDim) {
+                    if (w >= h) {
+                        h = Math.round((h * maxDim) / w);
+                        w = maxDim;
+                    }
+                    else {
+                        w = Math.round((w * maxDim) / h);
+                        h = maxDim;
+                    }
+                }
+                var canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                var ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL("image/jpeg", 0.78));
+            };
+            img.onerror = function () { return resolve(null); };
+            img.src = ev.target.result;
         };
-        reader.onerror = () => resolve(null);
+        reader.onerror = function () { return resolve(null); };
         reader.readAsDataURL(file);
-      });
+    });
+}
+function handlePhotoFiles(fileList) {
+    return __awaiter(this, void 0, void 0, function () {
+        var files, _i, files_1, file, dataUrl;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    if (!fileList || !fileList.length)
+                        return [2 /*return*/];
+                    files = Array.from(fileList).filter(function (f) { return f.type.startsWith("image/"); });
+                    _i = 0, files_1 = files;
+                    _a.label = 1;
+                case 1:
+                    if (!(_i < files_1.length)) return [3 /*break*/, 4];
+                    file = files_1[_i];
+                    return [4 /*yield*/, compressImageFile(file)];
+                case 2:
+                    dataUrl = _a.sent();
+                    if (dataUrl) {
+                        state.photos.push({
+                            id: "ph_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                            dataUrl: dataUrl,
+                            category: pendingPhotoDefaultCat || PHOTO_CATEGORIES[0],
+                            caption: ""
+                        });
+                    }
+                    _a.label = 3;
+                case 3:
+                    _i++;
+                    return [3 /*break*/, 1];
+                case 4:
+                    pendingPhotoDefaultCat = PHOTO_CATEGORIES[0];
+                    renderPhotos();
+                    return [2 /*return*/];
+            }
+        });
+    });
+}
+function updatePhotoMeta(id, field, val) {
+    var ph = state.photos.find(function (p) { return p.id === id; });
+    if (ph) {
+        ph[field] = val;
+        renderPrintPhotos();
     }
-
-    async function handlePhotoFiles(fileList) {
-      if (!fileList || !fileList.length) return;
-      const files = Array.from(fileList).filter(f => f.type.startsWith("image/"));
-      for (const file of files) {
-        const dataUrl = await compressImageFile(file);
-        if (dataUrl) {
-          state.photos.push({
-            id: "ph_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-            dataUrl,
-            category: pendingPhotoDefaultCat || PHOTO_CATEGORIES[0],
-            caption: ""
-          });
-        }
-      }
-      pendingPhotoDefaultCat = PHOTO_CATEGORIES[0];
-      renderPhotos();
-    }
-
-    function updatePhotoMeta(id, field, val) {
-      const ph = state.photos.find(p => p.id === id);
-      if (ph) { ph[field] = val; renderPrintPhotos(); }
-    }
-
-    function deletePhoto(id) {
-      state.photos = state.photos.filter(p => p.id !== id);
-      renderPhotos();
-    }
-
-    function renderPhotos() {
-      const grid = document.getElementById("photo-grid");
-      if (!state.photos.length) {
+}
+function deletePhoto(id) {
+    state.photos = state.photos.filter(function (p) { return p.id !== id; });
+    renderPhotos();
+}
+function renderPhotos() {
+    var grid = document.getElementById("photo-grid");
+    if (!state.photos.length) {
         grid.innerHTML = "";
         renderPrintPhotos();
         return;
-      }
-
-      grid.innerHTML = state.photos.map((p, idx) => {
-        const opts = PHOTO_CATEGORIES.map(c => `<option value="${esc(c)}" ${p.category === c ? "selected" : ""}>${esc(c)}</option>`).join("");
-        return `
-          <div class="photo-card">
-            <div class="photo-img-wrap">
-              <img src="${p.dataUrl}" alt="Gambar ${idx + 1}" />
-              <button type="button" class="photo-del-btn" onclick="deletePhoto('${p.id}')">✕ Padam</button>
-            </div>
-            <div class="photo-body">
-              <select onchange="updatePhotoMeta('${p.id}', 'category', this.value)">${opts}</select>
-              <input
-                type="text"
-                placeholder="Catatan (cth: 2 skru bawah tiada / keadaan luaran bersih)"
-                value="${esc(p.caption || "")}"
-                oninput="updatePhotoMeta('${p.id}', 'caption', this.value)"
-              />
-            </div>
-          </div>
-        `;
-      }).join("");
-      renderPrintPhotos();
     }
-
-    function renderPrintPhotos() {
-      const sec = document.getElementById("print-photos-section");
-      const pGrid = document.getElementById("print-photos-grid");
-      if (!state.photos.length) {
+    grid.innerHTML = state.photos.map(function (p, idx) {
+        var opts = PHOTO_CATEGORIES.map(function (c) { return "<option value=\"".concat(esc(c), "\" ").concat(p.category === c ? "selected" : "", ">").concat(esc(c), "</option>"); }).join("");
+        return "\n          <div class=\"photo-card\">\n            <div class=\"photo-img-wrap\">\n              <img src=\"".concat(p.dataUrl, "\" alt=\"Gambar ").concat(idx + 1, "\" />\n              <button type=\"button\" class=\"photo-del-btn\" onclick=\"deletePhoto('").concat(p.id, "')\">\u2715 Padam</button>\n            </div>\n            <div class=\"photo-body\">\n              <select onchange=\"updatePhotoMeta('").concat(p.id, "', 'category', this.value)\">").concat(opts, "</select>\n              <input\n                type=\"text\"\n                placeholder=\"Catatan (cth: 2 skru bawah tiada / keadaan luaran bersih)\"\n                value=\"").concat(esc(p.caption || ""), "\"\n                oninput=\"updatePhotoMeta('").concat(p.id, "', 'caption', this.value)\"\n              />\n            </div>\n          </div>\n        ");
+    }).join("");
+    renderPrintPhotos();
+}
+function renderPrintPhotos() {
+    var sec = document.getElementById("print-photos-section");
+    var pGrid = document.getElementById("print-photos-grid");
+    if (!state.photos.length) {
         sec.style.display = "none";
         pGrid.innerHTML = "";
         return;
-      }
-      sec.style.display = "block";
-      pGrid.innerHTML = state.photos.map((p, i) => `
-        <div class="print-photo-box">
-          <img src="${p.dataUrl}" alt="Bukti ${i + 1}" />
-          <div class="print-photo-cap">
-            <strong>#${i + 1} ${esc(p.category)}</strong><br />
-            <span>${esc(p.caption || "Lampiran pemeriksaan fizikal")}</span>
-          </div>
-        </div>
-      `).join("");
     }
-
-    // Master Checklist & Dynamic CTA
-    function setCheckStatus(id, status) {
-      state.checks[id] = status;
-      if (state.details[id] === "-" || !state.details[id]) {
-        const labels = {
-          pass: "Telah diuji & berfungsi dengan baik",
-          warn: "Berfungsi dengan catatan/perhatian",
-          fail: "Bermasalah / Perlu pembaikan",
-          na: "Tidak berkaitan bagi peranti ini"
+    sec.style.display = "block";
+    pGrid.innerHTML = state.photos.map(function (p, i) { return "\n        <div class=\"print-photo-box\">\n          <img src=\"".concat(p.dataUrl, "\" alt=\"Bukti ").concat(i + 1, "\" />\n          <div class=\"print-photo-cap\">\n            <strong>#").concat(i + 1, " ").concat(esc(p.category), "</strong><br />\n            <span>").concat(esc(p.caption || "Lampiran pemeriksaan fizikal"), "</span>\n          </div>\n        </div>\n      "); }).join("");
+}
+// Master Checklist & Dynamic CTA
+function setCheckStatus(id, status) {
+    state.checks[id] = status;
+    if (state.details[id] === "-" || !state.details[id]) {
+        var labels = {
+            pass: "Telah diuji & berfungsi dengan baik",
+            warn: "Berfungsi dengan catatan/perhatian",
+            fail: "Bermasalah / Perlu pembaikan",
+            na: "Tidak berkaitan bagi peranti ini"
         };
         state.details[id] = labels[status] || "-";
-      }
-      renderChecklist();
     }
-
-    function updateCheckDetail(id, text) {
-      state.details[id] = text;
-      renderPrintTableOnly();
-    }
-
-    function markAllUntestedPass() {
-      CHECK_ITEMS.forEach(item => {
+    renderChecklist();
+}
+function updateCheckDetail(id, text) {
+    state.details[id] = text;
+    renderPrintTableOnly();
+}
+function markAllUntestedPass() {
+    CHECK_ITEMS.forEach(function (item) {
         if (state.checks[item.id] === "pending") {
-          state.checks[item.id] = "pass";
-          if (!state.details[item.id] || state.details[item.id] === "-") {
-            state.details[item.id] = "Telah diuji — Berfungsi dengan baik";
-          }
+            state.checks[item.id] = "pass";
+            if (!state.details[item.id] || state.details[item.id] === "-") {
+                state.details[item.id] = "Telah diuji — Berfungsi dengan baik";
+            }
         }
-      });
-      renderChecklist();
-    }
-
-    function statusLabel(st) {
-      if (st === "pass") return { text: "LULUS", cls: "badge-pass" };
-      if (st === "warn") return { text: "PERHATIAN", cls: "badge-warn" };
-      if (st === "fail") return { text: "BERMASALAH", cls: "badge-fail" };
-      if (st === "na")   return { text: "TIADA (N/A)", cls: "badge-neutral" };
-      return { text: "BELUM DIUJI", cls: "badge-neutral" };
-    }
-
-    function renderPrintTableOnly() {
-      const printTbody = document.getElementById("print-checklist-tbody");
-      printTbody.innerHTML = CHECK_ITEMS.map(item => {
-        const st = state.checks[item.id] || "pending";
-        const badge = statusLabel(st);
-        return `
-          <tr>
-            <td><strong>${esc(item.label)}</strong></td>
-            <td><span class="badge ${badge.cls}">${badge.text}</span></td>
-            <td>${esc(state.details[item.id] !== "-" ? state.details[item.id] : item.sub)}</td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    function renderChecklist() {
-      const grid = document.getElementById("checklist-grid");
-      let doneCount = 0, failCount = 0, warnCount = 0;
-
-      const cardsHtml = CHECK_ITEMS.map(item => {
-        const st = state.checks[item.id] || "pending";
-        if (st !== "pending") doneCount++;
-        if (st === "fail") failCount++;
-        if (st === "warn") warnCount++;
-
-        const showIssueTools = (st === "fail" || st === "warn");
-
-        return `
-          <div class="check-item">
-            <div class="check-item-top">
-              <div>
-                <div class="check-item-label">${esc(item.label)}</div>
-                <div class="check-item-sub">${esc(state.details[item.id] !== "-" ? state.details[item.id] : item.sub)}</div>
-              </div>
-              <div class="seg-group">
-                <button type="button" class="seg-btn ${st === 'pass' ? 'sel-pass' : ''}" onclick="setCheckStatus('${item.id}', 'pass')">LULUS</button>
-                <button type="button" class="seg-btn ${st === 'warn' ? 'sel-warn' : ''}" onclick="setCheckStatus('${item.id}', 'warn')">CATATAN</button>
-                <button type="button" class="seg-btn ${st === 'fail' ? 'sel-fail' : ''}" onclick="setCheckStatus('${item.id}', 'fail')">ROSAK</button>
-                <button type="button" class="seg-btn ${st === 'na' ? 'sel-na' : ''}" onclick="setCheckStatus('${item.id}', 'na')">N/A</button>
-              </div>
-            </div>
-            ${showIssueTools ? `
-              <div style="display:flex;gap:6px;align-items:center;padding-top:6px;border-top:1px dashed var(--border);">
-                <input
-                  type="text"
-                  style="flex:1;font-size:12px;padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;background:#fff;"
-                  placeholder="Tulis catatan isu (cth: Tak cukup 2 skru bawah / bateri cepat habis)"
-                  value="${esc(state.details[item.id] !== '-' ? state.details[item.id] : '')}"
-                  oninput="updateCheckDetail('${item.id}', this.value)"
-                />
-                <button type="button" class="btn-sm" onclick="openPhotoPicker('${item.photoCat}')">📸 + Gambar</button>
-              </div>
-            ` : ""}
-          </div>
-        `;
-      });
-
-      grid.innerHTML = cardsHtml.join("");
-      renderPrintTableOnly();
-
-      ["speaker", "trackpad", "screen"].forEach(k => {
-        const pill = document.getElementById("status-pill-" + k);
+    });
+    renderChecklist();
+}
+function statusLabel(st) {
+    if (st === "pass")
+        return { text: "LULUS", cls: "badge-pass" };
+    if (st === "warn")
+        return { text: "PERHATIAN", cls: "badge-warn" };
+    if (st === "fail")
+        return { text: "BERMASALAH", cls: "badge-fail" };
+    if (st === "na")
+        return { text: "TIADA (N/A)", cls: "badge-neutral" };
+    return { text: "BELUM DIUJI", cls: "badge-neutral" };
+}
+function renderPrintTableOnly() {
+    var printTbody = document.getElementById("print-checklist-tbody");
+    printTbody.innerHTML = CHECK_ITEMS.map(function (item) {
+        var st = state.checks[item.id] || "pending";
+        var badge = statusLabel(st);
+        return "\n          <tr>\n            <td><strong>".concat(esc(item.label), "</strong></td>\n            <td><span class=\"badge ").concat(badge.cls, "\">").concat(badge.text, "</span></td>\n            <td>").concat(esc(state.details[item.id] !== "-" ? state.details[item.id] : item.sub), "</td>\n          </tr>\n        ");
+    }).join("");
+}
+function renderChecklist() {
+    var grid = document.getElementById("checklist-grid");
+    var doneCount = 0, failCount = 0, warnCount = 0;
+    var cardsHtml = CHECK_ITEMS.map(function (item) {
+        var st = state.checks[item.id] || "pending";
+        if (st !== "pending")
+            doneCount++;
+        if (st === "fail")
+            failCount++;
+        if (st === "warn")
+            warnCount++;
+        var showIssueTools = (st === "fail" || st === "warn");
+        return "\n          <div class=\"check-item\">\n            <div class=\"check-item-top\">\n              <div>\n                <div class=\"check-item-label\">".concat(esc(item.label), "</div>\n                <div class=\"check-item-sub\">").concat(esc(state.details[item.id] !== "-" ? state.details[item.id] : item.sub), "</div>\n              </div>\n              <div class=\"seg-group\">\n                <button type=\"button\" class=\"seg-btn ").concat(st === 'pass' ? 'sel-pass' : '', "\" onclick=\"setCheckStatus('").concat(item.id, "', 'pass')\">LULUS</button>\n                <button type=\"button\" class=\"seg-btn ").concat(st === 'warn' ? 'sel-warn' : '', "\" onclick=\"setCheckStatus('").concat(item.id, "', 'warn')\">CATATAN</button>\n                <button type=\"button\" class=\"seg-btn ").concat(st === 'fail' ? 'sel-fail' : '', "\" onclick=\"setCheckStatus('").concat(item.id, "', 'fail')\">ROSAK</button>\n                <button type=\"button\" class=\"seg-btn ").concat(st === 'na' ? 'sel-na' : '', "\" onclick=\"setCheckStatus('").concat(item.id, "', 'na')\">N/A</button>\n              </div>\n            </div>\n            ").concat(showIssueTools ? "\n              <div style=\"display:flex;gap:6px;align-items:center;padding-top:6px;border-top:1px dashed var(--border);\">\n                <input\n                  type=\"text\"\n                  style=\"flex:1;font-size:12px;padding:5px 8px;border:1px solid var(--border-strong);border-radius:6px;background:#fff;\"\n                  placeholder=\"Tulis catatan isu (cth: Tak cukup 2 skru bawah / bateri cepat habis)\"\n                  value=\"".concat(esc(state.details[item.id] !== '-' ? state.details[item.id] : ''), "\"\n                  oninput=\"updateCheckDetail('").concat(item.id, "', this.value)\"\n                />\n                <button type=\"button\" class=\"btn-sm\" onclick=\"openPhotoPicker('").concat(item.photoCat, "')\">\uD83D\uDCF8 + Gambar</button>\n              </div>\n            ") : "", "\n          </div>\n        ");
+    });
+    grid.innerHTML = cardsHtml.join("");
+    renderPrintTableOnly();
+    ["speaker", "trackpad", "screen"].forEach(function (k) {
+        var pill = document.getElementById("status-pill-" + k);
         if (pill) {
-          const b = statusLabel(state.checks[k]);
-          pill.className = "badge " + b.cls;
-          pill.textContent = b.text;
+            var b = statusLabel(state.checks[k]);
+            pill.className = "badge " + b.cls;
+            pill.textContent = b.text;
         }
-      });
-
-      const sumStatus = document.getElementById("sum-qc-status");
-      const pBadge = document.getElementById("p-overall-badge");
-      document.getElementById("sum-qc-progress").textContent = `${doneCount} / ${CHECK_ITEMS.length} komponen diperiksa`;
-
-      const ctaBanner = document.getElementById("cta-banner");
-      const ctaHead = document.getElementById("cta-headline");
-      const ctaSub = document.getElementById("cta-subtext");
-
-      if (failCount > 0 || warnCount > 0) {
+    });
+    var sumStatus = document.getElementById("sum-qc-status");
+    var pBadge = document.getElementById("p-overall-badge");
+    document.getElementById("sum-qc-progress").textContent = "".concat(doneCount, " / ").concat(CHECK_ITEMS.length, " komponen diperiksa");
+    var ctaBanner = document.getElementById("cta-banner");
+    var ctaHead = document.getElementById("cta-headline");
+    var ctaSub = document.getElementById("cta-subtext");
+    if (failCount > 0 || warnCount > 0) {
         ctaBanner.className = "brand-cta brand-cta-warn no-print";
         ctaHead.textContent = "⚠️ Ada Komponen Komputer / Laptop Anda Yang Memerlukan Perhatian?";
         ctaSub.textContent = "Jangan biarkan kerosakan kecil melarat. Dapatkan khidmat pemeriksaan lanjut, tukar bateri/skrin/keyboard, naik taraf SSD atau baik pulih profesional di www.okcsjb.com.";
-      } else {
+    }
+    else {
         ctaBanner.className = "brand-cta no-print";
         ctaHead.textContent = "Perlukan Khidmat Baik Pulih, Servis atau Naik Taraf PC, Laptop & MacBook?";
         ctaSub.textContent = "Alat ujian 1-klik ini dibangunkan & disediakan secara percuma oleh Hazwan Hamid. Untuk servis penyelenggaraan berkala, tukar thermal paste, naik taraf SSD/RAM atau repair komputer & MacBook, layari www.okcsjb.com.";
-      }
-
-      if (failCount > 0) {
-        sumStatus.textContent = `ADA ISU (${failCount})`;
+    }
+    if (failCount > 0) {
+        sumStatus.textContent = "ADA ISU (".concat(failCount, ")");
         sumStatus.style.color = "var(--danger)";
-        pBadge.innerHTML = `<span class="badge badge-fail">KEPUTUSAN: ISU PERKAKASAN DIKESAN (${failCount})</span>`;
-      } else if (doneCount === CHECK_ITEMS.length && warnCount === 0) {
+        pBadge.innerHTML = "<span class=\"badge badge-fail\">KEPUTUSAN: ISU PERKAKASAN DIKESAN (".concat(failCount, ")</span>");
+    }
+    else if (doneCount === CHECK_ITEMS.length && warnCount === 0) {
         sumStatus.textContent = "LULUS PENUH ✓";
         sumStatus.style.color = "var(--accent)";
-        pBadge.innerHTML = `<span class="badge badge-pass">KEPUTUSAN: SEMUA KOMPONEN LULUS (100% OK)</span>`;
-      } else if (doneCount === CHECK_ITEMS.length && warnCount > 0) {
+        pBadge.innerHTML = "<span class=\"badge badge-pass\">KEPUTUSAN: SEMUA KOMPONEN LULUS (100% OK)</span>";
+    }
+    else if (doneCount === CHECK_ITEMS.length && warnCount > 0) {
         sumStatus.textContent = "LULUS + CATATAN";
         sumStatus.style.color = "var(--warn)";
-        pBadge.innerHTML = `<span class="badge badge-warn">KEPUTUSAN: LULUS DENGAN PERHATIAN</span>`;
-      } else {
+        pBadge.innerHTML = "<span class=\"badge badge-warn\">KEPUTUSAN: LULUS DENGAN PERHATIAN</span>";
+    }
+    else {
         sumStatus.textContent = "DALAM UJIAN";
         sumStatus.style.color = "var(--text)";
-        pBadge.innerHTML = `<span class="badge badge-info">LAPORAN DIAGNOSTIK (${doneCount}/${CHECK_ITEMS.length})</span>`;
-      }
+        pBadge.innerHTML = "<span class=\"badge badge-info\">LAPORAN DIAGNOSTIK (".concat(doneCount, "/").concat(CHECK_ITEMS.length, ")</span>");
     }
-
-    function syncMeta() {
-      state.meta.owner = document.getElementById("inp-owner").value.trim();
-      state.meta.purpose = document.getElementById("inp-purpose").value;
-      state.meta.notes = document.getElementById("inp-notes").value.trim();
-
-      const sys = HW.system || {};
-      const fullModel = [sys.manufacturer, sys.model].filter(Boolean).join(" ").trim() || "-";
-
-      document.getElementById("p-device").textContent = fullModel;
-      document.getElementById("p-serial").textContent = cleanSerialDisplay(sys.serial_number);
-      document.getElementById("p-owner").textContent = state.meta.owner || "-";
-      document.getElementById("p-purpose").textContent = state.meta.purpose || "Semakan Kesihatan Peranti";
-      document.getElementById("p-notes").textContent = state.meta.notes || "Tiada catatan tambahan.";
-    }
-
-    function hydrateFormInputs() {
-      document.getElementById("inp-owner").value = state.meta.owner || "";
-      document.getElementById("inp-purpose").value = state.meta.purpose || "Semakan Kesihatan Peranti Sendiri";
-      document.getElementById("inp-notes").value = state.meta.notes || "";
-      syncMeta();
-    }
-
-    function saveCompletedHtml() {
-      syncMeta();
-      const clone = document.documentElement.cloneNode(true);
-      const overlay = clone.querySelector("#pixel-overlay");
-      if (overlay) overlay.style.display = "none";
-      const savedScript = clone.querySelector("#qc-saved-state");
-      if (savedScript) {
+}
+function syncMeta() {
+    state.meta.owner = document.getElementById("inp-owner").value.trim();
+    state.meta.purpose = document.getElementById("inp-purpose").value;
+    state.meta.notes = document.getElementById("inp-notes").value.trim();
+    var sys = HW.system || {};
+    var fullModel = [sys.manufacturer, sys.model].filter(Boolean).join(" ").trim() || "-";
+    document.getElementById("p-device").textContent = fullModel;
+    document.getElementById("p-serial").textContent = cleanSerialDisplay(sys.serial_number);
+    document.getElementById("p-owner").textContent = state.meta.owner || "-";
+    document.getElementById("p-purpose").textContent = state.meta.purpose || "Semakan Kesihatan Peranti";
+    document.getElementById("p-notes").textContent = state.meta.notes || "Tiada catatan tambahan.";
+}
+function hydrateFormInputs() {
+    document.getElementById("inp-owner").value = state.meta.owner || "";
+    document.getElementById("inp-purpose").value = state.meta.purpose || "Semakan Kesihatan Peranti Sendiri";
+    document.getElementById("inp-notes").value = state.meta.notes || "";
+    syncMeta();
+}
+function saveCompletedHtml() {
+    syncMeta();
+    var clone = document.documentElement.cloneNode(true);
+    var overlay = clone.querySelector("#pixel-overlay");
+    if (overlay)
+        overlay.style.display = "none";
+    var savedScript = clone.querySelector("#qc-saved-state");
+    if (savedScript) {
         savedScript.textContent = "\n" + JSON.stringify(state, null, 2).replace(/<\//g, "<\\/") + "\n";
-      }
-      const htmlStr = "<!DOCTYPE html>\n" + clone.outerHTML;
-      const blob = new Blob([htmlStr], { type: "text/html;charset=utf-8" });
-      const sys = HW.system || {};
-      const cleanModel = (sys.model || "Peranti").replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 45);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Laporan-Diagnostik-${cleanModel}.html`;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
+    }
+    var htmlStr = "<!DOCTYPE html>\n" + clone.outerHTML;
+    var blob = new Blob([htmlStr], { type: "text/html;charset=utf-8" });
+    var sys = HW.system || {};
+    var cleanModel = (sys.model || "Peranti").replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 45);
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "Laporan-Diagnostik-".concat(cleanModel, ".html");
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-      }, 400);
-    }
-
-    // Boot
-    renderHardwareTelemetry();
-    hydrateFormInputs();
-    renderKeyboard();
-    initTrackpadZone();
-    renderPortsGrid();
-    syncPortsToChecklist();
-    renderPhotos();
-    renderChecklist();
-  </script>
+    }, 400);
+}
+// Boot
+renderHardwareTelemetry();
+hydrateFormInputs();
+renderKeyboard();
+initTrackpadZone();
+renderPortsGrid();
+syncPortsToChecklist();
+renderPhotos();
+renderChecklist();
+</script>
 </body>
 </html>

@@ -1170,7 +1170,7 @@
       var warnD = dks.some(function(d) { return (d.health_percent != null && d.health_percent < 80) || /warn/i.test(d.health || ""); });
       st.checks.storage = badD ? "fail" : (warnD ? "warn" : "pass");
       st.details.storage = dks.map(function(d) {
-        return (d.model || "Disk") + " (" + (d.size_gb || "?") + "GB \u2022 Health " + (d.health_percent ?? 100) + "% \u2022 R:" + (d.read_mbs || "-") + "/W:" + (d.write_mbs || "-") + " MB/s)";
+        return (d.model || "Disk") + " (" + (d.size_gb || "?") + "GB \u2022 Health " + (d.health_percent != null ? d.health_percent : 100) + "% \u2022 R:" + (d.read_mbs || "-") + "/W:" + (d.write_mbs || "-") + " MB/s)";
       }).join("; ");
     }
 
@@ -1217,7 +1217,7 @@
   // Live Screen Refresh Rate (Hz) Detector
   function measureRefreshRate() {
     var frames = 0;
-    var t0 = performance.now();
+    var t0 = (window.performance && performance.now) ? performance.now() : (new Date().getTime());
     function step(now) {
       frames++;
       if (now - t0 < 750) {
@@ -1260,8 +1260,8 @@
     var batBadge = document.getElementById("hh-bat-badge");
     if (bat.has_battery) {
       var hp = Number(bat.health_percent || 0);
-      document.getElementById("hh-sum-bat").textContent = hp > 0 ? (hp + "% Health") : ((bat.charge_percent ?? "-") + "% Cas");
-      document.getElementById("hh-sum-bat-sub").textContent = hp > 0 ? ("Cycle: " + (bat.cycle_count ?? "-")) : (bat.status || "Aktif");
+      document.getElementById("hh-sum-bat").textContent = hp > 0 ? (hp + "% Health") : ((bat.charge_percent != null ? bat.charge_percent : "-") + "% Cas");
+      document.getElementById("hh-sum-bat-sub").textContent = hp > 0 ? ("Cycle: " + (bat.cycle_count != null ? bat.cycle_count : "-")) : (bat.status || "Aktif");
       if (hp > 0) {
         document.getElementById("hh-bat-bar-wrap").style.display = "block";
         document.getElementById("hh-bat-pct-lbl").textContent = hp + "%";
@@ -1298,16 +1298,16 @@
     var dBadge = document.getElementById("hh-disk-badge");
     if (disks.length) {
       var d0 = disks[0];
-      var dh0 = d0.health_percent ?? 100;
-      var dp0 = d0.performance_percent ?? 100;
+      var dh0 = (d0.health_percent != null ? d0.health_percent : 100);
+      var dp0 = (d0.performance_percent != null ? d0.performance_percent : 100);
       document.getElementById("hh-sum-disk").textContent = "H:" + dh0 + "% \u2022 P:" + dp0 + "%";
       document.getElementById("hh-sum-disk-sub").textContent = "R:" + (d0.read_mbs || "-") + " / W:" + (d0.write_mbs || "-") + " MB/s";
       dBadge.className = "hh-badge " + (dh0 >= 80 ? "hh-b-pass" : "hh-b-warn");
       dBadge.textContent = "HEALTH " + dh0 + "%";
 
       dBox.innerHTML = disks.map(function(d, idx) {
-        var hp = d.health_percent ?? 100;
-        var pp = d.performance_percent ?? 100;
+        var hp = (d.health_percent != null ? d.health_percent : 100);
+        var pp = (d.performance_percent != null ? d.performance_percent : 100);
         return '<div class="hh-disk-box">' +
           '<div style="display:flex;justify-content:space-between;font-size:12px;"><strong>Disk ' + (idx + 1) + ': ' + esc(d.model) + ' (' + esc(d.size_gb) + 'GB)</strong><span class="hh-badge hh-b-pass">' + esc(d.type || "SSD") + '</span></div>' +
           '<div class="hh-disk-bars">' +
@@ -1427,20 +1427,32 @@
   };
   window.hhResetKb = function() { st.kb.tested = []; st.kb.failed = []; st.checks.keyboard = "pending"; renderKb(); };
 
+  
+  var LEGACY_KC = {27:"Escape",112:"F1",113:"F2",114:"F3",115:"F4",116:"F5",117:"F6",118:"F7",119:"F8",120:"F9",121:"F10",122:"F11",123:"F12",45:"Insert",46:"Delete",192:"Backquote",49:"Digit1",50:"Digit2",51:"Digit3",52:"Digit4",53:"Digit5",54:"Digit6",55:"Digit7",56:"Digit8",57:"Digit9",48:"Digit0",189:"Minus",173:"Minus",187:"Equal",61:"Equal",8:"Backspace",9:"Tab",81:"KeyQ",87:"KeyW",69:"KeyE",82:"KeyR",84:"KeyT",89:"KeyY",85:"KeyU",73:"KeyI",79:"KeyO",80:"KeyP",219:"BracketLeft",221:"BracketRight",220:"Backslash",20:"CapsLock",65:"KeyA",83:"KeyS",68:"KeyD",70:"KeyF",71:"KeyG",72:"KeyH",74:"KeyJ",75:"KeyK",76:"KeyL",186:"Semicolon",59:"Semicolon",222:"Quote",13:"Enter",16:"ShiftLeft",90:"KeyZ",88:"KeyX",67:"KeyC",86:"KeyV",66:"KeyB",78:"KeyN",77:"KeyM",188:"Comma",190:"Period",191:"Slash",17:"ControlLeft",91:"MetaLeft",92:"MetaRight",93:"ContextMenu",18:"AltLeft",32:"Space",37:"ArrowLeft",38:"ArrowUp",40:"ArrowDown",39:"ArrowRight",144:"NumLock",111:"NumpadDivide",106:"NumpadMultiply",109:"NumpadSubtract",107:"NumpadAdd",110:"NumpadDecimal",96:"Numpad0",97:"Numpad1",98:"Numpad2",99:"Numpad3",100:"Numpad4",101:"Numpad5",102:"Numpad6",103:"Numpad7",104:"Numpad8",105:"Numpad9"};
+  function resolveKeyCode(e) {
+    if (e.code) return e.code;
+    var kc = e.keyCode || e.which || 0;
+    if (kc === 16 && e.location === 2) return "ShiftRight";
+    if (kc === 17 && e.location === 2) return "ControlRight";
+    if (kc === 18 && e.location === 2) return "AltRight";
+    if (kc === 13 && e.location === 3) return "NumpadEnter";
+    return LEGACY_KC[kc] || "";
+  }
   window.addEventListener("keydown", function(e) {
+    var kCode = resolveKeyCode(e);
     var tag = (e.target && e.target.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea" || tag === "select") return;
     var ov = document.getElementById("hh-pixel-overlay");
     if (ov.style.display === "flex") {
-      if (e.code === "Escape") { e.preventDefault(); hhStopPixel(); }
-      else if (e.code === "Space" || e.code === "ArrowRight") { e.preventDefault(); hhNextPixel(); }
+      if (kCode === "Escape") { e.preventDefault(); hhStopPixel(); }
+      else if (kCode === "Space" || kCode === "ArrowRight") { e.preventDefault(); hhNextPixel(); }
       return;
     }
-    if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab","AltLeft","AltRight","F1","F3","F5","F6","F7"].indexOf(e.code) >= 0) {
+    if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab","AltLeft","AltRight","F1","F3","F5","F6","F7"].indexOf(kCode) >= 0) {
       e.preventDefault();
     }
-    document.getElementById("hh-last-key").textContent = (e.key === " " ? "Space" : e.key) + " (" + e.code + ")";
-    if (st.kb.tested.indexOf(e.code) < 0) st.kb.tested.push(e.code);
+    document.getElementById("hh-last-key").textContent = ((e.key === " " || kCode === "Space") ? "Space" : (e.key || kCode)) + " (" + (kCode || "-") + ")";
+    if (kCode && st.kb.tested.indexOf(kCode) < 0) st.kb.tested.push(kCode);
     var fi = st.kb.failed.indexOf(e.code);
     if (fi >= 0) st.kb.failed.splice(fi, 1);
     var el = document.querySelector('.hh-key[data-code="' + e.code + '"]');
@@ -1778,7 +1790,7 @@
   }
   tpZone.addEventListener("mousedown", function(e) {
     if (e.button === 0) {
-      var now = performance.now();
+      var now = (window.performance && performance.now) ? performance.now() : (new Date().getTime());
       if (st.tp.lastClick && (now - st.tp.lastClick < 75)) st.tp.ghostCount++;
       st.tp.lastClick = now;
       st.tp.l = true;
@@ -1928,7 +1940,7 @@
   };
   window.hhFlagPhoto = function(id, cat) { hhSetCheck(id, "fail"); hhOpenPhotos(cat); };
   window.hhHandlePhotos = function(files) {
-    Array.from(files || []).filter(function(f) { return f.type.indexOf("image/") === 0; }).forEach(function(file) {
+    [].slice.call(files || []).filter(function(f) { return f.type.indexOf("image/") === 0; }).forEach(function(file) {
       var r = new FileReader();
       r.onload = function(ev) {
         var img = new Image();

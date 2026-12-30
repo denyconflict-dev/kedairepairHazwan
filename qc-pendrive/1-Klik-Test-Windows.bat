@@ -48,7 +48,7 @@ if %ERRORLEVEL% NEQ 0 goto :SCAN_ERR
 exit /b 0
 
 :RUN_EXTERNAL_PS1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -Path $env:SCRIPT_DIR -Recurse -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "if (Get-Command Unblock-File -ErrorAction SilentlyContinue) { Get-ChildItem -Path $env:SCRIPT_DIR -Recurse -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue }"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%scripts\scan-windows.ps1"
 if %ERRORLEVEL% NEQ 0 goto :SCAN_ERR
 exit /b 0
@@ -63,11 +63,64 @@ exit /b 1
 :: === __HH_EMBEDDED_PS1__ ===
 # =============================================================================
 # Hazwan Hamid (www.okcsjb.com) — Free 1-Click PC & Laptop Hardware Diagnostic
-# Compatible with Windows 10 & Windows 11 (PowerShell 5.1+)
+# Compatible with Windows 7, 8, 8.1, 10 & 11 (PowerShell 2.0 - 7+)
 # =============================================================================
 
 $ErrorActionPreference = "SilentlyContinue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+$HasCim = ($env:HH_FORCE_PS2 -ne "1") -and ($null -ne (Get-Command Get-CimInstance -ErrorAction SilentlyContinue))
+$HasNativeJson = ($env:HH_FORCE_PS2 -ne "1") -and ($null -ne (Get-Command ConvertTo-Json -ErrorAction SilentlyContinue))
+
+function Get-HwQuery {
+    param([string]$ClassName, [string]$Namespace = "root\cimv2", [string]$Filter = "")
+    try {
+        if ($HasCim) {
+            if ($Filter) { return Get-CimInstance -Namespace $Namespace -ClassName $ClassName -Filter $Filter -ErrorAction Stop }
+            return Get-CimInstance -Namespace $Namespace -ClassName $ClassName -ErrorAction Stop
+        } else {
+            if ($Filter) { return Get-WmiObject -Namespace $Namespace -Class $ClassName -Filter $Filter -ErrorAction Stop }
+            return Get-WmiObject -Namespace $Namespace -Class $ClassName -ErrorAction Stop
+        }
+    } catch { return $null }
+}
+
+function ConvertTo-JsonPS2 {
+    param($Obj)
+    if ($null -eq $Obj) { return "null" }
+    if ($Obj -is [bool]) { if ($Obj) { return "true" } else { return "false" } }
+    if ($Obj -is [int] -or $Obj -is [long] -or $Obj -is [double] -or $Obj -is [decimal] -or $Obj -is [byte] -or $Obj -is [single]) {
+        return ([string]::Format([System.Globalization.CultureInfo]::InvariantCulture, "{0}", $Obj))
+    }
+    if ($Obj -is [string] -or $Obj -is [char]) {
+        $str = ([string]$Obj).Replace('\', '\\').Replace('"', '\"').Replace("`r", '\r').Replace("`n", '\n').Replace("`t", '\t')
+        return '"' + $str + '"'
+    }
+    if ($Obj -is [System.Collections.IDictionary]) {
+        $pairs = @()
+        foreach ($k in $Obj.Keys) {
+            $ks = ([string]$k).Replace('\', '\\').Replace('"', '\"')
+            $pairs += ('"' + $ks + '":' + (ConvertTo-JsonPS2 $Obj[$k]))
+        }
+        return '{' + ($pairs -join ',') + '}'
+    }
+    if ($Obj -is [System.Collections.IEnumerable]) {
+        $items = @()
+        foreach ($el in $Obj) { $items += (ConvertTo-JsonPS2 $el) }
+        return '[' + ($items -join ',') + ']'
+    }
+    $s2 = ([string]$Obj).Replace('\', '\\').Replace('"', '\"').Replace("`r", '\r').Replace("`n", '\n').Replace("`t", '\t')
+    return '"' + $s2 + '"'
+}
+
+function ConvertTo-JsonSafe {
+    param($InputObj, [switch]$Compress)
+    if ($HasNativeJson) {
+        if ($Compress) { return ($InputObj | ConvertTo-Json -Depth 8 -Compress) }
+        return ($InputObj | ConvertTo-Json -Depth 8)
+    }
+    return (ConvertTo-JsonPS2 $InputObj)
+}
 
 $ScriptDir          = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $RootDir            = Split-Path -Parent $ScriptDir
@@ -86,17 +139,17 @@ try {
 } catch {}
 
 Write-Host "  [1/6] Mengimbas Sistem, Model, Motherboard & Lesen Windows..." -ForegroundColor Cyan
-$cs    = Get-CimInstance Win32_ComputerSystem
-$bios  = Get-CimInstance Win32_BIOS
-$board = Get-CimInstance Win32_BaseBoard | Select-Object -First 1
-$os    = Get-CimInstance Win32_OperatingSystem
-$enc   = Get-CimInstance Win32_SystemEnclosure | Select-Object -First 1
+$cs    = Get-HwQuery -ClassName "Win32_ComputerSystem"
+$bios  = Get-HwQuery -ClassName "Win32_BIOS"
+$board = Get-HwQuery -ClassName "Win32_BaseBoard" | Select-Object -First 1
+$os    = Get-HwQuery -ClassName "Win32_OperatingSystem"
+$enc   = Get-HwQuery -ClassName "Win32_SystemEnclosure" | Select-Object -First 1
 
 $invalidStrings = @("Default string", "To be filled by O.E.M.", "System Product Name", "System Serial Number", "System Manufacturer", "None", "N/A", "OEM", "0")
 
 function Test-ValidHwString {
     param([string]$Val)
-    if ([string]::IsNullOrWhiteSpace($Val)) { return $false }
+    if ($null -eq $Val -or ([string]$Val).Trim().Length -eq 0) { return $false }
     $t = $Val.Trim()
     foreach ($bad in $invalidStrings) {
         if ($t -ieq $bad) { return $false }
@@ -122,23 +175,26 @@ if ($enc -and $enc.ChassisTypes) {
 
 $osActivated = "Tidak Diketahui"
 try {
-    $lic = Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID='55c92734-d682-4d71-983e-d6ec3f16059f' AND PartialProductKey IS NOT NULL" |
+    $lic = Get-HwQuery -ClassName "SoftwareLicensingProduct" -Filter "ApplicationID='55c92734-d682-4d71-983e-d6ec3f16059f' AND PartialProductKey IS NOT NULL" |
            Where-Object { $_.LicenseStatus -eq 1 } | Select-Object -First 1
     if ($lic) { $osActivated = "Aktif (Original / Activated)" } else { $osActivated = "Belum Aktif (Not Activated)" }
 } catch {}
 
 $uptimeStr = "-"
 if ($os -and $os.LastBootUpTime) {
-    $span = (Get-Date) - $os.LastBootUpTime
-    $uptimeStr = "{0} hari, {1} jam, {2} min" -f [int]$span.Days, [int]$span.Hours, [int]$span.Minutes
+    try {
+        $bootDt = if ($os.LastBootUpTime -is [DateTime]) { $os.LastBootUpTime } else { [Management.ManagementDateTimeConverter]::ToDateTime([string]$os.LastBootUpTime) }
+        $span = (Get-Date) - $bootDt
+        $uptimeStr = "{0} hari, {1} jam, {2} min" -f [int]$span.Days, [int]$span.Hours, [int]$span.Minutes
+    } catch {}
 }
 
 Write-Host "  [2/6] Mengimbas CPU, Grafik (GPU) & Memori RAM..." -ForegroundColor Cyan
-$cpuObj  = Get-CimInstance Win32_Processor | Select-Object -First 1
+$cpuObj  = Get-HwQuery -ClassName "Win32_Processor" | Select-Object -First 1
 $cpuName = if ($cpuObj.Name) { ($cpuObj.Name -replace '\s+', ' ').Trim() } else { "Processor" }
 
 $gpuList = @()
-$gpus = Get-CimInstance Win32_VideoController
+$gpus = Get-HwQuery -ClassName "Win32_VideoController"
 foreach ($g in $gpus) {
     $res = "-"
     if ($g.CurrentHorizontalResolution -and $g.CurrentVerticalResolution) {
@@ -149,7 +205,7 @@ foreach ($g in $gpus) {
     if ($g.AdapterRAM -and [double]$g.AdapterRAM -gt 0) {
         $vramGb = [math]::Round(([double]$g.AdapterRAM / 1GB), 1)
     }
-    $gpuList += [ordered]@{
+    $gpuList += @{
         name           = if ($g.Name) { ($g.Name).Trim() } else { "Display Adapter" }
         driver_version = if ($g.DriverVersion) { $g.DriverVersion } else { "-" }
         vram_gb        = $vramGb
@@ -157,8 +213,8 @@ foreach ($g in $gpus) {
     }
 }
 
-$memArray      = Get-CimInstance Win32_PhysicalMemoryArray | Select-Object -First 1
-$memSticks     = @(Get-CimInstance Win32_PhysicalMemory)
+$memArray      = Get-HwQuery -ClassName "Win32_PhysicalMemoryArray" | Select-Object -First 1
+$memSticks     = @(Get-HwQuery -ClassName "Win32_PhysicalMemory")
 $totalRamBytes = if ($cs.TotalPhysicalMemory) { [double]$cs.TotalPhysicalMemory } else { 0 }
 $ramModules    = @()
 $stickSumBytes = 0
@@ -170,14 +226,18 @@ foreach ($m in $memSticks) {
     $spd   = if ($m.ConfiguredClockSpeed) { "$($m.ConfiguredClockSpeed)MHz" } elseif ($m.Speed) { "$($m.Speed)MHz" } else { "" }
 
     $ramType = ""
-    switch ([int]$m.SMBIOSMemoryType) {
+    $memCode = if ($m.SMBIOSMemoryType) { [int]$m.SMBIOSMemoryType } elseif ($m.MemoryType) { [int]$m.MemoryType } else { 0 }
+    switch ($memCode) {
+        20 { $ramType = "DDR" }
+        21 { $ramType = "DDR2" }
+        22 { $ramType = "DDR2" }
         24 { $ramType = "DDR3" }
         26 { $ramType = "DDR4" }
         34 { $ramType = "DDR5" }
         30 { $ramType = "LPDDR4" }
         35 { $ramType = "LPDDR5" }
     }
-    $ramModules += [ordered]@{
+    $ramModules += @{
         capacity_gb  = $capGb
         type         = $ramType
         speed        = $spd
@@ -190,7 +250,7 @@ $slotsTotal  = if ($memArray -and $memArray.MemoryDevices) { [int]$memArray.Memo
 $slotsUsed   = if ($memSticks.Count -gt 0) { $memSticks.Count } else { "-" }
 
 Write-Host "  [3/6] Mengimbas Kesihatan Bateri (Design vs Full Capacity & Cycle Count)..." -ForegroundColor Cyan
-$winBat       = Get-CimInstance Win32_Battery | Select-Object -First 1
+$winBat       = Get-HwQuery -ClassName "Win32_Battery" | Select-Object -First 1
 $hasBattery   = $false
 $designCapMwh = 0
 $fullCapMwh   = 0
@@ -203,7 +263,7 @@ $tempXml = Join-Path $env:TEMP ("hh_bat_" + [guid]::NewGuid().ToString("N") + ".
 try {
     & powercfg.exe /batteryreport /xml /output "$tempXml" 2>&1 | Out-Null
     if (Test-Path $tempXml) {
-        [xml]$bxml = Get-Content -Path $tempXml -Raw
+        [xml]$bxml = [System.IO.File]::ReadAllText($tempXml)
         $bNode = $bxml.BatteryReport.Batteries.Battery | Select-Object -First 1
         if ($bNode) {
             $hasBattery = $true
@@ -232,10 +292,10 @@ if ($winBat) {
 }
 
 try {
-    $wmiStatic = Get-CimInstance -Namespace "root\WMI" -ClassName "BatteryStaticData" | Select-Object -First 1
-    $wmiFull   = Get-CimInstance -Namespace "root\WMI" -ClassName "BatteryFullChargedCapacity" | Select-Object -First 1
-    $wmiCycle  = Get-CimInstance -Namespace "root\WMI" -ClassName "BatteryCycleCount" | Select-Object -First 1
-    $wmiStat   = Get-CimInstance -Namespace "root\WMI" -ClassName "BatteryStatus" | Select-Object -First 1
+    $wmiStatic = Get-HwQuery -Namespace "root\WMI" -ClassName "BatteryStaticData" | Select-Object -First 1
+    $wmiFull   = Get-HwQuery -Namespace "root\WMI" -ClassName "BatteryFullChargedCapacity" | Select-Object -First 1
+    $wmiCycle  = Get-HwQuery -Namespace "root\WMI" -ClassName "BatteryCycleCount" | Select-Object -First 1
+    $wmiStat   = Get-HwQuery -Namespace "root\WMI" -ClassName "BatteryStatus" | Select-Object -First 1
 
     if ($wmiStatic -and $designCapMwh -le 0 -and $wmiStatic.DesignedCapacity) {
         $hasBattery   = $true
@@ -261,7 +321,7 @@ if ($hasBattery -and $designCapMwh -gt 0 -and $fullCapMwh -gt 0) {
     if ($healthPct -gt 105) { $healthPct = 100 }
 }
 
-$batteryObj = [ordered]@{
+$batteryObj = @{
     has_battery          = $hasBattery
     charge_percent       = $chargePct
     ac_connected         = $acConnected
@@ -329,7 +389,7 @@ $sysBench = Invoke-DiskSpeedBenchmark -TargetFolder $env:TEMP
 
 $rawSmartHealthMap = @{}
 try {
-    $smartDataList = @(Get-CimInstance -Namespace "root\WMI" -ClassName "MSStorageDriver_FailurePredictData")
+    $smartDataList = @(Get-HwQuery -Namespace "root\WMI" -ClassName "MSStorageDriver_FailurePredictData")
     foreach ($sd in $smartDataList) {
         $bytes = $sd.VendorSpecific
         if ($bytes -and $bytes.Length -ge 362) {
@@ -340,12 +400,12 @@ try {
                 if ($attrId -eq 0) { continue }
                 $normVal = [int]$bytes[$offset + 3]
                 $rawLow  = [int]$bytes[$offset + 5] + ([int]$bytes[$offset + 6] * 256)
-                if ($attrId -in @(177, 231, 233) -and $normVal -gt 0 -and $normVal -le 100) {
+                if ((@(177, 231, 233) -contains $attrId) -and $normVal -gt 0 -and $normVal -le 100) {
                     $lifePct = $normVal
                 } elseif ($attrId -eq 202 -and $rawLow -ge 0 -and $rawLow -le 100 -and $null -eq $lifePct) {
                     $lifePct = 100 - $rawLow
                 }
-                if ($attrId -in @(5, 197, 198)) {
+                if (@(5, 197, 198) -contains $attrId) {
                     $realloc += $rawLow
                 }
             }
@@ -382,7 +442,7 @@ function Get-PerformanceScore {
 }
 
 $storageList = @()
-$physDisks   = @(Get-PhysicalDisk)
+$physDisks   = if (($env:HH_FORCE_PS2 -ne '1') -and (Get-Command Get-PhysicalDisk -ErrorAction SilentlyContinue)) { @(Get-PhysicalDisk) } else { @() }
 $diskIdx     = 0
 
 if ($physDisks.Count -gt 0) {
@@ -433,7 +493,7 @@ if ($physDisks.Count -gt 0) {
 
         $healthSummary = if ($diskHealthPct -ge 90) { "Cemerlang (Tiada Bad Sector / Ralat)" } elseif ($diskHealthPct -ge 75) { "Baik (Normal Wear)" } elseif ($diskHealthPct -ge 50) { "Sederhana (Perlu Pantau / Backup)" } else { "Kritikal (Disaran Tukar Segera)" }
 
-        $storageList += [ordered]@{
+        $storageList += @{
             model               = if ($pd.FriendlyName) { ($pd.FriendlyName).Trim() } else { "Internal Disk" }
             type                = $mType
             size_gb             = $sizeGb
@@ -453,32 +513,42 @@ if ($physDisks.Count -gt 0) {
 }
 
 if ($storageList.Count -eq 0) {
-    $wmiDisks = @(Get-CimInstance Win32_DiskDrive | Where-Object { $_.InterfaceType -ne "USB" })
+    $wmiDisks = @(Get-HwQuery -ClassName "Win32_DiskDrive" | Where-Object { $_.InterfaceType -ne "USB" })
+    $wIdx = 0
     foreach ($wd in $wmiDisks) {
         $st   = if ($wd.Status) { $wd.Status } else { "OK" }
         $hpct = if ($st -eq "OK") { 100 } else { 40 }
-        $perf = Get-PerformanceScore -DriveType "SSD" -ReadMbs $sysBench.read_mbs -WriteMbs $sysBench.write_mbs
-        $storageList += [ordered]@{
+        $badSec = 0
+        if ($rawSmartHealthMap.Count -gt $wIdx) {
+            $sm = @($rawSmartHealthMap.Values)[$wIdx]
+            if ($sm) { $hpct = $sm.health_pct; $badSec = $sm.bad_sectors }
+        }
+        $dGuess = if ($wd.Model -match "NVMe") { "NVMe SSD" } elseif ($wd.Model -match "SSD" -or $sysBench.read_mbs -ge 190) { "SSD" } else { "HDD" }
+        $rM = if ($wIdx -eq 0 -and $sysBench.read_mbs -gt 0) { $sysBench.read_mbs } else { $null }
+        $wM = if ($wIdx -eq 0 -and $sysBench.write_mbs -gt 0) { $sysBench.write_mbs } else { $null }
+        $perf = Get-PerformanceScore -DriveType $dGuess -ReadMbs ([int]$rM) -WriteMbs ([int]$wM)
+        $storageList += @{
             model               = if ($wd.Model) { ($wd.Model).Trim() } else { "Disk Drive" }
-            type                = if ($wd.MediaType) { $wd.MediaType } else { "Internal" }
+            type                = $dGuess
             size_gb             = if ($wd.Size) { [math]::Round(([double]$wd.Size / 1GB), 0) } else { 0 }
             health              = $st
             health_percent      = $hpct
-            health_summary      = if ($hpct -ge 90) { "Sihat (S.M.A.R.T. OK)" } else { "Amaran S.M.A.R.T." }
+            health_summary      = if ($hpct -ge 90) { "Cemerlang (Tiada Bad Sector / Ralat)" } elseif ($hpct -ge 75) { "Baik (Normal Wear)" } elseif ($hpct -ge 50) { "Sederhana (Perlu Pantau / Backup)" } else { "Kritikal (Disaran Tukar Segera)" }
             performance_percent = $perf.pct
             performance_label   = $perf.label
-            read_mbs            = if ($sysBench.read_mbs -gt 0) { $sysBench.read_mbs } else { $null }
-            write_mbs           = if ($sysBench.write_mbs -gt 0) { $sysBench.write_mbs } else { $null }
+            read_mbs            = $rM
+            write_mbs           = $wM
             temp_c              = $null
             power_on_hours      = $null
-            bad_sectors         = 0
+            bad_sectors         = $badSec
         }
+        $wIdx++
     }
 }
 
 $osFreeGb = $null
 try {
-    $sysDrive = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'"
+    $sysDrive = Get-HwQuery -ClassName "Win32_LogicalDisk" -Filter "DeviceID='C:'"
     if ($sysDrive -and $sysDrive.FreeSpace) {
         $osFreeGb = [math]::Round(([double]$sysDrive.FreeSpace / 1GB), 1)
     }
@@ -505,7 +575,7 @@ try {
 } catch {}
 
 if ($wifiAdapterName -eq "Tiada") {
-    $wAdapter = Get-CimInstance Win32_NetworkAdapter |
+    $wAdapter = Get-HwQuery -ClassName "Win32_NetworkAdapter" |
                 Where-Object { $_.Name -match 'Wi-Fi|Wireless|WLAN|802\.11' -and $_.Name -notmatch 'Virtual|Direct' } |
                 Select-Object -First 1
     if ($wAdapter) { $wifiAdapterName = ($wAdapter.Name).Trim() }
@@ -513,7 +583,7 @@ if ($wifiAdapterName -eq "Tiada") {
 
 $ethConnected = $false
 try {
-    $eth = Get-CimInstance Win32_NetworkAdapter |
+    $eth = Get-HwQuery -ClassName "Win32_NetworkAdapter" |
            Where-Object { $_.NetConnectionStatus -eq 2 -and $_.Name -notmatch 'Wi-Fi|Wireless|WLAN|Bluetooth' } |
            Select-Object -First 1
     if ($eth) { $ethConnected = $true }
@@ -531,17 +601,17 @@ try {
 } catch {}
 
 Write-Host "  [6/6] Menyemak Peranti USB, Bluetooth, Kamera, Audio & Driver..." -ForegroundColor Cyan
-$allPnp = @(Get-CimInstance Win32_PnPEntity)
+$allPnp = @(Get-HwQuery -ClassName "Win32_PnPEntity")
 
-$btDevices = @($allPnp | Where-Object { $_.PNPClass -eq "Bluetooth" -or $_.Service -match "BTHUSB" })
+$btDevices = @($allPnp | Where-Object { $_.PNPClass -eq "Bluetooth" -or $_.Service -match "BTH" -or $_.Name -match "Bluetooth" })
 $btPresent = ($btDevices.Count -gt 0)
 $btStatus  = if ($btPresent) { "Driver Aktif" } else { "Tiada" }
 
-$camDevices = @($allPnp | Where-Object { $_.PNPClass -in @("Camera", "Image") -and $_.Name -notmatch 'Scanner|Print' } | Select-Object -ExpandProperty Name -Unique)
-$audDevices = @($allPnp | Where-Object { $_.PNPClass -eq "MEDIA" -and $_.Name -notmatch 'Virtual' } | Select-Object -ExpandProperty Name -Unique)
+$camDevices = @($allPnp | Where-Object { ($_.PNPClass -eq "Camera" -or $_.PNPClass -eq "Image" -or $_.Service -eq "usbvideo" -or $_.Name -match "Webcam|Camera") -and $_.Name -notmatch 'Scanner|Print' } | Select-Object -ExpandProperty Name -Unique)
+$audDevices = @($allPnp | Where-Object { ($_.PNPClass -eq "MEDIA" -or $_.ClassGuid -eq "{4d36e96c-e325-11ce-bfc1-08002be10318}") -and $_.Name -notmatch 'Virtual' } | Select-Object -ExpandProperty Name -Unique)
 
 $usbConnectedList = @()
-$usbDisks = @(Get-CimInstance Win32_DiskDrive | Where-Object { $_.InterfaceType -eq "USB" })
+$usbDisks = @(Get-HwQuery -ClassName "Win32_DiskDrive" | Where-Object { $_.InterfaceType -eq "USB" })
 foreach ($ud in $usbDisks) {
     $uGb = if ($ud.Size) { " ($([math]::Round([double]$ud.Size / 1GB, 0))GB)" } else { "" }
     $usbConnectedList += "USB Storage: $($ud.Model)$uGb"
@@ -558,19 +628,19 @@ foreach ($up in $usbPeriphs) {
 $problemDrivers = @()
 foreach ($dev in $allPnp) {
     if ($null -ne $dev.ConfigManagerErrorCode -and [int]$dev.ConfigManagerErrorCode -ne 0 -and [int]$dev.ConfigManagerErrorCode -ne 22) {
-        $problemDrivers += [ordered]@{
+        $problemDrivers += @{
             name       = if ($dev.Name) { $dev.Name } else { "Unknown Device" }
             error_code = [int]$dev.ConfigManagerErrorCode
         }
     }
 }
 
-$payload = [ordered]@{
+$payload = @{
     scan_mode  = if ($isAdmin) { "windows_1click_admin" } else { "windows_1click" }
     scanned_at = (Get-Date).ToString("o")
     os_family  = "Windows"
     os_free_gb = $osFreeGb
-    system     = [ordered]@{
+    system     = @{
         manufacturer  = $manufacturer
         model         = $model
         device_type   = $deviceType
@@ -581,14 +651,14 @@ $payload = [ordered]@{
         bios_version  = $biosVer
         uptime        = $uptimeStr
     }
-    cpu        = [ordered]@{
+    cpu        = @{
         name    = $cpuName
         cores   = if ($cpuObj.NumberOfCores) { [int]$cpuObj.NumberOfCores } else { 0 }
         threads = if ($cpuObj.NumberOfLogicalProcessors) { [int]$cpuObj.NumberOfLogicalProcessors } else { 0 }
         max_mhz = if ($cpuObj.MaxClockSpeed) { [int]$cpuObj.MaxClockSpeed } else { 0 }
     }
     gpu        = $gpuList
-    ram        = [ordered]@{
+    ram        = @{
         total_gb    = "$bestTotalGb GB"
         slots_used  = $slotsUsed
         slots_total = $slotsTotal
@@ -596,7 +666,7 @@ $payload = [ordered]@{
     }
     battery    = $batteryObj
     storage    = $storageList
-    network    = [ordered]@{
+    network    = @{
         wifi_adapter        = $wifiAdapterName
         wifi_connected      = $wifiConnected
         wifi_ssid           = $wifiSsid
@@ -607,7 +677,7 @@ $payload = [ordered]@{
         internet_ping_ok    = $pingOk
         internet_latency_ms = $pingMs
     }
-    peripherals = [ordered]@{
+    peripherals = @{
         cameras         = $camDevices
         audio_devices   = $audDevices
         usb_devices     = $usbConnectedList
@@ -617,7 +687,7 @@ $payload = [ordered]@{
 
 $outPath = $null
 if ($HasOfflineTemplate) {
-    $jsonString   = ($payload | ConvertTo-Json -Depth 8)
+    $jsonString   = (ConvertTo-JsonSafe -InputObj $payload)
     $jsonSafe     = $jsonString.Replace("</", "<\/")
     $templateHtml = [System.IO.File]::ReadAllText($TemplateFile, [System.Text.Encoding]::UTF8)
     $finalHtml    = $templateHtml.Replace("__QC_JSON_PAYLOAD__", $jsonSafe)
@@ -627,12 +697,12 @@ if ($HasOfflineTemplate) {
     $outName   = "Laporan-Diagnostik-$safeModel-$stamp.html"
     $outPath   = Join-Path $ReportsDir $outName
 
-    [System.IO.File]::WriteAllText($outPath, $finalHtml, [System.Text.UTF8Encoding]::new($false))
+    [System.IO.File]::WriteAllText($outPath, $finalHtml, (New-Object System.Text.UTF8Encoding($false)))
 }
 
 # Encode compact JSON payload to Base64URL and open directly on https://www.okcsjb.com/p/testlaptop.html when online (or standalone mode)!
 $OnlineUrl       = "https://www.okcsjb.com/p/testlaptop.html"
-$compactJson     = ($payload | ConvertTo-Json -Depth 8 -Compress)
+$compactJson     = (ConvertTo-JsonSafe -InputObj $payload -Compress)
 $b64             = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($compactJson))
 $b64Url          = $b64.TrimEnd('=').Replace('+', '-').Replace('/', '_')
 $targetWebUrl    = "$OnlineUrl#scan=$b64Url"
@@ -640,7 +710,7 @@ $launchedWeb     = $false
 $onlineReachable = $false
 
 try {
-    [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
+    try { [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]3072 } catch {}
     $req = [System.Net.HttpWebRequest]::Create($OnlineUrl)
     $req.Method  = "HEAD"
     $req.Timeout = 3000
@@ -655,7 +725,7 @@ try {
 if ($onlineReachable -or (-not $HasOfflineTemplate)) {
     $jumpFile = Join-Path $env:TEMP "hh_jump_okcsjb.html"
     $jumpHtml = "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Membuka www.okcsjb.com...</title><script>window.location.replace('$targetWebUrl');</script></head><body style='font-family:sans-serif;padding:24px;'>Membuka laporan penuh di <a href='$targetWebUrl'>www.okcsjb.com/p/testlaptop.html</a>...</body></html>"
-    [System.IO.File]::WriteAllText($jumpFile, $jumpHtml, [System.Text.UTF8Encoding]::new($false))
+    [System.IO.File]::WriteAllText($jumpFile, $jumpHtml, (New-Object System.Text.UTF8Encoding($false)))
 
     Write-Host ""
     Write-Host "  [SIAP] Membuka laporan penuh terus di laman rasmi www.okcsjb.com..." -ForegroundColor Green
