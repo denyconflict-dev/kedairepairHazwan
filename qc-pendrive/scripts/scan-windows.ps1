@@ -569,9 +569,43 @@ $outPath   = Join-Path $ReportsDir $outName
 
 [System.IO.File]::WriteAllText($outPath, $finalHtml, [System.Text.UTF8Encoding]::new($false))
 
-Write-Host ""
-Write-Host "  [SIAP] Laporan Diagnostik berjaya dijana:" -ForegroundColor Green
-Write-Host "  $outPath" -ForegroundColor Yellow
-Write-Host "  Membuka laporan dalam pelayar web..." -ForegroundColor Green
+# Encode compact JSON payload to Base64URL and open directly on https://www.okcsjb.com/p/testlaptop.html when online!
+$OnlineUrl   = "https://www.okcsjb.com/p/testlaptop.html"
+$launchedWeb = $false
 
-Start-Process $outPath
+if ($pingOk) {
+    try {
+        [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
+        $req = [System.Net.HttpWebRequest]::Create($OnlineUrl)
+        $req.Method  = "HEAD"
+        $req.Timeout = 2000
+        $resp = $req.GetResponse()
+        $code = [int]$resp.StatusCode
+        $resp.Close()
+
+        if ($code -ge 200 -and $code -lt 400) {
+            $compactJson = ($payload | ConvertTo-Json -Depth 8 -Compress)
+            $b64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($compactJson))
+            $b64Url = $b64.TrimEnd('=').Replace('+', '-').Replace('/', '_')
+            $targetWebUrl = "$OnlineUrl#scan=$b64Url"
+
+            $jumpFile = Join-Path $env:TEMP "hh_jump_okcsjb.html"
+            $jumpHtml = "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Membuka www.okcsjb.com...</title><script>window.location.replace('$targetWebUrl');</script></head><body style='font-family:sans-serif;padding:24px;'>Membuka laporan penuh di <a href='$targetWebUrl'>www.okcsjb.com/p/testlaptop.html</a>...</body></html>"
+            [System.IO.File]::WriteAllText($jumpFile, $jumpHtml, [System.Text.UTF8Encoding]::new($false))
+
+            Write-Host ""
+            Write-Host "  [SIAP] Membuka laporan penuh terus di laman rasmi www.okcsjb.com..." -ForegroundColor Green
+            Write-Host "  (Salinan offline turut disimpan di: $outPath)" -ForegroundColor DarkGray
+            Start-Process $jumpFile
+            $launchedWeb = $true
+        }
+    } catch {}
+}
+
+if (-not $launchedWeb) {
+    Write-Host ""
+    Write-Host "  [SIAP] Laporan Diagnostik berjaya dijana (Mod Offline):" -ForegroundColor Green
+    Write-Host "  $outPath" -ForegroundColor Yellow
+    Write-Host "  Membuka laporan dalam pelayar web..." -ForegroundColor Green
+    Start-Process $outPath
+}

@@ -1,0 +1,1781 @@
+<!-- ==========================================================================
+     ALAT DIAGNOSTIK & UJIAN PERKAKASAN PC, LAPTOP & MACBOOK ONLINE (PERCUMA)
+     Dibangunkan oleh: Hazwan Hamid | Laman Rasmi: https://www.okcsjb.com/p/testlaptop.html
+     CARA PASANG DI BLOGGER:
+     1. Buka Blogger -> Pages (Halaman) -> + New Page (Halaman Baharu)
+     2. Tukar editor ke mod "HTML view" (ikon <> di kiri atas)
+     3. Mula-mula tulis Title sebagai: testlaptop (rapat tanpa jarak) -> Paste semua kod ini -> Klik PUBLISH
+        (Ini supaya Blogger kunci URL kekal sebagai https://www.okcsjb.com/p/testlaptop.html)
+     4. Selepas Publish, buka semula page tadi, tukar Title kepada:
+        Test Laptop, PC & MacBook Online Percuma — Hazwan Hamid
+        dan klik UPDATE!
+     ========================================================================== -->
+
+<style>
+  /* Besarkan ruang bacaan khas pada halaman Test Laptop sahaja */
+  .article-layout {
+    max-width: 1150px !important;
+  }
+  .article-card {
+    padding: 26px 28px !important;
+  }
+  @media (max-width: 640px) {
+    .article-card {
+      padding: 16px 14px !important;
+    }
+  }
+
+  .hh-app {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #0f172a;
+    line-height: 1.5;
+    font-size: 14px;
+  }
+  .hh-app *, .hh-app *::before, .hh-app *::after {
+    box-sizing: border-box;
+  }
+  .hh-app a {
+    text-decoration: none !important;
+  }
+
+  /* Header Bar Tool */
+  .hh-hero-bar {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .hh-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .hh-monogram {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    background: #10b981;
+    color: #052e16;
+    font-weight: 800;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .hh-hero-title {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    margin: 0;
+  }
+  .hh-hero-sub {
+    font-size: 12.5px;
+    color: #cbd5e1;
+    margin-top: 2px;
+  }
+  .hh-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Buttons */
+  .hh-btn {
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 13px;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a !important;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+    line-height: 1.3;
+  }
+  .hh-btn:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+  }
+  .hh-btn-emerald {
+    background: #059669;
+    border-color: #059669;
+    color: #ffffff !important;
+  }
+  .hh-btn-emerald:hover {
+    background: #047857;
+    border-color: #047857;
+  }
+  .hh-btn-dark {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff !important;
+  }
+  .hh-btn-dark:hover {
+    background: #1e293b;
+  }
+  .hh-btn-ghost-light {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff !important;
+  }
+  .hh-btn-ghost-light:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+  .hh-btn-sm {
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+
+  /* Deep Scan Promo Box (Drives repeat visits back to okcsjb.com/p/testlaptop.html) */
+  .hh-deepscan-box {
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .hh-deepscan-box.is-loaded {
+    background: #ecfdf5;
+    border-color: #059669;
+  }
+
+  /* Summary 4-Card Strip */
+  .hh-sum-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 860px) {
+    .hh-sum-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 480px) {
+    .hh-sum-grid { grid-template-columns: 1fr; }
+  }
+  .hh-stat {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+    padding: 12px 14px;
+  }
+  .hh-stat-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+  }
+  .hh-stat-val {
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hh-stat-sub {
+    font-size: 11.5px;
+    color: #64748b;
+    margin-top: 2px;
+  }
+
+  /* Generic Section Card */
+  .hh-card {
+    background: #ffffff;
+    border: 1px solid #dbe3ee;
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  }
+  .hh-sec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .hh-sec-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0;
+  }
+  .hh-sec-desc {
+    font-size: 12px;
+    color: #64748b;
+    margin: 2px 0 0;
+  }
+
+  /* Badges */
+  .hh-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .hh-b-pass { background: #ecfdf5; color: #059669; border-color: #a7f3d0; }
+  .hh-b-warn { background: #fffbeb; color: #d97706; border-color: #fde68a; }
+  .hh-b-fail { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+  .hh-b-info { background: #f0f9ff; color: #0284c7; border-color: #bae6fd; }
+  .hh-b-muted { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+
+  /* 2-Col Hardware Grid */
+  .hh-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 780px) {
+    .hh-grid-2 { grid-template-columns: 1fr; }
+  }
+  .hh-panel {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .hh-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 9px;
+  }
+  .hh-panel-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .hh-kv {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    padding: 4px 0;
+    border-bottom: 1px dashed #e2e8f0;
+  }
+  .hh-kv:last-child { border-bottom: none; }
+  .hh-kv-k { color: #64748b; flex-shrink: 0; }
+  .hh-kv-v { font-weight: 700; color: #0f172a; text-align: right; word-break: break-word; }
+
+  /* Meter Bars */
+  .hh-meter {
+    height: 9px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .hh-meter-fill {
+    height: 100%;
+    background: #059669;
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+  .hh-meter-fill.info { background: #0284c7; }
+  .hh-meter-fill.warn { background: #d97706; }
+  .hh-meter-fill.fail { background: #dc2626; }
+
+  .hh-disk-box {
+    background: #ffffff;
+    border: 1px solid #dbe3ee;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 8px;
+  }
+  .hh-disk-bars {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 8px 0;
+  }
+  @media (max-width: 500px) {
+    .hh-disk-bars { grid-template-columns: 1fr; }
+  }
+
+  /* Interactive Keyboard */
+  .hh-kb-frame {
+    background: #0f172a;
+    padding: 12px;
+    border-radius: 10px;
+    overflow-x: auto;
+    user-select: none;
+  }
+  .hh-kb-layout {
+    display: flex;
+    gap: 12px;
+    min-width: 700px;
+  }
+  .hh-kb-main { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+  .hh-kb-num { width: 154px; display: flex; flex-direction: column; gap: 5px; }
+  .hh-kb-num.hidden { display: none; }
+  .hh-kb-row { display: flex; gap: 5px; }
+  .hh-key {
+    height: 35px;
+    min-width: 32px;
+    flex: 1;
+    background: #334155;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-bottom-width: 3px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 3px;
+    cursor: pointer;
+    transition: background 0.08s ease, transform 0.06s ease;
+  }
+  .hh-key.w-125 { flex: 1.25; }
+  .hh-key.w-150 { flex: 1.5; }
+  .hh-key.w-175 { flex: 1.75; }
+  .hh-key.w-200 { flex: 2; }
+  .hh-key.w-225 { flex: 2.25; }
+  .hh-key.w-275 { flex: 2.75; }
+  .hh-key.w-space { flex: 5.5; }
+  .hh-key.active { background: #38bdf8; color: #0f172a; border-color: #bae6fd; transform: translateY(1px); }
+  .hh-key.tested { background: #10b981; color: #052e16; border-color: #059669; }
+  .hh-key.failed { background: #ef4444; color: #ffffff; border-color: #b91c1c; }
+
+  /* Trackpad & Webcam */
+  .hh-tp-zone {
+    margin-top: 8px;
+    height: 112px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 10px;
+    cursor: crosshair;
+    user-select: none;
+  }
+  .hh-tp-zone:hover { border-color: #059669; background: #f0fdf4; }
+
+  .hh-cam-box {
+    margin-top: 10px;
+    background: #0f172a;
+    border-radius: 10px;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    max-height: 185px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    font-size: 12px;
+  }
+  .hh-cam-box video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    margin: 0 !important;
+    transform: scaleX(-1);
+  }
+
+  /* Port Grid */
+  .hh-ports-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+    gap: 10px;
+  }
+  .hh-port-item {
+    border: 1px solid #dbe3ee;
+    border-radius: 9px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .hh-port-item.st-pass { border-color: #86efac; background: #f0fdf4; }
+  .hh-port-item.st-fail { border-color: #fecaca; background: #fef2f2; }
+
+  /* Segmented Buttons */
+  .hh-seg {
+    display: inline-flex;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    overflow: hidden;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+  .hh-seg button {
+    font-family: inherit;
+    border: none;
+    border-right: 1px solid #e2e8f0;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+  }
+  .hh-seg button:last-child { border-right: none; }
+  .hh-seg button.s-pass { background: #059669; color: #ffffff; }
+  .hh-seg button.s-warn { background: #d97706; color: #ffffff; }
+  .hh-seg button.s-fail { background: #dc2626; color: #ffffff; }
+  .hh-seg button.s-na   { background: #475569; color: #ffffff; }
+
+  /* Photo Upload */
+  .hh-dropzone {
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .hh-dropzone:hover { border-color: #059669; background: #f0fdf4; }
+  .hh-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .hh-photo-card {
+    border: 1px solid #dbe3ee;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .hh-photo-wrap {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: #0f172a;
+  }
+  .hh-photo-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    display: block;
+  }
+  .hh-photo-del {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: rgba(220, 38, 38, 0.92);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .hh-input {
+    width: 100%;
+    font-family: inherit;
+    font-size: 13px;
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #f8fafc;
+    color: #0f172a;
+  }
+
+  /* SEO Guide Block Below Tool */
+  .hh-seo-guide {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 2px solid #e2e8f0;
+    color: #334155;
+    font-size: 14.5px;
+    line-height: 1.7;
+  }
+  .hh-seo-guide h2 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 18px 0 8px;
+  }
+  .hh-seo-guide h3 {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 14px 0 6px;
+  }
+
+  /* Dead Pixel Overlay */
+  #hh-pixel-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  #hh-pixel-hint {
+    background: rgba(15, 23, 42, 0.82);
+    color: #ffffff;
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    text-align: center;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+
+  .hh-print-only { display: none; }
+
+  /* Clean Single-Document A4 PDF Print Override for Blogger */
+  @media print {
+    @page { size: A4; margin: 10mm 12mm; }
+    .topbar, .site-header, .legacy-location-banner, .breadcrumb, .article-title,
+    .article-meta, .article-cta-box, .location-section, .site-footer, .floating-wa,
+    .hh-no-print, .hh-seo-guide {
+      display: none !important;
+    }
+    body, .article-layout, .article-card, .article-content {
+      background: #ffffff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      max-width: 100% !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    .hh-print-only { display: block !important; }
+    .hh-card {
+      box-shadow: none !important;
+      border: 1px solid #cbd5e1 !important;
+      padding: 9px 12px !important;
+      margin-bottom: 9px !important;
+      break-inside: avoid;
+    }
+    .hh-print-table {
+      display: table !important;
+      width: 100% !important;
+      border-collapse: collapse !important;
+      font-size: 10.5px !important;
+    }
+    .hh-print-table th, .hh-print-table td {
+      border: 1px solid #cbd5e1 !important;
+      padding: 4.5px 7px !important;
+      text-align: left !important;
+    }
+    .hh-print-table th { background: #f1f5f9 !important; font-weight: 700 !important; }
+    .hh-print-photos {
+      display: grid !important;
+      grid-template-columns: repeat(3, 1fr) !important;
+      gap: 8px !important;
+      margin-top: 8px !important;
+    }
+  }
+</style>
+
+<div class="hh-app">
+  <!-- Fullscreen Dead Pixel Layer -->
+  <div id="hh-pixel-overlay" onclick="hhNextPixel()">
+    <div id="hh-pixel-hint">
+      <strong>Ujian Skrin &amp; Dead Pixel</strong><br />
+      Klik atau tekan Space untuk tukar warna • Tekan Esc untuk tamat
+    </div>
+  </div>
+
+  <input id="hh-photo-input" type="file" accept="image/*" multiple style="display:none;" onchange="hhHandlePhotos(this.files)" />
+  <input id="hh-usb-input" type="file" style="display:none;" onchange="hhHandleUsbVerify(this.files)" />
+
+  <!-- Top Branding Header: Hazwan Hamid Free Public Tool -->
+  <div class="hh-hero-bar hh-no-print">
+    <div class="hh-brand-row">
+      <div class="hh-monogram">HH</div>
+      <div>
+        <div class="hh-hero-title">Alat Ujian &amp; Diagnostik Laptop, PC &amp; MacBook (100% Percuma)</div>
+        <div class="hh-hero-sub">Dibangunkan khas untuk kegunaan percuma orang ramai oleh <strong>Hazwan Hamid</strong> • www.okcsjb.com</div>
+      </div>
+    </div>
+    <div class="hh-hero-actions">
+      <button type="button" class="hh-btn hh-btn-ghost-light" onclick="hhPassAllRemaining()">✓ Luluskan Baki</button>
+      <button type="button" class="hh-btn hh-btn-emerald" onclick="window.print()">🖨️ Cetak / Simpan Laporan PDF</button>
+    </div>
+  </div>
+
+  <!-- Deep Hardware Scanner Connector Banner (Optional 1-Click Battery Cycle & SSD SMART) -->
+  <div class="hh-deepscan-box hh-no-print" id="hh-deepscan-banner">
+    <div style="max-width:680px;">
+      <div style="font-weight:800;font-size:13.5px;color:#065f46;" id="hh-ds-title">
+        ⚡ Nak Bacaan Mendalam Battery Health %, Cycle Count &amp; SSD Health / Speed (MB/s)?
+      </div>
+      <div style="font-size:12px;color:#166534;margin-top:2px;" id="hh-ds-desc">
+        Ujian Keyboard, Speaker, Kamera, Mic &amp; Skrin boleh terus digunakan di bawah sekarang. Untuk menyemak cip bateri dalaman &amp; kesihatan S.M.A.R.T. SSD (tanpa install apa-apa), muat turun pengimbas 1-klik — laporan penuh akan dibuka semula secara automatik di halaman ini!
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a class="hh-btn hh-btn-dark" href="https://github.com/denyconflict-dev/kedairepairHazwan/raw/feat/qc-pendrive-offline/qc-pendrive/HazwanHamid-PC-Diagnostic.zip" target="_blank" rel="noopener">
+        ⬇️ Muat Turun 1-Klik Deep Scanner (Win &amp; Mac)
+      </a>
+    </div>
+  </div>
+
+  <!-- Print Header (Visible ONLY when printing A4 / Save as PDF) -->
+  <div class="hh-print-only" style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div>
+        <div style="font-size:16.5px;font-weight:800;">LAPORAN DIAGNOSTIK &amp; UJIAN PERKAKASAN KOMPUTER</div>
+        <div style="font-size:10.5px;color:#475569;">Disediakan Percuma oleh <strong>Hazwan Hamid</strong> • Ujian Online di <strong>www.okcsjb.com/p/testlaptop.html</strong></div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:10.5px;color:#475569;" id="hh-p-date">Tarikh: -</div>
+        <div id="hh-p-badge" style="margin-top:3px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hh-card hh-print-only">
+    <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:8px;font-size:10.5px;">
+      <div><span style="color:#64748b;">Peranti / Sistem:</span><br /><strong id="hh-p-device">-</strong></div>
+      <div><span style="color:#64748b;">No. Siri (S/N):</span><br /><strong id="hh-p-serial">-</strong></div>
+      <div><span style="color:#64748b;">Pemilik / Rujukan:</span><br /><strong id="hh-p-owner">-</strong></div>
+      <div><span style="color:#64748b;">Tujuan Ujian:</span><br /><strong id="hh-p-purpose">-</strong></div>
+    </div>
+  </div>
+
+  <!-- 4 Summary Stat Boxes -->
+  <div class="hh-sum-grid hh-no-print">
+    <div class="hh-stat">
+      <div class="hh-stat-lbl">Sistem &amp; Grafik</div>
+      <div class="hh-stat-val" id="hh-sum-model">Mengesan...</div>
+      <div class="hh-stat-sub" id="hh-sum-sn">Mod Pelayar Live</div>
+    </div>
+    <div class="hh-stat">
+      <div class="hh-stat-lbl">Bateri &amp; Kuasa</div>
+      <div class="hh-stat-val" id="hh-sum-bat">Mengesan...</div>
+      <div class="hh-stat-sub" id="hh-sum-bat-sub">-</div>
+    </div>
+    <div class="hh-stat">
+      <div class="hh-stat-lbl">Storage / Skrin Hz</div>
+      <div class="hh-stat-val" id="hh-sum-disk">Mengukur Hz...</div>
+      <div class="hh-stat-sub" id="hh-sum-disk-sub">-</div>
+    </div>
+    <div class="hh-stat">
+      <div class="hh-stat-lbl">Status Ujian</div>
+      <div class="hh-stat-val" id="hh-sum-qc">DALAM UJIAN</div>
+      <div class="hh-stat-sub" id="hh-sum-qc-sub">0 / 12 komponen diuji</div>
+    </div>
+  </div>
+
+  <!-- 1. Auto-Scan Telemetry Panel -->
+  <div class="hh-card">
+    <div class="hh-sec-head">
+      <div>
+        <h2 class="hh-sec-title">1. Spesifikasi Perkakasan &amp; Status Sistem</h2>
+        <p class="hh-sec-desc hh-no-print">Maklumat yang dapat dikesan secara automatik daripada peranti anda.</p>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button type="button" class="hh-btn hh-btn-sm hh-no-print" onclick="hhRunPingTest()">🌐 Uji Kelajuan Ping Internet</button>
+        <span class="hh-badge hh-b-info" id="hh-mode-badge">Mod Web Live</span>
+      </div>
+    </div>
+
+    <div class="hh-grid-2">
+      <div class="hh-panel">
+        <div class="hh-panel-head">
+          <span class="hh-panel-title">Sistem, CPU, GPU &amp; Skrin</span>
+          <span class="hh-badge hh-b-pass">AKTIF</span>
+        </div>
+        <div id="hh-kv-sys"></div>
+      </div>
+
+      <div class="hh-panel">
+        <div class="hh-panel-head">
+          <span class="hh-panel-title">Bateri &amp; Bekalan Kuasa</span>
+          <span class="hh-badge hh-b-muted" id="hh-bat-badge">-</span>
+        </div>
+        <div id="hh-bat-bar-wrap" style="display:none;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;">
+            <span>Battery Health (Kapasiti Sebenar vs Asal)</span>
+            <strong id="hh-bat-pct-lbl">-</strong>
+          </div>
+          <div class="hh-meter"><div class="hh-meter-fill" id="hh-bat-fill" style="width:0%"></div></div>
+        </div>
+        <div id="hh-kv-bat"></div>
+      </div>
+
+      <div class="hh-panel">
+        <div class="hh-panel-head">
+          <span class="hh-panel-title">Memori RAM &amp; Kesihatan SSD / HDD</span>
+          <span class="hh-badge hh-b-muted" id="hh-disk-badge">INFO</span>
+        </div>
+        <div id="hh-kv-ram"></div>
+        <div id="hh-disks-box"></div>
+      </div>
+
+      <div class="hh-panel">
+        <div class="hh-panel-head">
+          <span class="hh-panel-title">Rangkaian WiFi, Ping &amp; Driver</span>
+          <span class="hh-badge hh-b-pass" id="hh-net-badge">ONLINE</span>
+        </div>
+        <div id="hh-kv-net"></div>
+      </div>
+    </div>
+    <div id="hh-driver-alert"></div>
+  </div>
+
+  <!-- 2. Interactive Keyboard Tester -->
+  <div class="hh-card hh-no-print">
+    <div class="hh-sec-head">
+      <div>
+        <h2 class="hh-sec-title">2. Ujian Keyboard Online (Windows &amp; MacBook / iMac)</h2>
+        <p class="hh-sec-desc">Tekan semua butang pada keyboard anda — butang yang elok akan menyala hijau. Klik key guna mouse jika mahu tanda merah (rosak).</p>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="hh-btn hh-btn-sm" id="hh-btn-win" onclick="hhSetKbLayout('win')">Windows</button>
+        <button type="button" class="hh-btn hh-btn-sm" id="hh-btn-mac" onclick="hhSetKbLayout('mac')">MacBook / iMac</button>
+        <button type="button" class="hh-btn hh-btn-sm" onclick="hhToggleNumpad()">Numpad On/Off</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:12.5px;">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <span>Key Terakhir: <code id="hh-last-key" style="background:#f1f5f9;padding:3px 8px;border-radius:6px;border:1px solid #cbd5e1;font-weight:700;">-</code></span>
+        <span>Berfungsi: <strong id="hh-kb-count">0</strong> / <span id="hh-kb-total">0</span> key</span>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="hh-btn hh-btn-sm" onclick="hhResetKb()">Reset</button>
+        <button type="button" class="hh-btn hh-btn-sm hh-btn-emerald" onclick="hhSetCheck('keyboard','pass')">✓ Lulus Keyboard</button>
+        <button type="button" class="hh-btn hh-btn-sm" style="color:#dc2626 !important;border-color:#fecaca;" onclick="hhFlagPhoto('keyboard','Keyboard / Trackpad Bermasalah')">✗ Ada Key Rosak</button>
+      </div>
+    </div>
+
+    <div class="hh-kb-frame">
+      <div class="hh-kb-layout">
+        <div class="hh-kb-main" id="hh-kb-main"></div>
+        <div class="hh-kb-num" id="hh-kb-num"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 - 6. Speaker, Trackpad/Mouse, Webcam/Mic & Dead Pixel Screen -->
+  <div class="hh-grid-2 hh-no-print" style="margin-bottom:16px;">
+    <!-- Speaker -->
+    <div class="hh-card" style="margin-bottom:0;">
+      <div class="hh-sec-head">
+        <div>
+          <h2 class="hh-sec-title">3. Ujian Speaker Stereo (Kiri &amp; Kanan)</h2>
+          <p class="hh-sec-desc">Uji saluran speaker kiri, kanan &amp; getaran bass (kesan speaker pecah).</p>
+        </div>
+        <span class="hh-badge hh-b-muted" id="hh-pill-speaker">BELUM DIUJI</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;">
+        <button type="button" class="hh-btn" onclick="hhPlayTone(-1)">🔊 Speaker Kiri (L)</button>
+        <button type="button" class="hh-btn" onclick="hhPlayTone(1)">🔊 Speaker Kanan (R)</button>
+        <button type="button" class="hh-btn" onclick="hhPlaySweep()">🎵 Bass Sweep (Cek Pecah)</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px solid #f1f5f9;">
+        <span id="hh-audio-msg" style="font-size:12px;color:#64748b;">Klik butang di atas untuk dengar bunyi ujian.</span>
+        <div class="hh-seg">
+          <button type="button" onclick="hhSetCheck('speaker','pass')">LULUS</button>
+          <button type="button" onclick="hhSetCheck('speaker','fail')">ROSAK</button>
+          <button type="button" onclick="hhSetCheck('speaker','na')">TIADA</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trackpad & Mouse Ghost Click -->
+    <div class="hh-card" style="margin-bottom:0;">
+      <div class="hh-sec-head">
+        <div>
+          <h2 class="hh-sec-title">4. Ujian Trackpad / Mouse &amp; Double-Click</h2>
+          <p class="hh-sec-desc">Klik kiri, klik kanan &amp; skrol 2-jari di dalam kotak di bawah.</p>
+        </div>
+        <span class="hh-badge hh-b-muted" id="hh-pill-trackpad">BELUM DIUJI</span>
+      </div>
+      <div class="hh-tp-zone" id="hh-tp-zone">
+        <div style="font-weight:700;font-size:13px;">Klik Kiri, Klik Kanan &amp; Skrol Di Sini</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;justify-content:center;">
+          <span class="hh-badge hh-b-muted" id="hh-tp-l">Klik Kiri</span>
+          <span class="hh-badge hh-b-muted" id="hh-tp-r">Klik Kanan</span>
+          <span class="hh-badge hh-b-muted" id="hh-tp-s">Scroll</span>
+          <span class="hh-badge hh-b-info" id="hh-tp-ghost">Tiada Ghost-Click</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Webcam & Mic -->
+    <div class="hh-card" style="margin-bottom:0;">
+      <div class="hh-sec-head">
+        <div>
+          <h2 class="hh-sec-title">5. Ujian Kamera (Webcam) &amp; Mikrofon</h2>
+          <p class="hh-sec-desc">Semak kualiti kamera hadapan dan meter gelombang suara mikrofon secara live.</p>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <button type="button" class="hh-btn hh-btn-dark" id="hh-btn-cam" onclick="hhToggleCam()">📷 Hidupkan Kamera &amp; Mic</button>
+        <button type="button" class="hh-btn hh-btn-sm" id="hh-btn-snap" style="display:none;" onclick="hhSnapCam()">📸 Tangkap Gambar</button>
+        <span id="hh-cam-msg" style="font-size:12px;color:#64748b;">Klik untuk mula ujian kamera.</span>
+      </div>
+      <div class="hh-cam-box">
+        <span id="hh-cam-ph">Kamera Belum Dihidupkan</span>
+        <video id="hh-cam-vid" autoplay playsinline muted style="display:none;"></video>
+      </div>
+      <div style="margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+          <span>Gelombang Suara Mikrofon (Cuba Bercakap)</span>
+          <strong id="hh-mic-lbl">0%</strong>
+        </div>
+        <div class="hh-meter"><div class="hh-meter-fill" id="hh-mic-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- Screen Dead Pixel -->
+    <div class="hh-card" style="margin-bottom:0;">
+      <div class="hh-sec-head">
+        <div>
+          <h2 class="hh-sec-title">6. Ujian Skrin Penuh (Dead Pixel / White Spot)</h2>
+          <p class="hh-sec-desc">Tukar 6 warna penuh untuk kesan tompok cerah, titik mati atau garis halus.</p>
+        </div>
+        <span class="hh-badge hh-b-muted" id="hh-pill-screen">BELUM DIUJI</span>
+      </div>
+      <p style="font-size:12.5px;color:#475569;margin:0 0 14px;">
+        Klik butang di bawah untuk skrin penuh. Tekan <strong>Space</strong> atau klik skrin untuk tukar warna Hitam, Putih, Merah, Hijau, Biru &amp; Kelabu.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+        <button type="button" class="hh-btn hh-btn-dark" onclick="hhStartPixel()">🖥️ Mula Ujian Skrin Penuh</button>
+        <div class="hh-seg">
+          <button type="button" onclick="hhSetCheck('screen','pass')">LULUS</button>
+          <button type="button" onclick="hhSetCheck('screen','warn')">ADA SPOT</button>
+          <button type="button" onclick="hhSetCheck('screen','fail')">ROSAK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Port-by-Port Physical Tester -->
+  <div class="hh-card hh-no-print">
+    <div class="hh-sec-head">
+      <div>
+        <h2 class="hh-sec-title">7. Senarai Ujian Lubang Port (USB, Type-C, Pengecas, HDMI &amp; Earphone)</h2>
+        <p class="hh-sec-desc">Cucuk USB Mouse / Pendrive ke setiap lubang USB satu demi satu dan tandakan statusnya di bawah.</p>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="hh-btn hh-btn-sm" onclick="document.getElementById('hh-usb-input').click()">🔌 Uji Baca Fail USB</button>
+        <button type="button" class="hh-btn hh-btn-sm" onclick="hhCheckDualScreen()">🖥️ Kesan Skrin HDMI</button>
+      </div>
+    </div>
+    <div id="hh-port-live-msg" style="font-size:12px;font-weight:700;color:#059669;margin-bottom:8px;"></div>
+    <div class="hh-ports-grid" id="hh-ports-grid"></div>
+  </div>
+
+  <!-- 8. Photo Evidence Appendix -->
+  <div class="hh-card hh-no-print" id="hh-photo-sec">
+    <div class="hh-sec-head">
+      <div>
+        <h2 class="hh-sec-title">8. Lampirkan Gambar Keadaan Fizikal / Isu (Pilihan — Tercetak Dalam PDF)</h2>
+        <p class="hh-sec-desc">Sesuai untuk rekod jual beli laptop terpakai atau bukti isu fizikal (skru bawah tak cukup, casing calar/pecah, tompok skrin).</p>
+      </div>
+      <button type="button" class="hh-btn hh-btn-sm hh-btn-dark" onclick="hhOpenPhotos()">📁 Pilih Gambar</button>
+    </div>
+    <div class="hh-dropzone" onclick="hhOpenPhotos()">
+      <div style="font-weight:700;font-size:13.5px;">📸 Klik Di Sini Untuk Muat Naik Gambar Bukti</div>
+      <div style="font-size:12px;color:#64748b;margin-top:2px;">Gambar diproses 100% dalam pelayar anda (privasi terjaga &amp; tidak dimuat naik ke mana-mana pelayan).</div>
+    </div>
+    <div class="hh-photo-grid" id="hh-photo-grid"></div>
+  </div>
+
+  <!-- 9. Master 12-Point Checklist & PDF Print Button -->
+  <div class="hh-card hh-no-print">
+    <div class="hh-sec-head">
+      <div>
+        <h2 class="hh-sec-title">9. Ringkasan 12-Titik Pemeriksaan &amp; Cetak Sijil PDF</h2>
+        <p class="hh-sec-desc">Lengkapkan senarai semak di bawah sebelum klik <strong>Cetak / Simpan Laporan PDF</strong>.</p>
+      </div>
+    </div>
+
+    <div class="hh-grid-2" id="hh-checklist-grid"></div>
+
+    <div class="hh-grid-2" style="margin-top:14px;">
+      <div>
+        <label style="display:block;font-size:11.5px;font-weight:700;color:#64748b;margin-bottom:4px;">NAMA PEMILIK / RUJUKAN (PILIHAN)</label>
+        <input id="hh-inp-owner" class="hh-input" type="text" placeholder="Cth: Laptop Peribadi / Pembeli Laptop" oninput="hhSyncMeta()" />
+      </div>
+      <div>
+        <label style="display:block;font-size:11.5px;font-weight:700;color:#64748b;margin-bottom:4px;">TUJUAN PEMERIKSAAN</label>
+        <select id="hh-inp-purpose" class="hh-input" onchange="hhSyncMeta()">
+          <option value="Semakan Kesihatan Peranti Sendiri">Semakan Kesihatan Peranti Sendiri</option>
+          <option value="Rekod Jual Beli Laptop / PC Terpakai">Rekod Jual Beli Laptop / PC Terpakai</option>
+          <option value="Semakan Selepas Servis / Baik Pulih">Semakan Selepas Servis / Baik Pulih</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top:10px;">
+      <label style="display:block;font-size:11.5px;font-weight:700;color:#64748b;margin-bottom:4px;">CATATAN TAMBAHAN PADA PDF (PILIHAN)</label>
+      <textarea id="hh-inp-notes" class="hh-input" rows="2" placeholder="Cth: Semua komponen utama berfungsi cemerlang / 2 skru bawah tiada..." oninput="hhSyncMeta()"></textarea>
+    </div>
+
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid #f1f5f9;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+      <span style="font-size:12.5px;color:#64748b;">Alat diagnostik percuma oleh <strong>Hazwan Hamid</strong> (www.okcsjb.com)</span>
+      <button type="button" class="hh-btn hh-btn-emerald" style="padding:10px 18px;font-size:13.5px;" onclick="window.print()">
+        🖨️ Cetak / Simpan Laporan PDF Sekarang
+      </button>
+    </div>
+  </div>
+
+  <!-- A4 Print Table & Photos -->
+  <div class="hh-card hh-print-only">
+    <div style="font-weight:800;font-size:11.5px;margin-bottom:6px;">Keputusan Pemeriksaan 12-Titik Perkakasan</div>
+    <table class="hh-print-table">
+      <thead>
+        <tr>
+          <th style="width:30%;">Komponen</th>
+          <th style="width:16%;">Keputusan</th>
+          <th style="width:54%;">Butiran Pemeriksaan</th>
+        </tr>
+      </thead>
+      <tbody id="hh-print-tbody"></tbody>
+    </table>
+    <div style="margin-top:8px;padding:7px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;font-size:10.5px;">
+      <strong>Catatan Pemeriksaan:</strong> <span id="hh-p-notes">Tiada catatan tambahan.</span>
+    </div>
+    <div id="hh-print-photo-wrap" style="display:none;margin-top:10px;">
+      <div style="font-weight:800;font-size:11px;">Lampiran Gambar Keadaan Fizikal:</div>
+      <div class="hh-print-photos" id="hh-print-photos"></div>
+    </div>
+    <div style="margin-top:12px;padding-top:8px;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;font-size:10px;color:#475569;">
+      <span>Dijana secara percuma menggunakan Alat Diagnostik Perkakasan oleh <strong>Hazwan Hamid</strong></span>
+      <strong>www.okcsjb.com/p/testlaptop.html</strong>
+    </div>
+  </div>
+
+  <!-- SEO Rich Guide Content (Helps Google Rank www.okcsjb.com for Malaysian Hardware Test Keywords!) -->
+  <div class="hh-seo-guide hh-no-print">
+    <h2>Panduan Uji Laptop, PC &amp; MacBook Secara Online (Perkongsian Percuma Hazwan Hamid)</h2>
+    <p>
+      Halaman <strong>Test Laptop Online</strong> ini dibangunkan dan dikongsikan secara percuma oleh <strong>Hazwan Hamid</strong> di <strong>www.okcsjb.com</strong> bagi memudahkan pengguna di Malaysia menguji keadaan sebenar perkakasan komputer meja (PC), laptop Windows, Apple MacBook Air, MacBook Pro, serta iMac tanpa perlu memasang perisian berat.
+    </p>
+    <h3>1. Cara Semak Keyboard Laptop Rosak, Tekan Sendiri atau Mati</h3>
+    <p>
+      Masalah papan kekunci (keyboard) seperti butang tidak berfungsi, keras, atau tertekan sendiri (<em>ghost typing</em>) sangat kerap berlaku akibat habuk dan kelembapan. Tekan satu demi satu kekunci fizikal anda pada penguji keyboard di atas untuk memastikan setiap butang bertukar hijau.
+    </p>
+    <h3>2. Cara Semak Skrin Dead Pixel, White Spot &amp; Garis Halus</h3>
+    <p>
+      Sebelum membeli laptop terpakai (<em>second-hand</em>) atau selepas menukar skrin baharu, gunakan fungsi <strong>Ujian Skrin Penuh</strong>. Warna latar belakang hitam penuh memudahkan anda mengesan <em>backlight bleed</em>, manakala warna putih penuh mendedahkan tompok cerah (<em>white spot</em> / <em>pressure mark</em>).
+    </p>
+    <h3>3. Cara Semak Battery Health %, Cycle Count &amp; Kesihatan SSD (S.M.A.R.T.)</h3>
+    <p>
+      Pelayar web biasa tidak dibenarkan mengakses cip pengawal bateri dan S.M.A.R.T. SSD secara langsung atas faktor keselamatan sistem operasi. Anda boleh memuat turun <strong>Pengimbas 1-Klik Deep Scanner</strong> di bahagian atas halaman ini untuk membaca peratusan kesihatan bateri sebenar, bilangan kitaran cas (<em>Cycle Count</em>), serta kelajuan baca/tulis SSD (MB/s) yang akan dipaparkan terus semula di laman ini.
+    </p>
+  </div>
+</div>
+
+<script>
+(function() {
+  // 1. Check if Deep Scanner passed full OS hardware telemetry via #scan=<base64>
+  function decodeScanHash() {
+    try {
+      var h = window.location.hash || "";
+      var m = h.match(/scan=([A-Za-z0-9+/=_-]+)/);
+      if (!m) return null;
+      var b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4 !== 0) b64 += "=";
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var jsonStr = new TextDecoder("utf-8").decode(bytes);
+      return JSON.parse(jsonStr);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function getWebGLGpu() {
+    try {
+      var c = document.createElement("canvas");
+      var gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+      if (!gl) return "GPU Standard";
+      var ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "GPU WebGL";
+    } catch (e) { return "GPU Standard"; }
+  }
+
+  function detectOsName() {
+    var ua = navigator.userAgent || "";
+    if (/Windows NT 10\.0/i.test(ua)) return "Windows 10 / 11";
+    if (/Windows/i.test(ua)) return "Windows";
+    if (/Mac OS X|Macintosh/i.test(ua)) return "Apple macOS";
+    if (/Android/i.test(ua)) return "Android";
+    if (/iPhone|iPad/i.test(ua)) return "iOS / iPadOS";
+    if (/Linux/i.test(ua)) return "Linux";
+    return navigator.platform || "Pelayar Web";
+  }
+
+  var deepData = decodeScanHash();
+  var isDeep = !!deepData;
+
+  var HW = deepData || {
+    scan_mode: "web_live",
+    scanned_at: new Date().toISOString(),
+    os_family: /Mac/i.test(navigator.userAgent || "") ? "macOS" : "Windows",
+    system: {
+      manufacturer: "",
+      model: detectOsName() + " Device",
+      device_type: "Ujian Pelayar Live",
+      serial_number: "Guna 1-Klik Deep Scanner untuk S/N",
+      os_name: detectOsName(),
+      os_version: "Pelayar Web",
+      os_activated: "-"
+    },
+    cpu: {
+      name: (navigator.hardwareConcurrency ? navigator.hardwareConcurrency + " Teras Logik (Threads)" : "CPU Standard")
+    },
+    gpu: [{ name: getWebGLGpu(), resolution: window.screen.width + " x " + window.screen.height + " px" }],
+    ram: {
+      total_gb: navigator.deviceMemory ? ("~" + navigator.deviceMemory + " GB (Anggaran Browser)") : "Guna 1-Klik Deep Scanner",
+      slots_used: "-",
+      slots_total: "-",
+      modules: []
+    },
+    battery: { has_battery: false, note: "Menyemak sensor bateri pelayar..." },
+    storage: [],
+    network: {
+      wifi_adapter: "Sambungan Pelayar Aktif",
+      wifi_connected: navigator.onLine,
+      wifi_ssid: navigator.onLine ? "Online" : "Offline",
+      wifi_signal: "-",
+      bluetooth_present: null,
+      internet_ping_ok: navigator.onLine,
+      internet_latency_ms: null
+    },
+    peripherals: { cameras: [], audio_devices: [], usb_devices: [], problem_drivers: [] }
+  };
+
+  var ITEMS = [
+    { id: "battery",  label: "Bateri & Kuasa Cas",               sub: "Kesihatan bateri & status pengecasan", cat: "Komponen Bermasalah" },
+    { id: "storage",  label: "Storage SSD / HDD",                sub: "Health % & kelajuan baca/tulis",       cat: "Komponen Bermasalah" },
+    { id: "ram_cpu",  label: "RAM, CPU & Grafik",                sub: "Memori, grafik & kelancaran sistem",   cat: "Komponen Bermasalah" },
+    { id: "wifi_bt",  label: "WiFi, Internet & Bluetooth",       sub: "Sambungan rangkaian & kelajuan ping",  cat: "Komponen Bermasalah" },
+    { id: "keyboard", label: "Keyboard (Papan Kekunci)",         sub: "Semua butang berfungsi tanpa mati",    cat: "Keyboard / Trackpad Bermasalah" },
+    { id: "trackpad", label: "Trackpad / Mouse & Klik",          sub: "Klik kiri, kanan, skrol & tiada ghost-click", cat: "Keyboard / Trackpad Bermasalah" },
+    { id: "screen",   label: "Skrin Paparan (Dead Pixel/Spot)",  sub: "Warna sekata, tiada garis/tompok",     cat: "Isu Skrin (Garis / White Spot)" },
+    { id: "speaker",  label: "Speaker Stereo (Kiri & Kanan)",    sub: "Bunyi kiri/kanan jelas & tiada pecah", cat: "Komponen Bermasalah" },
+    { id: "webcam",   label: "Kamera (Webcam)",                  sub: "Paparan kamera hadapan jelas",         cat: "Komponen Bermasalah" },
+    { id: "mic",      label: "Mikrofon",                         sub: "Gelombang suara aktif & jelas",        cat: "Komponen Bermasalah" },
+    { id: "ports",    label: "Lubang Port USB / Type-C / HDMI",  sub: "Port membaca USB, cas & paparan",      cat: "Port USB / HDMI / Cas Rosak" },
+    { id: "thermal",  label: "Kipas, Casing & Skru Fizikal",     sub: "Kipas senyap, skru cukup & casing elok", cat: "Skru Bawah Tak Cukup / Casing" }
+  ];
+
+  var PORTS = [
+    { id: "usba_1",  name: "Port USB-A #1",               hint: "Cucuk USB Mouse / Pendrive" },
+    { id: "usba_2",  name: "Port USB-A #2",               hint: "Pindah USB ke lubang ke-2" },
+    { id: "usba_3",  name: "Port USB-A #3",               hint: "Klik TIADA jika cuma 2 USB-A" },
+    { id: "usbc_1",  name: "Port USB-C / Thunderbolt #1", hint: "Uji kabel / pendrive Type-C" },
+    { id: "usbc_2",  name: "Port USB-C / Thunderbolt #2", hint: "Klik TIADA jika cuma 1 Type-C" },
+    { id: "charger", name: "Port Cas (Charger / MagSafe)", hint: "Cucuk pengecas & lihat cas naik" },
+    { id: "hdmi",    name: "Port HDMI / Display",         hint: "Sambung monitor luar jika ada" },
+    { id: "audio",   name: "Audio Jack 3.5mm (Earphone)", hint: "Cucuk earphone & dengar bunyi", audioBtn: true }
+  ];
+
+  var PHOTO_CATS = [
+    "Keadaan Fizikal Keseluruhan (Elok)",
+    "Skru Bawah Tak Cukup / Hilang",
+    "Casing Pecah / Retak / Calar",
+    "Isu Skrin (Garis / White Spot)",
+    "Port USB / HDMI / Cas Rosak",
+    "Keyboard / Trackpad Bermasalah",
+    "Komponen Bermasalah"
+  ];
+
+  var st = {
+    checks: {}, details: {}, ports: {}, photos: [],
+    kb: { layout: /mac/i.test(HW.os_family || "") ? "mac" : "win", numpad: !/mac/i.test(HW.os_family || ""), tested: [], failed: [] },
+    tp: { l: false, r: false, s: false, lastClick: 0, ghostCount: 0 },
+    hz: null,
+    defaultPhotoCat: PHOTO_CATS[0]
+  };
+
+  ITEMS.forEach(function(i) { st.checks[i.id] = "pending"; st.details[i.id] = "-"; });
+  PORTS.forEach(function(p) { st.ports[p.id] = "pending"; });
+
+  function esc(s) {
+    return String(s == null || s === "" ? "-" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function kv(k, v) {
+    return '<div class="hh-kv"><span class="hh-kv-k">' + esc(k) + '</span><span class="hh-kv-v">' + esc(v) + '</span></div>';
+  }
+  function cleanSn(sn) {
+    if (!sn || /^(default string|to be filled by o\.e\.m\.|system serial number|none|0)$/i.test(String(sn).trim())) {
+      return "Custom PC (Tiada S/N OEM)";
+    }
+    return sn;
+  }
+
+  // Apply Deep Telemetry if present
+  if (isDeep) {
+    var banner = document.getElementById("hh-deepscan-banner");
+    banner.className = "hh-deepscan-box is-loaded hh-no-print";
+    document.getElementById("hh-ds-title").textContent = "✓ Data Penuh 1-Klik Deep Scanner Berjaya Dimuatkan Ke www.okcsjb.com!";
+    document.getElementById("hh-ds-desc").textContent = "Bacaan sebenar Battery Health %, Cycle Count, S.M.A.R.T. SSD & kelajuan MB/s peranti anda kini dipaparkan di bawah. Sila lengkapkan ujian keyboard/speaker/skrin dan klik Cetak PDF.";
+    document.getElementById("hh-mode-badge").textContent = "1-Klik Deep Scan Aktif";
+    document.getElementById("hh-mode-badge").className = "hh-badge hh-b-pass";
+
+    var b = HW.battery || {};
+    if (b.has_battery) {
+      var bp = Number(b.health_percent || 0);
+      var cyc = b.cycle_count != null ? " • Cycle: " + b.cycle_count : "";
+      if (b.ac_connected) st.ports.charger = "pass";
+      st.checks.battery = bp >= 78 ? "pass" : (bp >= 55 ? "warn" : (bp > 0 ? "fail" : "pass"));
+      st.details.battery = (bp > 0 ? "Health " + bp + "%" : "Cas " + (b.charge_percent || "-") + "%") + cyc;
+    } else {
+      st.checks.battery = "na";
+      st.details.battery = "Tiada Bateri (Desktop PC / iMac AC)";
+      st.ports.charger = "na";
+    }
+
+    var dks = HW.storage || [];
+    if (dks.length) {
+      var badD = dks.some(function(d) { return (d.health_percent != null && d.health_percent < 55) || /fail|unhealthy/i.test(d.health || ""); });
+      var warnD = dks.some(function(d) { return (d.health_percent != null && d.health_percent < 80) || /warn/i.test(d.health || ""); });
+      st.checks.storage = badD ? "fail" : (warnD ? "warn" : "pass");
+      st.details.storage = dks.map(function(d) {
+        return (d.model || "Disk") + " (" + (d.size_gb || "?") + "GB • Health " + (d.health_percent ?? 100) + "% • R:" + (d.read_mbs || "-") + "/W:" + (d.write_mbs || "-") + " MB/s)";
+      }).join("; ");
+    }
+
+    st.checks.ram_cpu = (HW.peripherals && HW.peripherals.problem_drivers && HW.peripherals.problem_drivers.length) ? "warn" : "pass";
+    st.details.ram_cpu = ((HW.cpu && HW.cpu.name) || "-") + " • RAM " + ((HW.ram && HW.ram.total_gb) || "-");
+
+    if (HW.network && (HW.network.wifi_connected || HW.network.internet_ping_ok || HW.network.ethernet_connected)) {
+      st.checks.wifi_bt = "pass";
+      st.details.wifi_bt = (HW.network.wifi_adapter || "Rangkaian") + " (" + (HW.network.wifi_ssid || "Aktif") + ")";
+    }
+    if (HW.peripherals && HW.peripherals.usb_devices && HW.peripherals.usb_devices.length) {
+      st.ports.usba_1 = "pass";
+    }
+  } else {
+    // Browser Live Battery API fallback
+    if (navigator.getBattery) {
+      navigator.getBattery().then(function(bm) {
+        var updBat = function() {
+          var lvl = Math.round((bm.level || 0) * 100);
+          HW.battery = {
+            has_battery: true,
+            charge_percent: lvl,
+            ac_connected: bm.charging,
+            design_capacity: "Guna 1-Klik Deep Scanner",
+            full_charge_capacity: "Guna 1-Klik Deep Scanner",
+            cycle_count: "Perlu Deep Scanner",
+            status: bm.charging ? "Sedang Mengecas (AC)" : "Guna Bateri"
+          };
+          if (bm.charging) st.ports.charger = "pass";
+          renderTelemetry();
+          renderPorts();
+        };
+        updBat();
+        bm.addEventListener("chargingchange", updBat);
+        bm.addEventListener("levelchange", updBat);
+      }).catch(function() {});
+    }
+    if (navigator.onLine) {
+      st.checks.wifi_bt = "pass";
+      st.details.wifi_bt = "Sambungan Internet Aktif";
+    }
+  }
+
+  // Live Screen Refresh Rate (Hz) Detector
+  function measureRefreshRate() {
+    var frames = 0;
+    var t0 = performance.now();
+    function step(now) {
+      frames++;
+      if (now - t0 < 750) {
+        requestAnimationFrame(step);
+      } else {
+        st.hz = Math.round((frames * 1000) / (now - t0));
+        renderTelemetry();
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function renderTelemetry() {
+    var sys = HW.system || {};
+    var cpu = HW.cpu || {};
+    var gpus = (HW.gpu && HW.gpu.length) ? HW.gpu : [{ name: getWebGLGpu(), resolution: "-" }];
+    var ram = HW.ram || {};
+    var bat = HW.battery || {};
+    var disks = HW.storage || [];
+    var net = HW.network || {};
+    var per = HW.peripherals || {};
+
+    var sn = isDeep ? cleanSn(sys.serial_number) : "Mod Pelayar Web";
+    var fullModel = [sys.manufacturer, sys.model].filter(Boolean).join(" ").trim() || detectOsName();
+    document.getElementById("hh-sum-model").textContent = sys.model || fullModel;
+    document.getElementById("hh-sum-sn").textContent = isDeep ? ("S/N: " + sn) : (gpus[0].name || "Web Live");
+    document.getElementById("hh-p-date").textContent = "Tarikh: " + new Date().toLocaleString("ms-MY", { dateStyle: "medium", timeStyle: "short" });
+
+    var resStr = (window.screen.width + " x " + window.screen.height + " px") + (st.hz ? " @ ~" + st.hz + "Hz" : "");
+    document.getElementById("hh-kv-sys").innerHTML = [
+      kv("Peranti / Model", fullModel),
+      kv("Nombor Siri (S/N)", isDeep ? sn : "Perlu 1-Klik Deep Scanner"),
+      kv("Sistem Operasi", (sys.os_name || "-") + (isDeep && sys.os_activated ? " • " + sys.os_activated : "")),
+      kv("Pemproses (CPU)", cpu.name || "-"),
+      kv("Grafik (GPU)", gpus.map(function(g) { return g.name; }).join(" / ")),
+      kv("Resolusi & Kadar Segar", resStr)
+    ].join("");
+
+    // Battery
+    var batBadge = document.getElementById("hh-bat-badge");
+    if (bat.has_battery) {
+      var hp = Number(bat.health_percent || 0);
+      document.getElementById("hh-sum-bat").textContent = hp > 0 ? (hp + "% Health") : ((bat.charge_percent ?? "-") + "% Cas");
+      document.getElementById("hh-sum-bat-sub").textContent = hp > 0 ? ("Cycle: " + (bat.cycle_count ?? "-")) : (bat.status || "Aktif");
+      if (hp > 0) {
+        document.getElementById("hh-bat-bar-wrap").style.display = "block";
+        document.getElementById("hh-bat-pct-lbl").textContent = hp + "%";
+        var bf = document.getElementById("hh-bat-fill");
+        bf.style.width = Math.min(100, Math.max(5, hp)) + "%";
+        bf.className = "hh-meter-fill " + (hp >= 78 ? "" : (hp >= 55 ? "warn" : "fail"));
+      }
+      batBadge.className = "hh-badge " + (hp >= 78 || !hp ? "hh-b-pass" : (hp >= 55 ? "hh-b-warn" : "hh-b-fail"));
+      batBadge.textContent = hp > 0 ? (hp >= 78 ? "BAIK" : (hp >= 55 ? "SEDERHANA" : "LEMAH")) : (bat.status || "AKTIF");
+      document.getElementById("hh-kv-bat").innerHTML = [
+        kv("Paras Cas Semasa", (bat.charge_percent != null ? bat.charge_percent + "%" : "-") + " (" + (bat.status || "-") + ")"),
+        kv("Kapasiti Asal vs Kini", isDeep ? ((bat.design_capacity || "-") + " → " + (bat.full_charge_capacity || "-")) : "Perlu 1-Klik Deep Scanner"),
+        kv("Cycle Count", bat.cycle_count != null ? bat.cycle_count : "Perlu 1-Klik Deep Scanner")
+      ].join("");
+    } else {
+      document.getElementById("hh-sum-bat").textContent = isDeep ? "Tiada Bateri" : "Mod Pelayar";
+      document.getElementById("hh-sum-bat-sub").textContent = isDeep ? "Desktop PC / iMac AC" : "Guna Deep Scanner utk Health %";
+      batBadge.className = "hh-badge hh-b-muted";
+      batBadge.textContent = isDeep ? "DESKTOP AC" : "INFO";
+      document.getElementById("hh-kv-bat").innerHTML = [
+        kv("Status", bat.note || "Tiada bateri dalaman / Desktop AC"),
+        kv("Bacaan Health % & Cycle", "Muat turun 1-Klik Deep Scanner di atas")
+      ].join("");
+    }
+
+    // RAM & Disk
+    var ramSlots = (ram.slots_used && ram.slots_total && ram.slots_total !== "-") ? " (" + ram.slots_used + "/" + ram.slots_total + " slot)" : "";
+    document.getElementById("hh-kv-ram").innerHTML = [
+      kv("Memori RAM", (ram.total_gb || "-") + ramSlots),
+      kv("Baki Ruang OS", HW.os_free_gb != null ? (HW.os_free_gb + " GB kosong") : (isDeep ? "-" : "Perlu 1-Klik Deep Scanner"))
+    ].join("");
+
+    var dBox = document.getElementById("hh-disks-box");
+    var dBadge = document.getElementById("hh-disk-badge");
+    if (disks.length) {
+      var d0 = disks[0];
+      var dh0 = d0.health_percent ?? 100;
+      var dp0 = d0.performance_percent ?? 100;
+      document.getElementById("hh-sum-disk").textContent = "H:" + dh0 + "% • P:" + dp0 + "%";
+      document.getElementById("hh-sum-disk-sub").textContent = "R:" + (d0.read_mbs || "-") + " / W:" + (d0.write_mbs || "-") + " MB/s";
+      dBadge.className = "hh-badge " + (dh0 >= 80 ? "hh-b-pass" : "hh-b-warn");
+      dBadge.textContent = "HEALTH " + dh0 + "%";
+
+      dBox.innerHTML = disks.map(function(d, idx) {
+        var hp = d.health_percent ?? 100;
+        var pp = d.performance_percent ?? 100;
+        return '<div class="hh-disk-box">' +
+          '<div style="display:flex;justify-content:space-between;font-size:12px;"><strong>Disk ' + (idx + 1) + ': ' + esc(d.model) + ' (' + esc(d.size_gb) + 'GB)</strong><span class="hh-badge hh-b-pass">' + esc(d.type || "SSD") + '</span></div>' +
+          '<div class="hh-disk-bars">' +
+            '<div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;"><span>Health (S.M.A.R.T.)</span><strong>' + hp + '%</strong></div><div class="hh-meter"><div class="hh-meter-fill ' + (hp >= 80 ? '' : 'warn') + '" style="width:' + hp + '%"></div></div></div>' +
+            '<div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;"><span>Performance</span><strong>' + pp + '%</strong></div><div class="hh-meter"><div class="hh-meter-fill info" style="width:' + pp + '%"></div></div></div>' +
+          '</div>' +
+          '<div style="font-size:11px;color:#475569;">Baca: <strong>' + esc(d.read_mbs || "-") + ' MB/s</strong> • Tulis: <strong>' + esc(d.write_mbs || "-") + ' MB/s</strong>' + (d.temp_c ? ' • Suhu: ' + d.temp_c + '°C' : '') + '</div>' +
+        '</div>';
+      }).join("");
+    } else {
+      document.getElementById("hh-sum-disk").textContent = st.hz ? (st.hz + " Hz Skrin") : "Skrin Aktif";
+      document.getElementById("hh-sum-disk-sub").textContent = resStr;
+      dBox.innerHTML = '<div style="font-size:11.5px;color:#64748b;margin-top:8px;">Untuk ujian S.M.A.R.T. Health % &amp; Speed Test MB/s SSD, gunakan butang <strong>1-Klik Deep Scanner</strong> di atas.</div>';
+    }
+
+    // Network
+    document.getElementById("hh-kv-net").innerHTML = [
+      kv("Status Sambungan", navigator.onLine ? "Tersambung ke Internet (Online)" : "Offline"),
+      kv("Adapter / WiFi", isDeep ? ((net.wifi_adapter || "-") + " (" + (net.wifi_signal || net.wifi_ssid || "-") + ")") : "Aktif melalui Pelayar"),
+      kv("Kelajuan Ping", net.internet_latency_ms ? (net.internet_latency_ms + " ms (Pantas)") : "Klik 'Uji Kelajuan Ping' di atas"),
+      kv("Peranti USB Terbaca", (per.usb_devices && per.usb_devices.length) ? per.usb_devices.join(", ") : (isDeep ? "Tiada USB luar" : "-"))
+    ].join("");
+
+    var badDrv = (per.problem_drivers && per.problem_drivers.length) ? per.problem_drivers : [];
+    document.getElementById("hh-driver-alert").innerHTML = badDrv.length
+      ? '<div style="margin-top:10px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;"><strong>⚠️ Driver Bermasalah Dikesan di Device Manager:</strong> ' + badDrv.map(function(d) { return esc(d.name + " (Kod " + d.error_code + ")"); }).join(" • ") + '</div>'
+      : '';
+
+    hhSyncMeta();
+  }
+
+  // Live Ping Test right on okcsjb.com!
+  window.hhRunPingTest = function() {
+    var t0 = performance.now();
+    fetch(window.location.pathname + "?ping=" + Date.now(), { method: "HEAD", cache: "no-store" })
+      .then(function() {
+        var ms = Math.max(1, Math.round(performance.now() - t0));
+        HW.network.internet_latency_ms = ms;
+        st.checks.wifi_bt = "pass";
+        st.details.wifi_bt = "Sambungan Internet Stabil (Ping " + ms + " ms)";
+        renderTelemetry();
+        renderChecklist();
+      })
+      .catch(function() {});
+  };
+
+  // 2. Keyboard
+  var KB_WIN = [
+    [{c:"Escape",l:"Esc"},{c:"F1",l:"F1"},{c:"F2",l:"F2"},{c:"F3",l:"F3"},{c:"F4",l:"F4"},{c:"F5",l:"F5"},{c:"F6",l:"F6"},{c:"F7",l:"F7"},{c:"F8",l:"F8"},{c:"F9",l:"F9"},{c:"F10",l:"F10"},{c:"F11",l:"F11"},{c:"F12",l:"F12"},{c:"Insert",l:"Ins"},{c:"Delete",l:"Del"}],
+    [{c:"Backquote",l:"`"},{c:"Digit1",l:"1"},{c:"Digit2",l:"2"},{c:"Digit3",l:"3"},{c:"Digit4",l:"4"},{c:"Digit5",l:"5"},{c:"Digit6",l:"6"},{c:"Digit7",l:"7"},{c:"Digit8",l:"8"},{c:"Digit9",l:"9"},{c:"Digit0",l:"0"},{c:"Minus",l:"-"},{c:"Equal",l:"="},{c:"Backspace",l:"Backspace",w:"w-200"}],
+    [{c:"Tab",l:"Tab",w:"w-150"},{c:"KeyQ",l:"Q"},{c:"KeyW",l:"W"},{c:"KeyE",l:"E"},{c:"KeyR",l:"R"},{c:"KeyT",l:"T"},{c:"KeyY",l:"Y"},{c:"KeyU",l:"U"},{c:"KeyI",l:"I"},{c:"KeyO",l:"O"},{c:"KeyP",l:"P"},{c:"BracketLeft",l:"["},{c:"BracketRight",l:"]"},{c:"Backslash",l:"\\",w:"w-150"}],
+    [{c:"CapsLock",l:"Caps",w:"w-175"},{c:"KeyA",l:"A"},{c:"KeyS",l:"S"},{c:"KeyD",l:"D"},{c:"KeyF",l:"F"},{c:"KeyG",l:"G"},{c:"KeyH",l:"H"},{c:"KeyJ",l:"J"},{c:"KeyK",l:"K"},{c:"KeyL",l:"L"},{c:"Semicolon",l:";"},{c:"Quote",l:"'"},{c:"Enter",l:"Enter",w:"w-225"}],
+    [{c:"ShiftLeft",l:"Shift",w:"w-225"},{c:"KeyZ",l:"Z"},{c:"KeyX",l:"X"},{c:"KeyC",l:"C"},{c:"KeyV",l:"V"},{c:"KeyB",l:"B"},{c:"KeyN",l:"N"},{c:"KeyM",l:"M"},{c:"Comma",l:","},{c:"Period",l:"."},{c:"Slash",l:"/"},{c:"ShiftRight",l:"Shift",w:"w-275"}],
+    [{c:"ControlLeft",l:"Ctrl",w:"w-125"},{c:"MetaLeft",l:"Win",w:"w-125"},{c:"AltLeft",l:"Alt",w:"w-125"},{c:"Space",l:"Spacebar",w:"w-space"},{c:"AltRight",l:"Alt",w:"w-125"},{c:"ControlRight",l:"Ctrl",w:"w-125"},{c:"ArrowLeft",l:"←"},{c:"ArrowUp",l:"↑"},{c:"ArrowDown",l:"↓"},{c:"ArrowRight",l:"→"}]
+  ];
+  var KB_MAC = [
+    [{c:"Escape",l:"esc"},{c:"F1",l:"F1"},{c:"F2",l:"F2"},{c:"F3",l:"F3"},{c:"F4",l:"F4"},{c:"F5",l:"F5"},{c:"F6",l:"F6"},{c:"F7",l:"F7"},{c:"F8",l:"F8"},{c:"F9",l:"F9"},{c:"F10",l:"F10"},{c:"F11",l:"F11"},{c:"F12",l:"F12"}],
+    [{c:"Backquote",l:"`"},{c:"Digit1",l:"1"},{c:"Digit2",l:"2"},{c:"Digit3",l:"3"},{c:"Digit4",l:"4"},{c:"Digit5",l:"5"},{c:"Digit6",l:"6"},{c:"Digit7",l:"7"},{c:"Digit8",l:"8"},{c:"Digit9",l:"9"},{c:"Digit0",l:"0"},{c:"Minus",l:"-"},{c:"Equal",l:"="},{c:"Backspace",l:"delete",w:"w-175"}],
+    [{c:"Tab",l:"tab",w:"w-150"},{c:"KeyQ",l:"Q"},{c:"KeyW",l:"W"},{c:"KeyE",l:"E"},{c:"KeyR",l:"R"},{c:"KeyT",l:"T"},{c:"KeyY",l:"Y"},{c:"KeyU",l:"U"},{c:"KeyI",l:"I"},{c:"KeyO",l:"O"},{c:"KeyP",l:"P"},{c:"BracketLeft",l:"["},{c:"BracketRight",l:"]"},{c:"Backslash",l:"\\",w:"w-125"}],
+    [{c:"CapsLock",l:"caps",w:"w-175"},{c:"KeyA",l:"A"},{c:"KeyS",l:"S"},{c:"KeyD",l:"D"},{c:"KeyF",l:"F"},{c:"KeyG",l:"G"},{c:"KeyH",l:"H"},{c:"KeyJ",l:"J"},{c:"KeyK",l:"K"},{c:"KeyL",l:"L"},{c:"Semicolon",l:";"},{c:"Quote",l:"'"},{c:"Enter",l:"return",w:"w-225"}],
+    [{c:"ShiftLeft",l:"shift",w:"w-225"},{c:"KeyZ",l:"Z"},{c:"KeyX",l:"X"},{c:"KeyC",l:"C"},{c:"KeyV",l:"V"},{c:"KeyB",l:"B"},{c:"KeyN",l:"N"},{c:"KeyM",l:"M"},{c:"Comma",l:","},{c:"Period",l:"."},{c:"Slash",l:"/"},{c:"ShiftRight",l:"shift",w:"w-275"}],
+    [{c:"ControlLeft",l:"control",w:"w-125"},{c:"AltLeft",l:"option ⌥",w:"w-125"},{c:"MetaLeft",l:"command ⌘",w:"w-150"},{c:"Space",l:"space",w:"w-space"},{c:"MetaRight",l:"command ⌘",w:"w-150"},{c:"AltRight",l:"option ⌥",w:"w-125"},{c:"ArrowLeft",l:"←"},{c:"ArrowUp",l:"↑"},{c:"ArrowDown",l:"↓"},{c:"ArrowRight",l:"→"}]
+  ];
+  var KB_NUM = [
+    [{c:"Home",l:"Home"},{c:"End",l:"End"},{c:"PageUp",l:"PgUp"},{c:"PageDown",l:"PgDn"}],
+    [{c:"NumLock",l:"Num"},{c:"NumpadDivide",l:"/"},{c:"NumpadMultiply",l:"*"},{c:"NumpadSubtract",l:"-"}],
+    [{c:"Numpad7",l:"7"},{c:"Numpad8",l:"8"},{c:"Numpad9",l:"9"},{c:"NumpadAdd",l:"+"}],
+    [{c:"Numpad4",l:"4"},{c:"Numpad5",l:"5"},{c:"Numpad6",l:"6"},{c:"NumpadEnter",l:"Ent"}],
+    [{c:"Numpad1",l:"1"},{c:"Numpad2",l:"2"},{c:"Numpad3",l:"3"},{c:"NumpadDecimal",l:"."}],
+    [{c:"Numpad0",l:"0",w:"w-200"}]
+  ];
+
+  function renderKb() {
+    var rows = st.kb.layout === "mac" ? KB_MAC : KB_WIN;
+    document.getElementById("hh-btn-win").className = "hh-btn hh-btn-sm " + (st.kb.layout === "win" ? "hh-btn-dark" : "");
+    document.getElementById("hh-btn-mac").className = "hh-btn hh-btn-sm " + (st.kb.layout === "mac" ? "hh-btn-dark" : "");
+    var numEl = document.getElementById("hh-kb-num");
+    numEl.className = "hh-kb-num" + (st.kb.numpad ? "" : " hidden");
+
+    var build = function(mat) {
+      return mat.map(function(r) {
+        return '<div class="hh-kb-row">' + r.map(function(k) {
+          var cls = "hh-key " + (k.w || "") + (st.kb.failed.indexOf(k.c) >= 0 ? " failed" : (st.kb.tested.indexOf(k.c) >= 0 ? " tested" : ""));
+          return '<div class="' + cls + '" data-code="' + k.c + '" onclick="hhToggleFailKey(\'' + k.c + '\')">' + esc(k.l) + '</div>';
+        }).join("") + '</div>';
+      }).join("");
+    };
+    document.getElementById("hh-kb-main").innerHTML = build(rows);
+    numEl.innerHTML = st.kb.numpad ? build(KB_NUM) : "";
+    updKbCount();
+  }
+
+  function updKbCount() {
+    var els = document.querySelectorAll("#hh-kb-main .hh-key, #hh-kb-num:not(.hidden) .hh-key");
+    var codes = {};
+    for (var i = 0; i < els.length; i++) codes[els[i].getAttribute("data-code")] = true;
+    var tested = st.kb.tested.filter(function(c) { return codes[c]; }).length;
+    var total = Object.keys(codes).length;
+    document.getElementById("hh-kb-count").textContent = tested;
+    document.getElementById("hh-kb-total").textContent = total;
+    if (st.kb.failed.length) {
+      st.checks.keyboard = "fail";
+      st.details.keyboard = "Key Rosak: " + st.kb.failed.join(", ");
+    } else if (tested > 0) {
+      if (tested >= 20 && st.checks.keyboard === "pending") st.checks.keyboard = "pass";
+      st.details.keyboard = tested + "/" + total + " butang diuji & berfungsi";
+    }
+    renderChecklist();
+  }
+
+  window.hhSetKbLayout = function(l) { st.kb.layout = l; if (l === "mac") st.kb.numpad = false; renderKb(); };
+  window.hhToggleNumpad = function() { st.kb.numpad = !st.kb.numpad; renderKb(); };
+  window.hhToggleFailKey = function(c) {
+    var idx = st.kb.failed.indexOf(c);
+    if (idx >= 0) st.kb.failed.splice(idx, 1); else st.kb.failed.push(c);
+    renderKb();
+  };
+  window.hhResetKb = function() { st.kb.tested = []; st.kb.failed = []; st.checks.keyboard = "pending"; renderKb(); };
+
+  window.addEventListener("keydown", function(e) {
+    var tag = (e.target && e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    var ov = document.getElementById("hh-pixel-overlay");
+    if (ov.style.display === "flex") {
+      if (e.code === "Escape") { e.preventDefault(); hhStopPixel(); }
+      else if (e.code === "Space" || e.code === "ArrowRight") { e.preventDefault(); hhNextPixel(); }
+      return;
+    }
+    if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab","AltLeft","AltRight","F1","F3","F5","F6","F7"].indexOf(e.code) >= 0) {
+      e.preventDefault();
+    }
+    document.getElementById("hh-last-key").textContent = (e.key === " " ? "Space" : e.key) + " (" + e.code + ")";
+    if (st.kb.tested.indexOf(e.code) < 0) st.kb.tested.push(e.code);
+    var fi = st.kb.failed.indexOf(e.code);
+    if (fi >= 0) st.kb.failed.splice(fi, 1);
+    var el = document.querySelector('.hh-key[data-code="' + e.code + '"]');
+    if (el) { el.classList.remove("failed"); el.classList.add("active", "tested"); }
+    updKbCount();
+  });
+  window.addEventListener("keyup", function(e) {
+    var el = document.querySelector('.hh-key[data-code="' + e.code + '"]');
+    if (el) el.classList.remove("active");
+  });
+
+  // 3. Speaker Audio
+  var actx = null;
+  function getAudio() {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  }
+  window.hhPlayTone = function(pan) {
+    var ctx = getAudio();
+    var notes = pan < 0 ? [440, 554.37, 659.25] : [523.25, 659.25, 783.99];
+    document.getElementById("hh-audio-msg").textContent = pan < 0 ? "Membunyikan Speaker KIRI..." : "Membunyikan Speaker KANAN...";
+    notes.forEach(function(f, i) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f;
+      var t = ctx.currentTime + i * 0.18;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.exponentialRampToValueAtTime(0.28, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      if (ctx.createStereoPanner) { var p = ctx.createStereoPanner(); p.pan.value = pan; o.connect(g).connect(p).connect(ctx.destination); }
+      else o.connect(g).connect(ctx.destination);
+      o.start(t); o.stop(t + 0.24);
+    });
+  };
+  window.hhPlaySweep = function() {
+    var ctx = getAudio();
+    document.getElementById("hh-audio-msg").textContent = "Bass Sweep 120Hz → 1800Hz (Dengar jika pecah)...";
+    var o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+    o.frequency.setValueAtTime(120, t);
+    o.frequency.exponentialRampToValueAtTime(1800, t + 1.5);
+    g.gain.setValueAtTime(0.28, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 1.55);
+    o.connect(g).connect(ctx.destination);
+    o.start(t); o.stop(t + 1.6);
+  };
+
+  // 4. Trackpad + Mouse Ghost Double-Click Detector
+  var tpZone = document.getElementById("hh-tp-zone");
+  function updTp() {
+    document.getElementById("hh-tp-l").className = "hh-badge " + (st.tp.l ? "hh-b-pass" : "hh-b-muted");
+    document.getElementById("hh-tp-r").className = "hh-badge " + (st.tp.r ? "hh-b-pass" : "hh-b-muted");
+    document.getElementById("hh-tp-s").className = "hh-badge " + (st.tp.s ? "hh-b-pass" : "hh-b-muted");
+    if (st.tp.ghostCount > 0) {
+      var gb = document.getElementById("hh-tp-ghost");
+      gb.className = "hh-badge hh-b-warn";
+      gb.textContent = "⚠️ Ghost-Click (" + st.tp.ghostCount + "x)";
+    }
+    if (st.tp.l && st.tp.r && st.tp.s && st.checks.trackpad === "pending") {
+      st.checks.trackpad = st.tp.ghostCount > 0 ? "warn" : "pass";
+      st.details.trackpad = st.tp.ghostCount > 0 ? "Suis mouse dikesan double-click terlalu pantas" : "Klik Kiri, Kanan & Scroll lancar";
+      renderChecklist();
+    }
+  }
+  tpZone.addEventListener("mousedown", function(e) {
+    if (e.button === 0) {
+      var now = performance.now();
+      if (st.tp.lastClick && (now - st.tp.lastClick < 75)) st.tp.ghostCount++;
+      st.tp.lastClick = now;
+      st.tp.l = true;
+    }
+    if (e.button === 2) st.tp.r = true;
+    updTp();
+  });
+  tpZone.addEventListener("contextmenu", function(e) { e.preventDefault(); st.tp.r = true; updTp(); });
+  tpZone.addEventListener("wheel", function(e) { e.preventDefault(); st.tp.s = true; updTp(); }, { passive: false });
+
+  // 5. Webcam & Mic
+  var stream = null, micRaf = null;
+  window.hhToggleCam = function() {
+    var btn = document.getElementById("hh-btn-cam"), snap = document.getElementById("hh-btn-snap");
+    var vid = document.getElementById("hh-cam-vid"), ph = document.getElementById("hh-cam-ph"), msg = document.getElementById("hh-cam-msg");
+    if (stream) {
+      stream.getTracks().forEach(function(t) { t.stop(); });
+      stream = null;
+      if (micRaf) cancelAnimationFrame(micRaf);
+      vid.style.display = "none"; snap.style.display = "none"; ph.style.display = "block";
+      btn.textContent = "📷 Hidupkan Kamera & Mic";
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function(s) {
+      stream = s;
+      vid.srcObject = s; vid.style.display = "block"; ph.style.display = "none"; snap.style.display = "inline-flex";
+      btn.textContent = "⏹️ Matikan Kamera & Mic";
+      msg.textContent = "Kamera aktif! Cuba bercakap untuk uji mikrofon.";
+      if (st.checks.webcam === "pending") { st.checks.webcam = "pass"; st.details.webcam = "Kamera hadapan berfungsi jelas"; }
+      var ctx = getAudio(), src = ctx.createMediaStreamSource(s), an = ctx.createAnalyser();
+      an.fftSize = 256; src.connect(an);
+      var arr = new Uint8Array(an.frequencyBinCount);
+      function loop() {
+        if (!stream) return;
+        an.getByteFrequencyData(arr);
+        var sum = 0; for (var i = 0; i < arr.length; i++) sum += arr[i];
+        var v = Math.min(100, Math.round((sum / arr.length) * 1.8));
+        document.getElementById("hh-mic-fill").style.width = v + "%";
+        document.getElementById("hh-mic-lbl").textContent = v + "%";
+        if (v >= 18 && st.checks.mic === "pending") {
+          st.checks.mic = "pass"; st.details.mic = "Gelombang suara mikrofon aktif (" + v + "%)";
+          renderChecklist();
+        }
+        micRaf = requestAnimationFrame(loop);
+      }
+      loop();
+      renderChecklist();
+    }).catch(function(err) {
+      msg.textContent = "Sila benarkan akses Kamera/Mikrofon pada pelayar (" + err.name + ").";
+    });
+  };
+
+  window.hhSnapCam = function() {
+    var vid = document.getElementById("hh-cam-vid");
+    if (!stream || !vid.videoWidth) return;
+    var c = document.createElement("canvas");
+    var sc = Math.min(1, 900 / vid.videoWidth);
+    c.width = Math.round(vid.videoWidth * sc); c.height = Math.round(vid.videoHeight * sc);
+    c.getContext("2d").drawImage(vid, 0, 0, c.width, c.height);
+    st.photos.push({ id: "p_" + Date.now(), url: c.toDataURL("image/jpeg", 0.8), cat: PHOTO_CATS[0], cap: "Tangkapan kamera ujian online" });
+    renderPhotos();
+  };
+
+  // 6. Dead Pixel
+  var PX = [
+    { bg: "#000000", n: "Hitam (Backlight Bleed / Stuck Pixel)" },
+    { bg: "#ffffff", n: "Putih (White Spot / Tompok Cerah)" },
+    { bg: "#ef4444", n: "Merah Penuh" },
+    { bg: "#22c55e", n: "Hijau Penuh" },
+    { bg: "#3b82f6", n: "Biru Penuh" },
+    { bg: "#64748b", n: "Kelabu 50% (Keseragaman Skrin)" }
+  ];
+  var pxIdx = 0;
+  window.hhStartPixel = function() {
+    pxIdx = 0;
+    var ov = document.getElementById("hh-pixel-overlay");
+    ov.style.display = "flex";
+    updPixel();
+    if (ov.requestFullscreen) ov.requestFullscreen().catch(function() {});
+  };
+  function updPixel() {
+    var ov = document.getElementById("hh-pixel-overlay"), h = document.getElementById("hh-pixel-hint");
+    ov.style.background = PX[pxIdx].bg;
+    h.innerHTML = "<strong>" + PX[pxIdx].n + " (" + (pxIdx + 1) + "/6)</strong><br />Klik atau tekan Space untuk tukar warna • Esc untuk keluar";
+    h.style.opacity = "1";
+    clearTimeout(window._hhPxT);
+    window._hhPxT = setTimeout(function() { h.style.opacity = "0.15"; }, 1700);
+  }
+  window.hhNextPixel = function() {
+    pxIdx++;
+    if (pxIdx >= PX.length) { hhStopPixel(); if (st.checks.screen === "pending") hhSetCheck("screen", "pass"); return; }
+    updPixel();
+  };
+  window.hhStopPixel = function() {
+    document.getElementById("hh-pixel-overlay").style.display = "none";
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function() {});
+  };
+
+  // 7. Ports
+  function renderPorts() {
+    document.getElementById("hh-ports-grid").innerHTML = PORTS.map(function(p) {
+      var s = st.ports[p.id];
+      var cls = "hh-port-item" + (s === "pass" ? " st-pass" : (s === "fail" ? " st-fail" : ""));
+      return '<div class="' + cls + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+          '<strong style="font-size:12.5px;">' + esc(p.name) + '</strong>' +
+          (p.audioBtn ? '<button type="button" class="hh-btn hh-btn-sm" style="padding:2px 7px;" onclick="hhPlayTone(-1);setTimeout(function(){hhPlayTone(1)},600)">🔊 Bunyi</button>' : '') +
+        '</div>' +
+        '<span style="font-size:11px;color:#64748b;">' + esc(p.hint) + '</span>' +
+        '<div class="hh-seg" style="align-self:flex-start;">' +
+          '<button type="button" class="' + (s === 'pass' ? 's-pass' : '') + '" onclick="hhSetPort(\'' + p.id + '\',\'pass\')">LULUS</button>' +
+          '<button type="button" class="' + (s === 'fail' ? 's-fail' : '') + '" onclick="hhSetPort(\'' + p.id + '\',\'fail\')">ROSAK</button>' +
+          '<button type="button" class="' + (s === 'na' ? 's-na' : '') + '" onclick="hhSetPort(\'' + p.id + '\',\'na\')">TIADA</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+  window.hhSetPort = function(id, val) {
+    st.ports[id] = val;
+    var pass = [], fail = [];
+    PORTS.forEach(function(p) {
+      if (st.ports[p.id] === "pass") pass.push(p.name.replace("Port ", ""));
+      if (st.ports[p.id] === "fail") fail.push(p.name.replace("Port ", "") + " (ROSAK)");
+    });
+    if (fail.length) { st.checks.ports = "fail"; st.details.ports = "Rosak: " + fail.join(", "); }
+    else if (pass.length) { st.checks.ports = "pass"; st.details.ports = "Lulus: " + pass.join(", "); }
+    renderPorts(); renderChecklist();
+  };
+  window.hhHandleUsbVerify = function(files) {
+    if (files && files.length) {
+      document.getElementById("hh-port-live-msg").textContent = "✓ Fail dari USB (\"" + files[0].name + "\") berjaya dibaca! Port USB seterusnya ditanda LULUS.";
+      var nxt = ["usba_1","usba_2","usba_3","usbc_1","usbc_2"].find(function(k) { return st.ports[k] === "pending"; });
+      if (nxt) hhSetPort(nxt, "pass");
+    }
+  };
+  window.hhCheckDualScreen = function() {
+    var msg = document.getElementById("hh-port-live-msg");
+    if (window.screen && window.screen.isExtended) { hhSetPort("hdmi", "pass"); msg.textContent = "✓ Skrin monitor kedua dikesan secara live!"; }
+    else msg.textContent = "ℹ️ Tiada skrin Extended dikesan. Jika monitor guna mod Duplicate, klik LULUS pada Port HDMI.";
+  };
+
+  // 8. Photos
+  window.hhOpenPhotos = function(cat) {
+    if (cat) st.defaultPhotoCat = cat;
+    var inp = document.getElementById("hh-photo-input");
+    inp.value = ""; inp.click();
+  };
+  window.hhFlagPhoto = function(id, cat) { hhSetCheck(id, "fail"); hhOpenPhotos(cat); };
+  window.hhHandlePhotos = function(files) {
+    Array.from(files || []).filter(function(f) { return f.type.indexOf("image/") === 0; }).forEach(function(file) {
+      var r = new FileReader();
+      r.onload = function(ev) {
+        var img = new Image();
+        img.onload = function() {
+          var max = 1050, w = img.width, h = img.height;
+          if (w > max || h > max) { if (w >= h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
+          var c = document.createElement("canvas"); c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          st.photos.push({ id: "p_" + Date.now() + Math.random().toString(36).slice(2,5), url: c.toDataURL("image/jpeg", 0.78), cat: st.defaultPhotoCat, cap: "" });
+          renderPhotos();
+        };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(file);
+    });
+  };
+  window.hhDelPhoto = function(id) { st.photos = st.photos.filter(function(p) { return p.id !== id; }); renderPhotos(); };
+  window.hhUpdPhoto = function(id, k, v) { var p = st.photos.find(function(x) { return x.id === id; }); if (p) { p[k] = v; renderPrintPhotos(); } };
+
+  function renderPhotos() {
+    document.getElementById("hh-photo-grid").innerHTML = st.photos.map(function(p) {
+      var opts = PHOTO_CATS.map(function(c) { return '<option value="' + esc(c) + '"' + (p.cat === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join("");
+      return '<div class="hh-photo-card">' +
+        '<div class="hh-photo-wrap"><img src="' + p.url + '" alt="Bukti" /><button type="button" class="hh-photo-del" onclick="hhDelPhoto(\'' + p.id + '\')">✕</button></div>' +
+        '<div style="padding:8px;display:grid;gap:6px;">' +
+          '<select class="hh-input" style="font-size:11.5px;padding:5px;" onchange="hhUpdPhoto(\'' + p.id + '\',\'cat\',this.value)">' + opts + '</select>' +
+          '<input class="hh-input" style="font-size:11.5px;padding:5px;" placeholder="Catatan gambar..." value="' + esc(p.cap) + '" oninput="hhUpdPhoto(\'' + p.id + '\',\'cap\',this.value)" />' +
+        '</div></div>';
+    }).join("");
+    renderPrintPhotos();
+  }
+  function renderPrintPhotos() {
+    var w = document.getElementById("hh-print-photo-wrap"), g = document.getElementById("hh-print-photos");
+    if (!st.photos.length) { w.style.display = "none"; g.innerHTML = ""; return; }
+    w.style.display = "block";
+    g.innerHTML = st.photos.map(function(p, i) {
+      return '<div style="border:1px solid #cbd5e1;border-radius:6px;overflow:hidden;"><img src="' + p.url + '" style="width:100%;height:110px;object-fit:cover;margin:0 !important;" /><div style="padding:4px 6px;font-size:9.5px;"><strong>#' + (i+1) + ' ' + esc(p.cat) + '</strong><br />' + esc(p.cap || "-") + '</div></div>';
+    }).join("");
+  }
+
+  // 9. Master Checklist
+  window.hhSetCheck = function(id, val) {
+    st.checks[id] = val;
+    if (!st.details[id] || st.details[id] === "-") {
+      st.details[id] = val === "pass" ? "Telah diuji & berfungsi baik" : (val === "warn" ? "Perlu perhatian" : (val === "fail" ? "Bermasalah / Rosak" : "Tidak berkaitan"));
+    }
+    renderChecklist();
+  };
+  window.hhUpdDetail = function(id, v) { st.details[id] = v; renderPrintRows(); };
+  window.hhPassAllRemaining = function() {
+    ITEMS.forEach(function(i) { if (st.checks[i.id] === "pending") { st.checks[i.id] = "pass"; st.details[i.id] = "Telah disemak — Lulus"; } });
+    renderChecklist();
+  };
+
+  function badgeInfo(s) {
+    if (s === "pass") return { t: "LULUS", c: "hh-b-pass" };
+    if (s === "warn") return { t: "CATATAN", c: "hh-b-warn" };
+    if (s === "fail") return { t: "ROSAK", c: "hh-b-fail" };
+    if (s === "na")   return { t: "TIADA", c: "hh-b-muted" };
+    return { t: "BELUM UJI", c: "hh-b-muted" };
+  }
+
+  function renderPrintRows() {
+    document.getElementById("hh-print-tbody").innerHTML = ITEMS.map(function(i) {
+      var b = badgeInfo(st.checks[i.id]);
+      return '<tr><td><strong>' + esc(i.label) + '</strong></td><td><span class="hh-badge ' + b.c + '">' + b.t + '</span></td><td>' + esc(st.details[i.id] !== "-" ? st.details[i.id] : i.sub) + '</td></tr>';
+    }).join("");
+  }
+
+  function renderChecklist() {
+    var done = 0, fail = 0, warn = 0;
+    document.getElementById("hh-checklist-grid").innerHTML = ITEMS.map(function(i) {
+      var s = st.checks[i.id];
+      if (s !== "pending") done++;
+      if (s === "fail") fail++;
+      if (s === "warn") warn++;
+      var extra = (s === "fail" || s === "warn")
+        ? '<div style="display:flex;gap:6px;margin-top:6px;"><input class="hh-input" style="font-size:11.5px;padding:4px 8px;" placeholder="Catatan isu..." value="' + esc(st.details[i.id] !== "-" ? st.details[i.id] : "") + '" oninput="hhUpdDetail(\'' + i.id + '\',this.value)" /><button type="button" class="hh-btn hh-btn-sm" onclick="hhOpenPhotos(\'' + i.cat + '\')">📸 Gambar</button></div>'
+        : '';
+      return '<div style="border:1px solid #dbe3ee;border-radius:9px;padding:10px 12px;background:#f8fafc;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+          '<div><div style="font-weight:700;font-size:12.5px;">' + esc(i.label) + '</div><div style="font-size:11px;color:#64748b;">' + esc(st.details[i.id] !== "-" ? st.details[i.id] : i.sub) + '</div></div>' +
+          '<div class="hh-seg">' +
+            '<button type="button" class="' + (s==='pass'?'s-pass':'') + '" onclick="hhSetCheck(\'' + i.id + '\',\'pass\')">LULUS</button>' +
+            '<button type="button" class="' + (s==='warn'?'s-warn':'') + '" onclick="hhSetCheck(\'' + i.id + '\',\'warn\')">CATATAN</button>' +
+            '<button type="button" class="' + (s==='fail'?'s-fail':'') + '" onclick="hhSetCheck(\'' + i.id + '\',\'fail\')">ROSAK</button>' +
+            '<button type="button" class="' + (s==='na'?'s-na':'') + '" onclick="hhSetCheck(\'' + i.id + '\',\'na\')">N/A</button>' +
+          '</div>' +
+        '</div>' + extra + '</div>';
+    }).join("");
+
+    renderPrintRows();
+
+    ["speaker","trackpad","screen"].forEach(function(k) {
+      var el = document.getElementById("hh-pill-" + k);
+      if (el) { var b = badgeInfo(st.checks[k]); el.className = "hh-badge " + b.c; el.textContent = b.t; }
+    });
+
+    document.getElementById("hh-sum-qc-sub").textContent = done + " / " + ITEMS.length + " komponen diuji";
+    var sum = document.getElementById("hh-sum-qc"), pb = document.getElementById("hh-p-badge");
+    if (fail > 0) {
+      sum.textContent = "ADA ISU (" + fail + ")"; sum.style.color = "#dc2626";
+      pb.innerHTML = '<span class="hh-badge hh-b-fail">ISU PERKAKASAN DIKESAN (' + fail + ')</span>';
+    } else if (done === ITEMS.length) {
+      sum.textContent = warn > 0 ? "LULUS + CATATAN" : "LULUS PENUH ✓";
+      sum.style.color = warn > 0 ? "#d97706" : "#059669";
+      pb.innerHTML = '<span class="hh-badge ' + (warn > 0 ? 'hh-b-warn' : 'hh-b-pass') + '">' + (warn > 0 ? 'LULUS DENGAN CATATAN' : 'SEMUA KOMPONEN LULUS') + '</span>';
+    } else {
+      sum.textContent = "DALAM UJIAN"; sum.style.color = "#0f172a";
+      pb.innerHTML = '<span class="hh-badge hh-b-info">LAPORAN DIAGNOSTIK (' + done + '/12)</span>';
+    }
+  }
+
+  window.hhSyncMeta = function() {
+    var sys = HW.system || {};
+    document.getElementById("hh-p-device").textContent = [sys.manufacturer, sys.model].filter(Boolean).join(" ").trim() || detectOsName();
+    document.getElementById("hh-p-serial").textContent = isDeep ? cleanSn(sys.serial_number) : "Mod Pelayar Live";
+    document.getElementById("hh-p-owner").textContent = document.getElementById("hh-inp-owner").value.trim() || "-";
+    document.getElementById("hh-p-purpose").textContent = document.getElementById("hh-inp-purpose").value;
+    document.getElementById("hh-p-notes").textContent = document.getElementById("hh-inp-notes").value.trim() || "Pemeriksaan dijalankan melalui www.okcsjb.com/p/testlaptop.html.";
+  };
+
+  renderTelemetry();
+  renderKb();
+  renderPorts();
+  renderChecklist();
+  measureRefreshRate();
+})();
+</script>

@@ -497,15 +497,37 @@ JSON_TMP="$JSON_TMP" awk '
   { print }
 ' "$TEMPLATE_FILE" > "$OUT_FILE"
 
-echo ""
-echo "  [SIAP] Laporan Diagnostik berjaya dijana:"
-echo "  $OUT_FILE"
-echo "  Membuka laporan dalam pelayar web..."
+ONLINE_URL="https://www.okcsjb.com/p/testlaptop.html"
+OPEN_TARGET="$OUT_FILE"
+
+if [ "$PING_OK" = "true" ] && command -v curl >/dev/null 2>&1; then
+  HTTP_CODE="$(curl -sIL -m 2 -o /dev/null -w "%{http_code}" "$ONLINE_URL" 2>/dev/null || echo "000")"
+  if [ "$HTTP_CODE" = "200" ]; then
+    B64_PAYLOAD="$(tr -d '\n\r' < "$JSON_TMP" | base64 | tr -d '\n\r=' | tr '+/' '-_')"
+    JUMP_FILE="${TMPDIR:-/tmp}/hh_jump_okcsjb.html"
+    cat > "$JUMP_FILE" <<JEOF
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Membuka www.okcsjb.com...</title>
+<script>window.location.replace("${ONLINE_URL}#scan=${B64_PAYLOAD}");</script></head>
+<body style="font-family:sans-serif;padding:24px;">Membuka laporan penuh di <a href="${ONLINE_URL}#scan=${B64_PAYLOAD}">www.okcsjb.com/p/testlaptop.html</a>...</body></html>
+JEOF
+    OPEN_TARGET="$JUMP_FILE"
+    echo ""
+    echo "  [SIAP] Membuka laporan penuh terus di laman rasmi www.okcsjb.com..."
+    echo "  (Salinan offline turut disimpan di: $OUT_FILE)"
+  fi
+fi
+
+if [ "$OPEN_TARGET" = "$OUT_FILE" ]; then
+  echo ""
+  echo "  [SIAP] Laporan Diagnostik berjaya dijana (Mod Offline):"
+  echo "  $OUT_FILE"
+  echo "  Membuka laporan dalam pelayar web..."
+fi
 
 if [ "$OS_KERNEL" = "Darwin" ]; then
-  open "$OUT_FILE"
+  open "$OPEN_TARGET"
 elif command -v xdg-open >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
-  xdg-open "$OUT_FILE" >/dev/null 2>&1 &
+  xdg-open "$OPEN_TARGET" >/dev/null 2>&1 &
 fi
 
 exit 0
