@@ -554,21 +554,30 @@
 
   .hh-print-only { display: none; }
 
+  /* Sembunyikan widget lama Blogger (Jumlah Paparan #Stats1 & gambar banner #Header1) pada halaman ini */
+  #Stats1, #Header1, #Navbar1, .widget.Stats, .widget.Header, #main > .widget:not(#Blog1) {
+    display: none !important;
+  }
+
   /* Clean Single-Document A4 PDF Print Override for Blogger */
   @media print {
-    @page { size: A4; margin: 10mm 12mm; }
+    @page { size: A4; margin: 0; }
     .topbar, .site-header, .legacy-location-banner, .breadcrumb, .article-title,
     .article-meta, .article-cta-box, .location-section, .site-footer, .floating-wa,
+    #Stats1, #Header1, #Navbar1, #svcLightbox, .widget:not(#Blog1),
     .hh-no-print, .hh-seo-guide {
       display: none !important;
     }
-    body, .article-layout, .article-card, .article-content {
+    html, body, main, #artikel, .article-layout, #main, #Blog1, .article-card, .article-content {
       background: #ffffff !important;
       margin: 0 !important;
       padding: 0 !important;
       max-width: 100% !important;
       border: none !important;
       box-shadow: none !important;
+    }
+    .hh-app {
+      padding: 10mm 12mm !important;
     }
     .hh-print-only { display: block !important; }
     .hh-card {
