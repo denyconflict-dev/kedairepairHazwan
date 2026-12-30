@@ -352,6 +352,7 @@
     cursor: pointer;
     transition: background 0.08s ease, transform 0.06s ease;
   }
+  .hh-key[data-code^="Arrow"] { font-size: 15px; font-weight: 800; line-height: 1; }
   .hh-key.w-125 { flex: 1.25; }
   .hh-key.w-150 { flex: 1.5; }
   .hh-key.w-175 { flex: 1.75; }
@@ -1145,7 +1146,7 @@
   if (isDeep) {
     var banner = document.getElementById("hh-deepscan-banner");
     banner.className = "hh-deepscan-box is-loaded hh-no-print";
-    document.getElementById("hh-ds-title").textContent = "✓ Data Penuh 1-Klik Deep Scanner Berjaya Dimuatkan Ke www.okcsjb.com!";
+    document.getElementById("hh-ds-title").textContent = "\u2713 Data Penuh 1-Klik Deep Scanner Berjaya Dimuatkan Ke www.okcsjb.com!";
     document.getElementById("hh-ds-desc").textContent = "Bacaan sebenar Battery Health %, Cycle Count, S.M.A.R.T. SSD & kelajuan MB/s peranti anda kini dipaparkan di bawah. Sila lengkapkan ujian keyboard/speaker/skrin dan klik Cetak PDF.";
     document.getElementById("hh-mode-badge").textContent = "1-Klik Deep Scan Aktif";
     document.getElementById("hh-mode-badge").className = "hh-badge hh-b-pass";
@@ -1153,7 +1154,7 @@
     var b = HW.battery || {};
     if (b.has_battery) {
       var bp = Number(b.health_percent || 0);
-      var cyc = b.cycle_count != null ? " • Cycle: " + b.cycle_count : "";
+      var cyc = b.cycle_count != null ? " \u2022 Cycle: " + b.cycle_count : "";
       if (b.ac_connected) st.ports.charger = "pass";
       st.checks.battery = bp >= 78 ? "pass" : (bp >= 55 ? "warn" : (bp > 0 ? "fail" : "pass"));
       st.details.battery = (bp > 0 ? "Health " + bp + "%" : "Cas " + (b.charge_percent || "-") + "%") + cyc;
@@ -1169,12 +1170,12 @@
       var warnD = dks.some(function(d) { return (d.health_percent != null && d.health_percent < 80) || /warn/i.test(d.health || ""); });
       st.checks.storage = badD ? "fail" : (warnD ? "warn" : "pass");
       st.details.storage = dks.map(function(d) {
-        return (d.model || "Disk") + " (" + (d.size_gb || "?") + "GB • Health " + (d.health_percent ?? 100) + "% • R:" + (d.read_mbs || "-") + "/W:" + (d.write_mbs || "-") + " MB/s)";
+        return (d.model || "Disk") + " (" + (d.size_gb || "?") + "GB \u2022 Health " + (d.health_percent ?? 100) + "% \u2022 R:" + (d.read_mbs || "-") + "/W:" + (d.write_mbs || "-") + " MB/s)";
       }).join("; ");
     }
 
     st.checks.ram_cpu = (HW.peripherals && HW.peripherals.problem_drivers && HW.peripherals.problem_drivers.length) ? "warn" : "pass";
-    st.details.ram_cpu = ((HW.cpu && HW.cpu.name) || "-") + " • RAM " + ((HW.ram && HW.ram.total_gb) || "-");
+    st.details.ram_cpu = ((HW.cpu && HW.cpu.name) || "-") + " \u2022 RAM " + ((HW.ram && HW.ram.total_gb) || "-");
 
     if (HW.network && (HW.network.wifi_connected || HW.network.internet_ping_ok || HW.network.ethernet_connected)) {
       st.checks.wifi_bt = "pass";
@@ -1249,7 +1250,7 @@
     document.getElementById("hh-kv-sys").innerHTML = [
       kv("Peranti / Model", fullModel),
       kv("Nombor Siri (S/N)", isDeep ? sn : "Perlu 1-Klik Deep Scanner"),
-      kv("Sistem Operasi", (sys.os_name || "-") + (isDeep && sys.os_activated ? " • " + sys.os_activated : "")),
+      kv("Sistem Operasi", (sys.os_name || "-") + (isDeep && sys.os_activated ? " \u2022 " + sys.os_activated : "")),
       kv("Pemproses (CPU)", cpu.name || "-"),
       kv("Grafik (GPU)", gpus.map(function(g) { return g.name; }).join(" / ")),
       kv("Resolusi & Kadar Segar", resStr)
@@ -1272,7 +1273,7 @@
       batBadge.textContent = hp > 0 ? (hp >= 78 ? "BAIK" : (hp >= 55 ? "SEDERHANA" : "LEMAH")) : (bat.status || "AKTIF");
       document.getElementById("hh-kv-bat").innerHTML = [
         kv("Paras Cas Semasa", (bat.charge_percent != null ? bat.charge_percent + "%" : "-") + " (" + (bat.status || "-") + ")"),
-        kv("Kapasiti Asal vs Kini", isDeep ? ((bat.design_capacity || "-") + " → " + (bat.full_charge_capacity || "-")) : "Perlu 1-Klik Deep Scanner"),
+        kv("Kapasiti Asal vs Kini", isDeep ? ((bat.design_capacity || "-") + " \u2192 " + (bat.full_charge_capacity || "-")) : "Perlu 1-Klik Deep Scanner"),
         kv("Cycle Count", bat.cycle_count != null ? bat.cycle_count : "Perlu 1-Klik Deep Scanner")
       ].join("");
     } else {
@@ -1299,7 +1300,7 @@
       var d0 = disks[0];
       var dh0 = d0.health_percent ?? 100;
       var dp0 = d0.performance_percent ?? 100;
-      document.getElementById("hh-sum-disk").textContent = "H:" + dh0 + "% • P:" + dp0 + "%";
+      document.getElementById("hh-sum-disk").textContent = "H:" + dh0 + "% \u2022 P:" + dp0 + "%";
       document.getElementById("hh-sum-disk-sub").textContent = "R:" + (d0.read_mbs || "-") + " / W:" + (d0.write_mbs || "-") + " MB/s";
       dBadge.className = "hh-badge " + (dh0 >= 80 ? "hh-b-pass" : "hh-b-warn");
       dBadge.textContent = "HEALTH " + dh0 + "%";
@@ -1313,7 +1314,7 @@
             '<div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;"><span>Health (S.M.A.R.T.)</span><strong>' + hp + '%</strong></div><div class="hh-meter"><div class="hh-meter-fill ' + (hp >= 80 ? '' : 'warn') + '" style="width:' + hp + '%"></div></div></div>' +
             '<div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;"><span>Performance</span><strong>' + pp + '%</strong></div><div class="hh-meter"><div class="hh-meter-fill info" style="width:' + pp + '%"></div></div></div>' +
           '</div>' +
-          '<div style="font-size:11px;color:#475569;">Baca: <strong>' + esc(d.read_mbs || "-") + ' MB/s</strong> • Tulis: <strong>' + esc(d.write_mbs || "-") + ' MB/s</strong>' + (d.temp_c ? ' • Suhu: ' + d.temp_c + '°C' : '') + '</div>' +
+          '<div style="font-size:11px;color:#475569;">Baca: <strong>' + esc(d.read_mbs || "-") + ' MB/s</strong> \u2022 Tulis: <strong>' + esc(d.write_mbs || "-") + ' MB/s</strong>' + (d.temp_c ? ' \u2022 Suhu: ' + d.temp_c + '\u00B0C' : '') + '</div>' +
         '</div>';
       }).join("");
     } else {
@@ -1332,7 +1333,7 @@
 
     var badDrv = (per.problem_drivers && per.problem_drivers.length) ? per.problem_drivers : [];
     document.getElementById("hh-driver-alert").innerHTML = badDrv.length
-      ? '<div style="margin-top:10px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;"><strong>⚠️ Driver Bermasalah Dikesan di Device Manager:</strong> ' + badDrv.map(function(d) { return esc(d.name + " (Kod " + d.error_code + ")"); }).join(" • ") + '</div>'
+      ? '<div style="margin-top:10px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;"><strong>\u26A0\uFE0F Driver Bermasalah Dikesan di Device Manager:</strong> ' + badDrv.map(function(d) { return esc(d.name + " (Kod " + d.error_code + ")"); }).join(" \u2022 ") + '</div>'
       : '';
 
     hhSyncMeta();
@@ -1360,7 +1361,7 @@
     [{c:"Tab",l:"Tab",w:"w-150"},{c:"KeyQ",l:"Q"},{c:"KeyW",l:"W"},{c:"KeyE",l:"E"},{c:"KeyR",l:"R"},{c:"KeyT",l:"T"},{c:"KeyY",l:"Y"},{c:"KeyU",l:"U"},{c:"KeyI",l:"I"},{c:"KeyO",l:"O"},{c:"KeyP",l:"P"},{c:"BracketLeft",l:"["},{c:"BracketRight",l:"]"},{c:"Backslash",l:"\\",w:"w-150"}],
     [{c:"CapsLock",l:"Caps",w:"w-175"},{c:"KeyA",l:"A"},{c:"KeyS",l:"S"},{c:"KeyD",l:"D"},{c:"KeyF",l:"F"},{c:"KeyG",l:"G"},{c:"KeyH",l:"H"},{c:"KeyJ",l:"J"},{c:"KeyK",l:"K"},{c:"KeyL",l:"L"},{c:"Semicolon",l:";"},{c:"Quote",l:"'"},{c:"Enter",l:"Enter",w:"w-225"}],
     [{c:"ShiftLeft",l:"Shift",w:"w-225"},{c:"KeyZ",l:"Z"},{c:"KeyX",l:"X"},{c:"KeyC",l:"C"},{c:"KeyV",l:"V"},{c:"KeyB",l:"B"},{c:"KeyN",l:"N"},{c:"KeyM",l:"M"},{c:"Comma",l:","},{c:"Period",l:"."},{c:"Slash",l:"/"},{c:"ShiftRight",l:"Shift",w:"w-275"}],
-    [{c:"ControlLeft",l:"Ctrl",w:"w-125"},{c:"MetaLeft",l:"Win",w:"w-125"},{c:"AltLeft",l:"Alt",w:"w-125"},{c:"Space",l:"Spacebar",w:"w-space"},{c:"AltRight",l:"Alt",w:"w-125"},{c:"ControlRight",l:"Ctrl",w:"w-125"},{c:"ArrowLeft",l:"←"},{c:"ArrowUp",l:"↑"},{c:"ArrowDown",l:"↓"},{c:"ArrowRight",l:"→"}]
+    [{c:"ControlLeft",l:"Ctrl",w:"w-125"},{c:"MetaLeft",l:"Win",w:"w-125"},{c:"AltLeft",l:"Alt",w:"w-125"},{c:"Space",l:"Spacebar",w:"w-space"},{c:"AltRight",l:"Alt",w:"w-125"},{c:"ControlRight",l:"Ctrl",w:"w-125"},{c:"ArrowLeft",l:"\u2190"},{c:"ArrowUp",l:"\u2191"},{c:"ArrowDown",l:"\u2193"},{c:"ArrowRight",l:"\u2192"}]
   ];
   var KB_MAC = [
     [{c:"Escape",l:"esc"},{c:"F1",l:"F1"},{c:"F2",l:"F2"},{c:"F3",l:"F3"},{c:"F4",l:"F4"},{c:"F5",l:"F5"},{c:"F6",l:"F6"},{c:"F7",l:"F7"},{c:"F8",l:"F8"},{c:"F9",l:"F9"},{c:"F10",l:"F10"},{c:"F11",l:"F11"},{c:"F12",l:"F12"}],
@@ -1368,7 +1369,7 @@
     [{c:"Tab",l:"tab",w:"w-150"},{c:"KeyQ",l:"Q"},{c:"KeyW",l:"W"},{c:"KeyE",l:"E"},{c:"KeyR",l:"R"},{c:"KeyT",l:"T"},{c:"KeyY",l:"Y"},{c:"KeyU",l:"U"},{c:"KeyI",l:"I"},{c:"KeyO",l:"O"},{c:"KeyP",l:"P"},{c:"BracketLeft",l:"["},{c:"BracketRight",l:"]"},{c:"Backslash",l:"\\",w:"w-125"}],
     [{c:"CapsLock",l:"caps",w:"w-175"},{c:"KeyA",l:"A"},{c:"KeyS",l:"S"},{c:"KeyD",l:"D"},{c:"KeyF",l:"F"},{c:"KeyG",l:"G"},{c:"KeyH",l:"H"},{c:"KeyJ",l:"J"},{c:"KeyK",l:"K"},{c:"KeyL",l:"L"},{c:"Semicolon",l:";"},{c:"Quote",l:"'"},{c:"Enter",l:"return",w:"w-225"}],
     [{c:"ShiftLeft",l:"shift",w:"w-225"},{c:"KeyZ",l:"Z"},{c:"KeyX",l:"X"},{c:"KeyC",l:"C"},{c:"KeyV",l:"V"},{c:"KeyB",l:"B"},{c:"KeyN",l:"N"},{c:"KeyM",l:"M"},{c:"Comma",l:","},{c:"Period",l:"."},{c:"Slash",l:"/"},{c:"ShiftRight",l:"shift",w:"w-275"}],
-    [{c:"ControlLeft",l:"control",w:"w-125"},{c:"AltLeft",l:"option ⌥",w:"w-125"},{c:"MetaLeft",l:"command ⌘",w:"w-150"},{c:"Space",l:"space",w:"w-space"},{c:"MetaRight",l:"command ⌘",w:"w-150"},{c:"AltRight",l:"option ⌥",w:"w-125"},{c:"ArrowLeft",l:"←"},{c:"ArrowUp",l:"↑"},{c:"ArrowDown",l:"↓"},{c:"ArrowRight",l:"→"}]
+    [{c:"ControlLeft",l:"control",w:"w-125"},{c:"AltLeft",l:"option \u2325",w:"w-125"},{c:"MetaLeft",l:"command \u2318",w:"w-150"},{c:"Space",l:"space",w:"w-space"},{c:"MetaRight",l:"command \u2318",w:"w-150"},{c:"AltRight",l:"option \u2325",w:"w-125"},{c:"ArrowLeft",l:"\u2190"},{c:"ArrowUp",l:"\u2191"},{c:"ArrowDown",l:"\u2193"},{c:"ArrowRight",l:"\u2192"}]
   ];
   var KB_NUM = [
     [{c:"Home",l:"Home"},{c:"End",l:"End"},{c:"PageUp",l:"PgUp"},{c:"PageDown",l:"PgDn"}],
@@ -1486,7 +1487,7 @@
     }
     var btn = document.getElementById("hh-btn-music");
     if (btn) {
-      btn.textContent = "🎶 Muzik & Bass (1 Minit)";
+      btn.textContent = "\uD83C\uDFB6 Muzik & Bass (1 Minit)";
       btn.style.background = "";
       btn.style.borderColor = "";
     }
@@ -1589,7 +1590,7 @@
       hs.start(t); hs.stop(t + 0.06);
     }
 
-    // 3. Warm Resonant Bassline (87Hz-220Hz harmonics — #1 zone for detecting blown laptop bass!)
+    // 3. Warm Resonant Bassline (87Hz-220Hz harmonics \u2014 #1 zone for detecting blown laptop bass!)
     var bassPattern = (phase === 2)
       ? [1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 2, 0]
       : [1, 0, 2, 0, 1, 0, 2, 1, 1, 0, 2, 0, 1, 2, 0, 1];
@@ -1690,7 +1691,7 @@
     if (btn) {
       btn.style.background = "#dc2626";
       btn.style.borderColor = "#dc2626";
-      btn.textContent = "⏹️ Henti Muzik (1:00)";
+      btn.textContent = "\u23F9\uFE0F Henti Muzik (1:00)";
     }
 
     function pumpAudio() {
@@ -1702,7 +1703,7 @@
       }
       if (musicState.step >= totalSteps && ctx.currentTime >= musicState.startTime + 60.1) {
         stopMusicInternal(true);
-        if (msg) msg.textContent = "✓ Ujian Muzik & Bass 1 Minit selesai! Tandakan LULUS atau ROSAK.";
+        if (msg) msg.textContent = "\u2713 Ujian Muzik & Bass 1 Minit selesai! Tandakan LULUS atau ROSAK.";
       }
     }
     function updateMusicUi() {
@@ -1711,15 +1712,15 @@
       var rem = Math.max(0, Math.ceil(60 - el));
       var mm = Math.floor(rem / 60);
       var ss = rem % 60;
-      if (btn) btn.textContent = "⏹️ Henti Muzik (" + mm + ":" + (ss < 10 ? "0" + ss : ss) + ")";
+      if (btn) btn.textContent = "\u23F9\uFE0F Henti Muzik (" + mm + ":" + (ss < 10 ? "0" + ss : ss) + ")";
       if (pb) pb.style.width = Math.min(100, (el / 60) * 100).toFixed(1) + "%";
       if (msg) {
-        if (el < 15) msg.textContent = "🎶 Fasa 1/4: Rentak Muzik Penuh & Bass Punch (Dengar kejernihan speaker)...";
-        else if (el < 30) msg.textContent = "🎸 Fasa 2/4: Ujian Bass Berat 60Hz–200Hz (Kesan jika membran speaker pecah/bergetar)...";
-        else if (el < 35) msg.textContent = "🎧 Fasa 3/4: Muzik & Bass → SPEAKER KIRI (L) sahaja...";
-        else if (el < 40) msg.textContent = "🎧 Fasa 3/4: Muzik & Bass → SPEAKER KANAN (R) sahaja...";
-        else if (el < 45) msg.textContent = "🎧 Fasa 3/4: Imbangan Stereo Penuh Kiri + Kanan...";
-        else msg.textContent = "🔥 Fasa 4/4: Klimaks Bass + Vokal Mid + Treble Maksima (Ujian puncak)...";
+        if (el < 15) msg.textContent = "\uD83C\uDFB6 Fasa 1/4: Rentak Muzik Penuh & Bass Punch (Dengar kejernihan speaker)...";
+        else if (el < 30) msg.textContent = "\uD83C\uDFB8 Fasa 2/4: Ujian Bass Berat 60Hz\u2013200Hz (Kesan jika membran speaker pecah/bergetar)...";
+        else if (el < 35) msg.textContent = "\uD83C\uDFA7 Fasa 3/4: Muzik & Bass \u2192 SPEAKER KIRI (L) sahaja...";
+        else if (el < 40) msg.textContent = "\uD83C\uDFA7 Fasa 3/4: Muzik & Bass \u2192 SPEAKER KANAN (R) sahaja...";
+        else if (el < 45) msg.textContent = "\uD83C\uDFA7 Fasa 3/4: Imbangan Stereo Penuh Kiri + Kanan...";
+        else msg.textContent = "\uD83D\uDD25 Fasa 4/4: Klimaks Bass + Vokal Mid + Treble Maksima (Ujian puncak)...";
       }
     }
 
@@ -1748,7 +1749,7 @@
   window.hhPlaySweep = function() {
     stopMusicInternal(true);
     var ctx = getAudio();
-    document.getElementById("hh-audio-msg").textContent = "Bass Sweep 120Hz → 1800Hz (Dengar jika pecah)...";
+    document.getElementById("hh-audio-msg").textContent = "Bass Sweep 120Hz \u2192 1800Hz (Dengar jika pecah)...";
     var o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
     o.frequency.setValueAtTime(120, t);
     o.frequency.exponentialRampToValueAtTime(1800, t + 1.5);
@@ -1767,7 +1768,7 @@
     if (st.tp.ghostCount > 0) {
       var gb = document.getElementById("hh-tp-ghost");
       gb.className = "hh-badge hh-b-warn";
-      gb.textContent = "⚠️ Ghost-Click (" + st.tp.ghostCount + "x)";
+      gb.textContent = "\u26A0\uFE0F Ghost-Click (" + st.tp.ghostCount + "x)";
     }
     if (st.tp.l && st.tp.r && st.tp.s && st.checks.trackpad === "pending") {
       st.checks.trackpad = st.tp.ghostCount > 0 ? "warn" : "pass";
@@ -1798,13 +1799,13 @@
       stream = null;
       if (micRaf) cancelAnimationFrame(micRaf);
       vid.style.display = "none"; snap.style.display = "none"; ph.style.display = "block";
-      btn.textContent = "📷 Hidupkan Kamera & Mic";
+      btn.textContent = "\uD83D\uDCF7 Hidupkan Kamera & Mic";
       return;
     }
     navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function(s) {
       stream = s;
       vid.srcObject = s; vid.style.display = "block"; ph.style.display = "none"; snap.style.display = "inline-flex";
-      btn.textContent = "⏹️ Matikan Kamera & Mic";
+      btn.textContent = "\u23F9\uFE0F Matikan Kamera & Mic";
       msg.textContent = "Kamera aktif! Cuba bercakap untuk uji mikrofon.";
       if (st.checks.webcam === "pending") { st.checks.webcam = "pass"; st.details.webcam = "Kamera hadapan berfungsi jelas"; }
       var ctx = getAudio(), src = ctx.createMediaStreamSource(s), an = ctx.createAnalyser();
@@ -1861,7 +1862,7 @@
   function updPixel() {
     var ov = document.getElementById("hh-pixel-overlay"), h = document.getElementById("hh-pixel-hint");
     ov.style.background = PX[pxIdx].bg;
-    h.innerHTML = "<strong>" + PX[pxIdx].n + " (" + (pxIdx + 1) + "/6)</strong><br />Klik atau tekan Space untuk tukar warna • Esc untuk keluar";
+    h.innerHTML = "<strong>" + PX[pxIdx].n + " (" + (pxIdx + 1) + "/6)</strong><br />Klik atau tekan Space untuk tukar warna \u2022 Esc untuk keluar";
     h.style.opacity = "1";
     clearTimeout(window._hhPxT);
     window._hhPxT = setTimeout(function() { h.style.opacity = "0.15"; }, 1700);
@@ -1884,7 +1885,7 @@
       return '<div class="' + cls + '">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;">' +
           '<strong style="font-size:12.5px;">' + esc(p.name) + '</strong>' +
-          (p.audioBtn ? '<button type="button" class="hh-btn hh-btn-sm" style="padding:2px 7px;" onclick="hhPlayTone(-1);setTimeout(function(){hhPlayTone(1)},600)">🔊 Bunyi</button>' : '') +
+          (p.audioBtn ? '<button type="button" class="hh-btn hh-btn-sm" style="padding:2px 7px;" onclick="hhPlayTone(-1);setTimeout(function(){hhPlayTone(1)},600)">\uD83D\uDD0A Bunyi</button>' : '') +
         '</div>' +
         '<span style="font-size:11px;color:#64748b;">' + esc(p.hint) + '</span>' +
         '<div class="hh-seg" style="align-self:flex-start;">' +
@@ -1908,15 +1909,15 @@
   };
   window.hhHandleUsbVerify = function(files) {
     if (files && files.length) {
-      document.getElementById("hh-port-live-msg").textContent = "✓ Fail dari USB (\"" + files[0].name + "\") berjaya dibaca! Port USB seterusnya ditanda LULUS.";
+      document.getElementById("hh-port-live-msg").textContent = "\u2713 Fail dari USB (\"" + files[0].name + "\") berjaya dibaca! Port USB seterusnya ditanda LULUS.";
       var nxt = ["usba_1","usba_2","usba_3","usbc_1","usbc_2"].find(function(k) { return st.ports[k] === "pending"; });
       if (nxt) hhSetPort(nxt, "pass");
     }
   };
   window.hhCheckDualScreen = function() {
     var msg = document.getElementById("hh-port-live-msg");
-    if (window.screen && window.screen.isExtended) { hhSetPort("hdmi", "pass"); msg.textContent = "✓ Skrin monitor kedua dikesan secara live!"; }
-    else msg.textContent = "ℹ️ Tiada skrin Extended dikesan. Jika monitor guna mod Duplicate, klik LULUS pada Port HDMI.";
+    if (window.screen && window.screen.isExtended) { hhSetPort("hdmi", "pass"); msg.textContent = "\u2713 Skrin monitor kedua dikesan secara live!"; }
+    else msg.textContent = "\u2139\uFE0F Tiada skrin Extended dikesan. Jika monitor guna mod Duplicate, klik LULUS pada Port HDMI.";
   };
 
   // 8. Photos
@@ -1951,7 +1952,7 @@
     document.getElementById("hh-photo-grid").innerHTML = st.photos.map(function(p) {
       var opts = PHOTO_CATS.map(function(c) { return '<option value="' + esc(c) + '"' + (p.cat === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join("");
       return '<div class="hh-photo-card">' +
-        '<div class="hh-photo-wrap"><img src="' + p.url + '" alt="Bukti" /><button type="button" class="hh-photo-del" onclick="hhDelPhoto(\'' + p.id + '\')">✕</button></div>' +
+        '<div class="hh-photo-wrap"><img src="' + p.url + '" alt="Bukti" /><button type="button" class="hh-photo-del" onclick="hhDelPhoto(\'' + p.id + '\')">\u2715</button></div>' +
         '<div style="padding:8px;display:grid;gap:6px;">' +
           '<select class="hh-input" style="font-size:11.5px;padding:5px;" onchange="hhUpdPhoto(\'' + p.id + '\',\'cat\',this.value)">' + opts + '</select>' +
           '<input class="hh-input" style="font-size:11.5px;padding:5px;" placeholder="Catatan gambar..." value="' + esc(p.cap) + '" oninput="hhUpdPhoto(\'' + p.id + '\',\'cap\',this.value)" />' +
@@ -1978,7 +1979,7 @@
   };
   window.hhUpdDetail = function(id, v) { st.details[id] = v; renderPrintRows(); };
   window.hhPassAllRemaining = function() {
-    ITEMS.forEach(function(i) { if (st.checks[i.id] === "pending") { st.checks[i.id] = "pass"; st.details[i.id] = "Telah disemak — Lulus"; } });
+    ITEMS.forEach(function(i) { if (st.checks[i.id] === "pending") { st.checks[i.id] = "pass"; st.details[i.id] = "Telah disemak \u2014 Lulus"; } });
     renderChecklist();
   };
 
@@ -2005,7 +2006,7 @@
       if (s === "fail") fail++;
       if (s === "warn") warn++;
       var extra = (s === "fail" || s === "warn")
-        ? '<div style="display:flex;gap:6px;margin-top:6px;"><input class="hh-input" style="font-size:11.5px;padding:4px 8px;" placeholder="Catatan isu..." value="' + esc(st.details[i.id] !== "-" ? st.details[i.id] : "") + '" oninput="hhUpdDetail(\'' + i.id + '\',this.value)" /><button type="button" class="hh-btn hh-btn-sm" onclick="hhOpenPhotos(\'' + i.cat + '\')">📸 Gambar</button></div>'
+        ? '<div style="display:flex;gap:6px;margin-top:6px;"><input class="hh-input" style="font-size:11.5px;padding:4px 8px;" placeholder="Catatan isu..." value="' + esc(st.details[i.id] !== "-" ? st.details[i.id] : "") + '" oninput="hhUpdDetail(\'' + i.id + '\',this.value)" /><button type="button" class="hh-btn hh-btn-sm" onclick="hhOpenPhotos(\'' + i.cat + '\')">\uD83D\uDCF8 Gambar</button></div>'
         : '';
       return '<div style="border:1px solid #dbe3ee;border-radius:9px;padding:10px 12px;background:#f8fafc;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
@@ -2032,7 +2033,7 @@
       sum.textContent = "ADA ISU (" + fail + ")"; sum.style.color = "#dc2626";
       pb.innerHTML = '<span class="hh-badge hh-b-fail">ISU PERKAKASAN DIKESAN (' + fail + ')</span>';
     } else if (done === ITEMS.length) {
-      sum.textContent = warn > 0 ? "LULUS + CATATAN" : "LULUS PENUH ✓";
+      sum.textContent = warn > 0 ? "LULUS + CATATAN" : "LULUS PENUH \u2713";
       sum.style.color = warn > 0 ? "#d97706" : "#059669";
       pb.innerHTML = '<span class="hh-badge ' + (warn > 0 ? 'hh-b-warn' : 'hh-b-pass') + '">' + (warn > 0 ? 'LULUS DENGAN CATATAN' : 'SEMUA KOMPONEN LULUS') + '</span>';
     } else {
