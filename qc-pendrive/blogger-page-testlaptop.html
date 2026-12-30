@@ -791,10 +791,16 @@
         </div>
         <span class="hh-badge hh-b-muted" id="hh-pill-speaker">BELUM DIUJI</span>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;">
+      <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;">
         <button type="button" class="hh-btn" onclick="hhPlayTone(-1)">🔊 Speaker Kiri (L)</button>
         <button type="button" class="hh-btn" onclick="hhPlayTone(1)">🔊 Speaker Kanan (R)</button>
         <button type="button" class="hh-btn" onclick="hhPlaySweep()">🎵 Bass Sweep (Cek Pecah)</button>
+        <button type="button" class="hh-btn hh-btn-dark" id="hh-btn-music" onclick="hhToggleMusic()">🎶 Muzik &amp; Bass (1 Minit)</button>
+      </div>
+      <div id="hh-music-prog-wrap" style="display:none;margin-bottom:10px;">
+        <div style="height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
+          <div id="hh-music-prog-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#059669,#10b981);transition:width 0.25s linear;"></div>
+        </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px solid #f1f5f9;">
         <span id="hh-audio-msg" style="font-size:12px;color:#64748b;">Klik butang di atas untuk dengar bunyi ujian.</span>
@@ -1445,14 +1451,285 @@
     if (el) el.classList.remove("active");
   });
 
-  // 3. Speaker Audio
+  // 3. Speaker Audio + 1-Minute Musical Bass & Stereo Diagnostic
   var actx = null;
+  var musicState = { playing: false, timer: null, uiTimer: null, master: null, noiseBuf: null, startTime: 0, duration: 60, nextStepTime: 0, step: 0 };
   function getAudio() {
     if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === "suspended") actx.resume();
     return actx;
   }
+  function getNoiseBuffer(ctx) {
+    if (musicState.noiseBuf && musicState.noiseBuf.sampleRate === ctx.sampleRate) return musicState.noiseBuf;
+    var len = Math.floor(ctx.sampleRate * 0.25);
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    musicState.noiseBuf = buf;
+    return buf;
+  }
+  function stopMusicInternal(silentMsg) {
+    if (!musicState.playing) return;
+    musicState.playing = false;
+    if (musicState.timer) { clearInterval(musicState.timer); musicState.timer = null; }
+    if (musicState.uiTimer) { clearInterval(musicState.uiTimer); musicState.uiTimer = null; }
+    if (musicState.master && actx) {
+      try {
+        var now = actx.currentTime;
+        musicState.master.gain.cancelScheduledValues(now);
+        musicState.master.gain.setValueAtTime(Math.max(0.0001, musicState.master.gain.value || 0.8), now);
+        musicState.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+        var oldMaster = musicState.master;
+        setTimeout(function() { try { oldMaster.disconnect(); } catch (e) {} }, 120);
+      } catch (e) {}
+      musicState.master = null;
+    }
+    var btn = document.getElementById("hh-btn-music");
+    if (btn) {
+      btn.textContent = "🎶 Muzik & Bass (1 Minit)";
+      btn.style.background = "";
+      btn.style.borderColor = "";
+    }
+    var pw = document.getElementById("hh-music-prog-wrap");
+    var pb = document.getElementById("hh-music-prog-bar");
+    if (pw) pw.style.display = "none";
+    if (pb) pb.style.width = "0%";
+    if (!silentMsg) {
+      var msg = document.getElementById("hh-audio-msg");
+      if (msg) msg.textContent = "Ujian muzik 1 minit dihentikan. Tandakan LULUS jika bunyi bersih & tidak pecah.";
+    }
+  }
+  function connectWithPan(ctx, srcNode, destNode, panVal) {
+    if (ctx.createStereoPanner && typeof panVal === "number" && panVal !== 0) {
+      var p = ctx.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, panVal));
+      srcNode.connect(p);
+      p.connect(destNode);
+    } else {
+      srcNode.connect(destNode);
+    }
+  }
+  function scheduleMusicStep(ctx, dest, step, t, stepDur) {
+    var elapsed = step * stepDur;
+    var bar = Math.floor(step / 16) % 4;
+    var s = step % 16;
+    var phase = elapsed < 15 ? 1 : (elapsed < 30 ? 2 : (elapsed < 45 ? 3 : 4));
+
+    // In Phase 3 (30s-45s), alternate Left only -> Right only -> Stereo every ~5s
+    var stagePan = 0;
+    if (phase === 3) {
+      var sub = elapsed - 30;
+      stagePan = sub < 5 ? -0.95 : (sub < 10 ? 0.95 : 0);
+    }
+
+    var bassRoots = [55.00, 43.65, 65.41, 49.00]; // A1, F1, C2, G1
+    var chords = [
+      [220.00, 261.63, 329.63, 392.00], // Am7
+      [174.61, 220.00, 261.63, 329.63], // Fmaj7
+      [261.63, 329.63, 392.00, 493.88], // Cmaj7
+      [196.00, 246.94, 293.66, 392.00]  // G6
+    ];
+    var arps = [
+      [440.00, 523.25, 659.25, 783.99, 880.00, 783.99, 659.25, 523.25],
+      [349.23, 440.00, 523.25, 659.25, 880.00, 659.25, 523.25, 440.00],
+      [523.25, 659.25, 783.99, 987.77, 1046.50, 987.77, 783.99, 659.25],
+      [392.00, 493.88, 587.33, 783.99, 880.00, 783.99, 587.33, 493.88]
+    ];
+
+    // 1. Punchy Bass Kick (exposes loose speaker cones & rattling woofers at 52Hz-175Hz)
+    var isKick = (s === 0 || s === 4 || s === 8 || s === 12 || (phase >= 2 && s === 10) || (phase === 4 && s === 14));
+    if (isKick) {
+      var ko = ctx.createOscillator(), kg = ctx.createGain();
+      ko.type = "sine";
+      var kStartFreq = phase === 2 ? 190 : 170;
+      ko.frequency.setValueAtTime(kStartFreq, t);
+      ko.frequency.exponentialRampToValueAtTime(52, t + 0.09);
+      kg.gain.setValueAtTime(0.001, t);
+      kg.gain.linearRampToValueAtTime(phase === 2 ? 0.68 : 0.58, t + 0.006);
+      kg.gain.exponentialRampToValueAtTime(0.001, t + 0.23);
+      ko.connect(kg);
+      connectWithPan(ctx, kg, dest, stagePan);
+      ko.start(t); ko.stop(t + 0.24);
+
+      // Upper-bass body punch (95-140Hz) so thin laptop speakers physically vibrate
+      var kb = ctx.createOscillator(), kbg = ctx.createGain();
+      kb.type = "triangle";
+      kb.frequency.setValueAtTime(145, t);
+      kb.frequency.exponentialRampToValueAtTime(72, t + 0.08);
+      kbg.gain.setValueAtTime(0.001, t);
+      kbg.gain.linearRampToValueAtTime(0.32, t + 0.005);
+      kbg.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      kb.connect(kbg);
+      connectWithPan(ctx, kbg, dest, stagePan);
+      kb.start(t); kb.stop(t + 0.15);
+    }
+
+    // 2. Crisp Snare & Hi-Hat (tests tweeter clarity & high-frequency sibilance/crackle)
+    if (s === 4 || s === 12) {
+      var ns = ctx.createBufferSource();
+      ns.buffer = getNoiseBuffer(ctx);
+      var sf = ctx.createBiquadFilter(), sg = ctx.createGain();
+      sf.type = "bandpass"; sf.frequency.value = 1850; sf.Q.value = 0.9;
+      sg.gain.setValueAtTime(0.24, t);
+      sg.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      ns.connect(sf); sf.connect(sg);
+      connectWithPan(ctx, sg, dest, stagePan);
+      ns.start(t); ns.stop(t + 0.16);
+    }
+    if (s % 2 === 0 || (phase === 4 && s % 2 === 1)) {
+      var hs = ctx.createBufferSource();
+      hs.buffer = getNoiseBuffer(ctx);
+      var hf = ctx.createBiquadFilter(), hg = ctx.createGain();
+      hf.type = "highpass"; hf.frequency.value = 6200;
+      var hVol = (s % 4 === 2) ? 0.13 : 0.06;
+      hg.gain.setValueAtTime(hVol, t);
+      hg.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+      hs.connect(hf); hf.connect(hg);
+      connectWithPan(ctx, hg, dest, stagePan || ((s % 4 === 2) ? 0.25 : -0.25));
+      hs.start(t); hs.stop(t + 0.06);
+    }
+
+    // 3. Warm Resonant Bassline (87Hz-220Hz harmonics — #1 zone for detecting blown laptop bass!)
+    var bassPattern = (phase === 2)
+      ? [1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 2, 0]
+      : [1, 0, 2, 0, 1, 0, 2, 1, 1, 0, 2, 0, 1, 2, 0, 1];
+    var bp = bassPattern[s];
+    if (bp > 0) {
+      var root = bassRoots[bar] * (bp === 2 ? 2 : 1);
+      // Audible upper octave (87Hz-260Hz) + rich saw filter
+      var bo = ctx.createOscillator(), bf = ctx.createBiquadFilter(), bg = ctx.createGain();
+      bo.type = "sawtooth";
+      bo.frequency.setValueAtTime(root * 2, t);
+      bf.type = "lowpass";
+      bf.frequency.setValueAtTime(phase === 2 ? 560 : 440, t);
+      bf.frequency.exponentialRampToValueAtTime(170, t + stepDur * 1.6);
+      bf.Q.value = phase === 2 ? 3.2 : 2.2;
+      var bDur = (phase === 2 && (s === 0 || s === 8)) ? stepDur * 2.1 : stepDur * 1.45;
+      bg.gain.setValueAtTime(0.001, t);
+      bg.gain.linearRampToValueAtTime(phase === 2 ? 0.34 : 0.25, t + 0.012);
+      bg.gain.exponentialRampToValueAtTime(0.001, t + bDur);
+      bo.connect(bf); bf.connect(bg);
+      connectWithPan(ctx, bg, dest, stagePan);
+      bo.start(t); bo.stop(t + bDur + 0.02);
+    }
+
+    // 4. Polyphonic Warm Chords (intermodulation test: bass + mids together expose rubbing voice coils)
+    if (s === 0 || s === 6 || s === 12) {
+      var cNotes = chords[bar];
+      var cDur = (s === 12) ? stepDur * 3.6 : stepDur * 4.8;
+      for (var ci = 0; ci < cNotes.length; ci++) {
+        var co = ctx.createOscillator(), cg = ctx.createGain();
+        co.type = "triangle";
+        co.frequency.setValueAtTime(cNotes[ci], t);
+        cg.gain.setValueAtTime(0.001, t);
+        cg.gain.linearRampToValueAtTime(0.075, t + 0.025);
+        cg.gain.exponentialRampToValueAtTime(0.001, t + cDur);
+        co.connect(cg);
+        var cPan = stagePan !== 0 ? stagePan : (ci % 2 === 0 ? -0.35 : 0.35);
+        connectWithPan(ctx, cg, dest, cPan);
+        co.start(t); co.stop(t + cDur + 0.02);
+      }
+    }
+
+    // 5. Stereo Melodic Lead Arpeggio (clear musical melody + stereo separation check)
+    if (phase !== 2 || s % 4 === 0) {
+      if (s % 2 === 0) {
+        var arpNote = arps[bar][(s / 2) % 8];
+        var lo = ctx.createOscillator(), lf = ctx.createBiquadFilter(), lg = ctx.createGain();
+        lo.type = "triangle";
+        lo.frequency.setValueAtTime(arpNote, t);
+        lf.type = "lowpass"; lf.frequency.value = 2600;
+        lg.gain.setValueAtTime(0.001, t);
+        lg.gain.linearRampToValueAtTime(phase === 4 ? 0.14 : 0.11, t + 0.01);
+        lg.gain.exponentialRampToValueAtTime(0.001, t + stepDur * 1.8);
+        lo.connect(lf); lf.connect(lg);
+        var lPan = stagePan !== 0 ? stagePan : Math.sin(step * 0.45) * 0.65;
+        connectWithPan(ctx, lg, dest, lPan);
+        lo.start(t); lo.stop(t + stepDur * 1.85);
+      }
+    }
+  }
+  window.hhToggleMusic = function() {
+    if (musicState.playing) {
+      stopMusicInternal(false);
+      return;
+    }
+    var ctx = getAudio();
+    var master = ctx.createGain();
+    master.gain.setValueAtTime(0.88, ctx.currentTime);
+
+    // Master limiter/compressor prevents digital clipping so any distortion heard is 100% real speaker damage
+    if (ctx.createDynamicsCompressor) {
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.setValueAtTime(-6, ctx.currentTime);
+      comp.knee.setValueAtTime(10, ctx.currentTime);
+      comp.ratio.setValueAtTime(6, ctx.currentTime);
+      comp.attack.setValueAtTime(0.003, ctx.currentTime);
+      comp.release.setValueAtTime(0.15, ctx.currentTime);
+      master.connect(comp);
+      comp.connect(ctx.destination);
+    } else {
+      master.connect(ctx.destination);
+    }
+
+    var stepDur = 60 / 116 / 4; // 116 BPM 16th-note steps
+    var totalSteps = Math.round(60 / stepDur);
+    musicState.playing = true;
+    musicState.master = master;
+    musicState.duration = 60;
+    musicState.startTime = ctx.currentTime + 0.04;
+    musicState.nextStepTime = musicState.startTime;
+    musicState.step = 0;
+
+    var btn = document.getElementById("hh-btn-music");
+    var pw = document.getElementById("hh-music-prog-wrap");
+    var pb = document.getElementById("hh-music-prog-bar");
+    var msg = document.getElementById("hh-audio-msg");
+    if (pw) pw.style.display = "block";
+    if (pb) pb.style.width = "0%";
+    if (btn) {
+      btn.style.background = "#dc2626";
+      btn.style.borderColor = "#dc2626";
+      btn.textContent = "⏹️ Henti Muzik (1:00)";
+    }
+
+    function pumpAudio() {
+      if (!musicState.playing) return;
+      while (musicState.nextStepTime < ctx.currentTime + 0.32 && musicState.step < totalSteps) {
+        scheduleMusicStep(ctx, master, musicState.step, musicState.nextStepTime, stepDur);
+        musicState.nextStepTime += stepDur;
+        musicState.step++;
+      }
+      if (musicState.step >= totalSteps && ctx.currentTime >= musicState.startTime + 60.1) {
+        stopMusicInternal(true);
+        if (msg) msg.textContent = "✓ Ujian Muzik & Bass 1 Minit selesai! Tandakan LULUS atau ROSAK.";
+      }
+    }
+    function updateMusicUi() {
+      if (!musicState.playing) return;
+      var el = Math.max(0, Math.min(60, ctx.currentTime - musicState.startTime));
+      var rem = Math.max(0, Math.ceil(60 - el));
+      var mm = Math.floor(rem / 60);
+      var ss = rem % 60;
+      if (btn) btn.textContent = "⏹️ Henti Muzik (" + mm + ":" + (ss < 10 ? "0" + ss : ss) + ")";
+      if (pb) pb.style.width = Math.min(100, (el / 60) * 100).toFixed(1) + "%";
+      if (msg) {
+        if (el < 15) msg.textContent = "🎶 Fasa 1/4: Rentak Muzik Penuh & Bass Punch (Dengar kejernihan speaker)...";
+        else if (el < 30) msg.textContent = "🎸 Fasa 2/4: Ujian Bass Berat 60Hz–200Hz (Kesan jika membran speaker pecah/bergetar)...";
+        else if (el < 35) msg.textContent = "🎧 Fasa 3/4: Muzik & Bass → SPEAKER KIRI (L) sahaja...";
+        else if (el < 40) msg.textContent = "🎧 Fasa 3/4: Muzik & Bass → SPEAKER KANAN (R) sahaja...";
+        else if (el < 45) msg.textContent = "🎧 Fasa 3/4: Imbangan Stereo Penuh Kiri + Kanan...";
+        else msg.textContent = "🔥 Fasa 4/4: Klimaks Bass + Vokal Mid + Treble Maksima (Ujian puncak)...";
+      }
+    }
+
+    pumpAudio();
+    updateMusicUi();
+    musicState.timer = setInterval(pumpAudio, 110);
+    musicState.uiTimer = setInterval(updateMusicUi, 250);
+  };
   window.hhPlayTone = function(pan) {
+    stopMusicInternal(true);
     var ctx = getAudio();
     var notes = pan < 0 ? [440, 554.37, 659.25] : [523.25, 659.25, 783.99];
     document.getElementById("hh-audio-msg").textContent = pan < 0 ? "Membunyikan Speaker KIRI..." : "Membunyikan Speaker KANAN...";
@@ -1469,6 +1746,7 @@
     });
   };
   window.hhPlaySweep = function() {
+    stopMusicInternal(true);
     var ctx = getAudio();
     document.getElementById("hh-audio-msg").textContent = "Bass Sweep 120Hz → 1800Hz (Dengar jika pecah)...";
     var o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;

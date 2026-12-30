@@ -1092,10 +1092,16 @@
           </div>
           <span class="badge badge-neutral" id="status-pill-speaker">BELUM DIUJI</span>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
           <button type="button" onclick="playSpeakerTest(-1)">🔊 Speaker Kiri (L)</button>
           <button type="button" onclick="playSpeakerTest(1)">🔊 Speaker Kanan (R)</button>
           <button type="button" onclick="playBassSweep()">🎵 Bass &amp; Treble Sweep (Cek Pecah)</button>
+          <button type="button" class="btn-primary" id="btn-speaker-music" onclick="toggleSpeakerMusic()">🎶 Muzik &amp; Bass (1 Minit)</button>
+        </div>
+        <div id="speaker-music-prog-wrap" style="display:none;margin-bottom:10px;">
+          <div style="height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
+            <div id="speaker-music-prog-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#059669,#10b981);transition:width 0.25s linear;"></div>
+          </div>
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--surface-muted);">
           <span id="speaker-feedback" style="font-size:12px;color:var(--muted);">Klik butang di atas untuk membunyikan ujian.</span>
@@ -1974,8 +1980,9 @@ null
       if (keyEl) keyEl.classList.remove("active");
     });
 
-    // Speaker & Audio
+    // Speaker & Audio + 1-Minute Musical Bass & Stereo Diagnostic
     let audioCtx = null;
+    const spkMusic = { playing: false, timer: null, uiTimer: null, master: null, noiseBuf: null, startTime: 0, nextStepTime: 0, step: 0 };
     function ensureAudio() {
       if (!audioCtx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1985,7 +1992,271 @@ null
       return audioCtx;
     }
 
+    function getSpkNoise(ctx) {
+      if (spkMusic.noiseBuf && spkMusic.noiseBuf.sampleRate === ctx.sampleRate) return spkMusic.noiseBuf;
+      const len = Math.floor(ctx.sampleRate * 0.25);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      spkMusic.noiseBuf = buf;
+      return buf;
+    }
+
+    function stopSpeakerMusic(silentMsg) {
+      if (!spkMusic.playing) return;
+      spkMusic.playing = false;
+      if (spkMusic.timer) { clearInterval(spkMusic.timer); spkMusic.timer = null; }
+      if (spkMusic.uiTimer) { clearInterval(spkMusic.uiTimer); spkMusic.uiTimer = null; }
+      if (spkMusic.master && audioCtx) {
+        try {
+          const now = audioCtx.currentTime;
+          spkMusic.master.gain.cancelScheduledValues(now);
+          spkMusic.master.gain.setValueAtTime(Math.max(0.0001, spkMusic.master.gain.value || 0.8), now);
+          spkMusic.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+          const oldM = spkMusic.master;
+          setTimeout(() => { try { oldM.disconnect(); } catch (e) {} }, 120);
+        } catch (e) {}
+        spkMusic.master = null;
+      }
+      const btn = document.getElementById("btn-speaker-music");
+      if (btn) {
+        btn.textContent = "🎶 Muzik & Bass (1 Minit)";
+        btn.style.background = "";
+        btn.style.borderColor = "";
+        btn.style.color = "";
+      }
+      const pw = document.getElementById("speaker-music-prog-wrap");
+      const pb = document.getElementById("speaker-music-prog-bar");
+      if (pw) pw.style.display = "none";
+      if (pb) pb.style.width = "0%";
+      if (!silentMsg) {
+        const fb = document.getElementById("speaker-feedback");
+        if (fb) fb.textContent = "Ujian muzik 1 minit dihentikan. Tandakan LULUS jika bunyi bersih & tidak pecah.";
+      }
+    }
+
+    function connectSpkPan(ctx, src, dest, panVal) {
+      if (ctx.createStereoPanner && typeof panVal === "number" && panVal !== 0) {
+        const p = ctx.createStereoPanner();
+        p.pan.value = Math.max(-1, Math.min(1, panVal));
+        src.connect(p);
+        p.connect(dest);
+      } else {
+        src.connect(dest);
+      }
+    }
+
+    function scheduleSpkStep(ctx, dest, step, t, stepDur) {
+      const elapsed = step * stepDur;
+      const bar = Math.floor(step / 16) % 4;
+      const s = step % 16;
+      const phase = elapsed < 15 ? 1 : (elapsed < 30 ? 2 : (elapsed < 45 ? 3 : 4));
+      let stagePan = 0;
+      if (phase === 3) {
+        const sub = elapsed - 30;
+        stagePan = sub < 5 ? -0.95 : (sub < 10 ? 0.95 : 0);
+      }
+      const bassRoots = [55.00, 43.65, 65.41, 49.00];
+      const chords = [
+        [220.00, 261.63, 329.63, 392.00],
+        [174.61, 220.00, 261.63, 329.63],
+        [261.63, 329.63, 392.00, 493.88],
+        [196.00, 246.94, 293.66, 392.00]
+      ];
+      const arps = [
+        [440.00, 523.25, 659.25, 783.99, 880.00, 783.99, 659.25, 523.25],
+        [349.23, 440.00, 523.25, 659.25, 880.00, 659.25, 523.25, 440.00],
+        [523.25, 659.25, 783.99, 987.77, 1046.50, 987.77, 783.99, 659.25],
+        [392.00, 493.88, 587.33, 783.99, 880.00, 783.99, 587.33, 493.88]
+      ];
+
+      const isKick = (s === 0 || s === 4 || s === 8 || s === 12 || (phase >= 2 && s === 10) || (phase === 4 && s === 14));
+      if (isKick) {
+        const ko = ctx.createOscillator(), kg = ctx.createGain();
+        ko.type = "sine";
+        ko.frequency.setValueAtTime(phase === 2 ? 190 : 170, t);
+        ko.frequency.exponentialRampToValueAtTime(52, t + 0.09);
+        kg.gain.setValueAtTime(0.001, t);
+        kg.gain.linearRampToValueAtTime(phase === 2 ? 0.68 : 0.58, t + 0.006);
+        kg.gain.exponentialRampToValueAtTime(0.001, t + 0.23);
+        ko.connect(kg);
+        connectSpkPan(ctx, kg, dest, stagePan);
+        ko.start(t); ko.stop(t + 0.24);
+
+        const kb = ctx.createOscillator(), kbg = ctx.createGain();
+        kb.type = "triangle";
+        kb.frequency.setValueAtTime(145, t);
+        kb.frequency.exponentialRampToValueAtTime(72, t + 0.08);
+        kbg.gain.setValueAtTime(0.001, t);
+        kbg.gain.linearRampToValueAtTime(0.32, t + 0.005);
+        kbg.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        kb.connect(kbg);
+        connectSpkPan(ctx, kbg, dest, stagePan);
+        kb.start(t); kb.stop(t + 0.15);
+      }
+
+      if (s === 4 || s === 12) {
+        const ns = ctx.createBufferSource();
+        ns.buffer = getSpkNoise(ctx);
+        const sf = ctx.createBiquadFilter(), sg = ctx.createGain();
+        sf.type = "bandpass"; sf.frequency.value = 1850; sf.Q.value = 0.9;
+        sg.gain.setValueAtTime(0.24, t);
+        sg.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        ns.connect(sf); sf.connect(sg);
+        connectSpkPan(ctx, sg, dest, stagePan);
+        ns.start(t); ns.stop(t + 0.16);
+      }
+      if (s % 2 === 0 || (phase === 4 && s % 2 === 1)) {
+        const hs = ctx.createBufferSource();
+        hs.buffer = getSpkNoise(ctx);
+        const hf = ctx.createBiquadFilter(), hg = ctx.createGain();
+        hf.type = "highpass"; hf.frequency.value = 6200;
+        hg.gain.setValueAtTime((s % 4 === 2) ? 0.13 : 0.06, t);
+        hg.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+        hs.connect(hf); hf.connect(hg);
+        connectSpkPan(ctx, hg, dest, stagePan || ((s % 4 === 2) ? 0.25 : -0.25));
+        hs.start(t); hs.stop(t + 0.06);
+      }
+
+      const bassPattern = (phase === 2)
+        ? [1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 2, 0]
+        : [1, 0, 2, 0, 1, 0, 2, 1, 1, 0, 2, 0, 1, 2, 0, 1];
+      const bp = bassPattern[s];
+      if (bp > 0) {
+        const root = bassRoots[bar] * (bp === 2 ? 2 : 1);
+        const bo = ctx.createOscillator(), bf = ctx.createBiquadFilter(), bg = ctx.createGain();
+        bo.type = "sawtooth";
+        bo.frequency.setValueAtTime(root * 2, t);
+        bf.type = "lowpass";
+        bf.frequency.setValueAtTime(phase === 2 ? 560 : 440, t);
+        bf.frequency.exponentialRampToValueAtTime(170, t + stepDur * 1.6);
+        bf.Q.value = phase === 2 ? 3.2 : 2.2;
+        const bDur = (phase === 2 && (s === 0 || s === 8)) ? stepDur * 2.1 : stepDur * 1.45;
+        bg.gain.setValueAtTime(0.001, t);
+        bg.gain.linearRampToValueAtTime(phase === 2 ? 0.34 : 0.25, t + 0.012);
+        bg.gain.exponentialRampToValueAtTime(0.001, t + bDur);
+        bo.connect(bf); bf.connect(bg);
+        connectSpkPan(ctx, bg, dest, stagePan);
+        bo.start(t); bo.stop(t + bDur + 0.02);
+      }
+
+      if (s === 0 || s === 6 || s === 12) {
+        const cNotes = chords[bar];
+        const cDur = (s === 12) ? stepDur * 3.6 : stepDur * 4.8;
+        for (let ci = 0; ci < cNotes.length; ci++) {
+          const co = ctx.createOscillator(), cg = ctx.createGain();
+          co.type = "triangle";
+          co.frequency.setValueAtTime(cNotes[ci], t);
+          cg.gain.setValueAtTime(0.001, t);
+          cg.gain.linearRampToValueAtTime(0.075, t + 0.025);
+          cg.gain.exponentialRampToValueAtTime(0.001, t + cDur);
+          co.connect(cg);
+          connectSpkPan(ctx, cg, dest, stagePan !== 0 ? stagePan : (ci % 2 === 0 ? -0.35 : 0.35));
+          co.start(t); co.stop(t + cDur + 0.02);
+        }
+      }
+
+      if (phase !== 2 || s % 4 === 0) {
+        if (s % 2 === 0) {
+          const arpNote = arps[bar][(s / 2) % 8];
+          const lo = ctx.createOscillator(), lf = ctx.createBiquadFilter(), lg = ctx.createGain();
+          lo.type = "triangle";
+          lo.frequency.setValueAtTime(arpNote, t);
+          lf.type = "lowpass"; lf.frequency.value = 2600;
+          lg.gain.setValueAtTime(0.001, t);
+          lg.gain.linearRampToValueAtTime(phase === 4 ? 0.14 : 0.11, t + 0.01);
+          lg.gain.exponentialRampToValueAtTime(0.001, t + stepDur * 1.8);
+          lo.connect(lf); lf.connect(lg);
+          connectSpkPan(ctx, lg, dest, stagePan !== 0 ? stagePan : Math.sin(step * 0.45) * 0.65);
+          lo.start(t); lo.stop(t + stepDur * 1.85);
+        }
+      }
+    }
+
+    function toggleSpeakerMusic() {
+      if (spkMusic.playing) {
+        stopSpeakerMusic(false);
+        return;
+      }
+      try {
+        const ctx = ensureAudio();
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.88, ctx.currentTime);
+        if (ctx.createDynamicsCompressor) {
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.setValueAtTime(-6, ctx.currentTime);
+          comp.knee.setValueAtTime(10, ctx.currentTime);
+          comp.ratio.setValueAtTime(6, ctx.currentTime);
+          comp.attack.setValueAtTime(0.003, ctx.currentTime);
+          comp.release.setValueAtTime(0.15, ctx.currentTime);
+          master.connect(comp);
+          comp.connect(ctx.destination);
+        } else {
+          master.connect(ctx.destination);
+        }
+
+        const stepDur = 60 / 116 / 4;
+        const totalSteps = Math.round(60 / stepDur);
+        spkMusic.playing = true;
+        spkMusic.master = master;
+        spkMusic.startTime = ctx.currentTime + 0.04;
+        spkMusic.nextStepTime = spkMusic.startTime;
+        spkMusic.step = 0;
+
+        const btn = document.getElementById("btn-speaker-music");
+        const pw = document.getElementById("speaker-music-prog-wrap");
+        const pb = document.getElementById("speaker-music-prog-bar");
+        const fb = document.getElementById("speaker-feedback");
+        if (pw) pw.style.display = "block";
+        if (pb) pb.style.width = "0%";
+        if (btn) {
+          btn.style.background = "#dc2626";
+          btn.style.borderColor = "#dc2626";
+          btn.style.color = "#ffffff";
+          btn.textContent = "⏹️ Henti Muzik (1:00)";
+        }
+
+        const pump = () => {
+          if (!spkMusic.playing) return;
+          while (spkMusic.nextStepTime < ctx.currentTime + 0.32 && spkMusic.step < totalSteps) {
+            scheduleSpkStep(ctx, master, spkMusic.step, spkMusic.nextStepTime, stepDur);
+            spkMusic.nextStepTime += stepDur;
+            spkMusic.step++;
+          }
+          if (spkMusic.step >= totalSteps && ctx.currentTime >= spkMusic.startTime + 60.1) {
+            stopSpeakerMusic(true);
+            if (fb) fb.textContent = "✓ Ujian Muzik & Bass 1 Minit selesai! Tandakan LULUS atau ROSAK.";
+          }
+        };
+        const updUi = () => {
+          if (!spkMusic.playing) return;
+          const el = Math.max(0, Math.min(60, ctx.currentTime - spkMusic.startTime));
+          const rem = Math.max(0, Math.ceil(60 - el));
+          const mm = Math.floor(rem / 60);
+          const ss = rem % 60;
+          if (btn) btn.textContent = "⏹️ Henti Muzik (" + mm + ":" + (ss < 10 ? "0" + ss : ss) + ")";
+          if (pb) pb.style.width = Math.min(100, (el / 60) * 100).toFixed(1) + "%";
+          if (fb) {
+            if (el < 15) fb.textContent = "🎶 Fasa 1/4: Rentak Muzik Penuh & Bass Punch (Dengar kejernihan speaker)...";
+            else if (el < 30) fb.textContent = "🎸 Fasa 2/4: Ujian Bass Berat 60Hz–200Hz (Kesan jika membran speaker pecah/bergetar)...";
+            else if (el < 35) fb.textContent = "🎧 Fasa 3/4: Muzik & Bass → SPEAKER KIRI (L) sahaja...";
+            else if (el < 40) fb.textContent = "🎧 Fasa 3/4: Muzik & Bass → SPEAKER KANAN (R) sahaja...";
+            else if (el < 45) fb.textContent = "🎧 Fasa 3/4: Imbangan Stereo Penuh Kiri + Kanan...";
+            else fb.textContent = "🔥 Fasa 4/4: Klimaks Bass + Vokal Mid + Treble Maksima (Ujian puncak)...";
+          }
+        };
+
+        pump();
+        updUi();
+        spkMusic.timer = setInterval(pump, 110);
+        spkMusic.uiTimer = setInterval(updUi, 250);
+      } catch (err) {
+        document.getElementById("speaker-feedback").textContent = "Ralat Audio: " + err.message;
+      }
+    }
+
     function playSpeakerTest(panValue) {
+      stopSpeakerMusic(true);
       try {
         const ctx = ensureAudio();
         const notes = panValue < 0 ? [440, 554.37, 659.25] : [523.25, 659.25, 783.99];
@@ -2018,6 +2289,7 @@ null
     }
 
     function playBassSweep() {
+      stopSpeakerMusic(true);
       try {
         const ctx = ensureAudio();
         document.getElementById("speaker-feedback").textContent = "Ujian Sweep 120Hz → 1800Hz (Dengar jika ada getaran/pecah)...";
