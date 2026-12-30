@@ -15,11 +15,12 @@ dan boleh digunakan terus dari komputer atau USB Pendrive.
 ------------------------------------------------------------------------
 CARA GUNA PADA WINDOWS 10 / WINDOWS 11 (PC & LAPTOP)
 ------------------------------------------------------------------------
-1. Pastikan anda telah "Extract All / Unzip" folder ini terlebih dahulu.
-2. Double-click fail: `1-Klik-Test-Windows.bat`
-3. Klik "Yes" jika tetingkap UAC keluar supaya sistem dapat membaca sensor
+1. Double-click terus fail: `1-Klik-Test-Windows.bat` (boleh terus klik walaupun
+   masih di dalam fail ZIP, atau "Extract All" dahulu jika guna pada USB Pendrive
+   tanpa internet / Mod Offline).
+2. Klik "Yes" jika tetingkap UAC keluar supaya sistem dapat membaca sensor
    penuh kesihatan S.M.A.R.T. SSD (Health %, Suhu & Jam Penggunaan).
-4. Tunggu 4 - 7 saat. Pelayar web akan terbuka secara automatik memaparkan:
+3. Tunggu 4 - 7 saat. Pelayar web akan terbuka secara automatik memaparkan:
    - Battery Health %, Kapasiti Sebenar vs Asal & Cycle Count
    - SSD / HDD Health % + Performance % + Kelajuan Baca/Tulis (MB/s)
    - Spesifikasi penuh CPU, Grafik (GPU), pecahan slot RAM & Lesen Windows

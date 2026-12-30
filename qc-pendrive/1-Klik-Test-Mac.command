@@ -20,13 +20,11 @@ echo "  Sila tunggu 4 - 7 saat (Selamat & tiada perisian dipasang)."
 echo "===================================================================="
 echo ""
 
-if [ ! -f "$TEMPLATE_FILE" ]; then
-  echo "[RALAT] Fail template tidak dijumpai: $TEMPLATE_FILE"
-  read -r -p "Tekan Enter untuk keluar..."
-  exit 1
+HAS_TEMPLATE="false"
+if [ -f "$TEMPLATE_FILE" ]; then
+  HAS_TEMPLATE="true"
+  mkdir -p "$REPORTS_DIR"
 fi
-
-mkdir -p "$REPORTS_DIR"
 
 json_escape() {
   printf '%s' "${1:-}" | awk '
@@ -486,38 +484,50 @@ EOF
 SAFE_MODEL="$(printf '%s' "$MODEL" | tr -cs 'A-Za-z0-9_-' '_' | sed 's/^_//;s/_$//')"
 OUT_FILE="$REPORTS_DIR/Laporan-Diagnostik-${SAFE_MODEL}-${STAMP}.html"
 
-JSON_TMP="$JSON_TMP" awk '
-  /__QC_JSON_PAYLOAD__/ {
-    while ((getline line < ENVIRON["JSON_TMP"]) > 0) {
-      print line
+if [ "$HAS_TEMPLATE" = "true" ]; then
+  JSON_TMP="$JSON_TMP" awk '
+    /__QC_JSON_PAYLOAD__/ {
+      while ((getline line < ENVIRON["JSON_TMP"]) > 0) {
+        print line
+      }
+      close(ENVIRON["JSON_TMP"])
+      next
     }
-    close(ENVIRON["JSON_TMP"])
-    next
-  }
-  { print }
-' "$TEMPLATE_FILE" > "$OUT_FILE"
+    { print }
+  ' "$TEMPLATE_FILE" > "$OUT_FILE"
+fi
 
 ONLINE_URL="https://www.okcsjb.com/p/testlaptop.html"
-OPEN_TARGET="$OUT_FILE"
+OPEN_TARGET=""
+if [ "$HAS_TEMPLATE" = "true" ]; then
+  OPEN_TARGET="$OUT_FILE"
+fi
 
-if [ "$PING_OK" = "true" ] && command -v curl >/dev/null 2>&1; then
-  HTTP_CODE="$(curl -sIL -m 2 -o /dev/null -w "%{http_code}" "$ONLINE_URL" 2>/dev/null || echo "000")"
+ONLINE_REACHABLE="false"
+if command -v curl >/dev/null 2>&1; then
+  HTTP_CODE="$(curl -sIL -m 3 -o /dev/null -w "%{http_code}" "$ONLINE_URL" 2>/dev/null || echo "000")"
   if [ "$HTTP_CODE" = "200" ]; then
-    B64_PAYLOAD="$(tr -d '\n\r' < "$JSON_TMP" | base64 | tr -d '\n\r=' | tr '+/' '-_')"
-    JUMP_FILE="${TMPDIR:-/tmp}/hh_jump_okcsjb.html"
-    cat > "$JUMP_FILE" <<JEOF
+    ONLINE_REACHABLE="true"
+  fi
+fi
+
+if [ "$ONLINE_REACHABLE" = "true" ] || [ "$HAS_TEMPLATE" != "true" ]; then
+  B64_PAYLOAD="$(tr -d '\n\r' < "$JSON_TMP" | base64 | tr -d '\n\r=' | tr '+/' '-_')"
+  JUMP_FILE="${TMPDIR:-/tmp}/hh_jump_okcsjb.html"
+  cat > "$JUMP_FILE" <<JEOF
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>Membuka www.okcsjb.com...</title>
 <script>window.location.replace("${ONLINE_URL}#scan=${B64_PAYLOAD}");</script></head>
 <body style="font-family:sans-serif;padding:24px;">Membuka laporan penuh di <a href="${ONLINE_URL}#scan=${B64_PAYLOAD}">www.okcsjb.com/p/testlaptop.html</a>...</body></html>
 JEOF
-    OPEN_TARGET="$JUMP_FILE"
-    echo ""
-    echo "  [SIAP] Membuka laporan penuh terus di laman rasmi www.okcsjb.com..."
+  OPEN_TARGET="$JUMP_FILE"
+  echo ""
+  echo "  [SIAP] Membuka laporan penuh terus di laman rasmi www.okcsjb.com..."
+  if [ "$HAS_TEMPLATE" = "true" ]; then
     echo "  (Salinan offline turut disimpan di: $OUT_FILE)"
   fi
 fi
 
-if [ "$OPEN_TARGET" = "$OUT_FILE" ]; then
+if [ "$OPEN_TARGET" = "$OUT_FILE" ] && [ -n "$OPEN_TARGET" ]; then
   echo ""
   echo "  [SIAP] Laporan Diagnostik berjaya dijana (Mod Offline):"
   echo "  $OUT_FILE"
