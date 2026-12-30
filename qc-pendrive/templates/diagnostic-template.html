@@ -1988,9 +1988,9 @@ window.addEventListener("keydown", function (e) {
         e.preventDefault();
     }
     document.getElementById("kb-last-key").textContent = "".concat(e.key === " " ? "Space" : e.key, " (").concat(kCode || "-", ")");
-    if (!state.keyboard.testedCodes.includes(e.code))
-        state.keyboard.testedCodes.push(e.code);
-    var fIdx = state.keyboard.failedCodes.indexOf(e.code);
+    if (kCode && !state.keyboard.testedCodes.includes(kCode))
+        state.keyboard.testedCodes.push(kCode);
+    var fIdx = kCode ? state.keyboard.failedCodes.indexOf(kCode) : -1;
     if (fIdx >= 0)
         state.keyboard.failedCodes.splice(fIdx, 1);
     var keyEl = document.querySelector(".kb-key[data-code=\"".concat(kCode || "-", "\"]"));
@@ -2001,6 +2001,7 @@ window.addEventListener("keydown", function (e) {
     updateKeyboardCounter();
 });
 window.addEventListener("keyup", function (e) {
+    var kCode = resolveKeyCode(e);
     var keyEl = document.querySelector(".kb-key[data-code=\"".concat(kCode || "-", "\"]"));
     if (keyEl)
         keyEl.classList.remove("active");
@@ -2896,6 +2897,239 @@ renderPortsGrid();
 syncPortsToChecklist();
 renderPhotos();
 renderChecklist();
+</script>
+<style>
+  .hh-kb-lock-tip {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hh-kb-card-fs:fullscreen,
+  .hh-kb-card-fs:-webkit-full-screen {
+    background: #f8fafc !important;
+    padding: 28px 32px !important;
+    overflow-y: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+  }
+</style>
+<script>
+(function() {
+  var kbMain = document.querySelector(".kb-main");
+  if (!kbMain || document.getElementById("hh-btn-kblock")) return;
+  var kbCard = kbMain.parentNode;
+  while (kbCard && (!kbCard.className || kbCard.className.indexOf("card") < 0)) {
+    kbCard = kbCard.parentNode;
+  }
+  if (!kbCard) return;
+  kbCard.className += " hh-kb-card-fs";
+
+  // 1. Add 1-Click Fullscreen Keyboard Lock Banner & Button inside Keyboard Card
+  var frame = kbMain.parentNode.parentNode;
+  var tipBar = document.createElement("div");
+  tipBar.className = "hh-kb-lock-tip no-print";
+  var tipTxt = document.createElement("span");
+  tipTxt.id = "hh-kb-lock-msg";
+  tipTxt.innerHTML = "<strong>\uD83D\uDCA1 Elak F1\u2013F12 Ganggu / Hilang:</strong> Klik <strong>Kunci Penuh F1\u2013F12</strong> sebelum uji baris F1\u2013F12 &amp; Win. <em>(Jika laptop keluar Volume/Cerah, tekan <strong>Fn + F1\u2013F12</strong> atau <strong>Fn + Esc</strong>).</em>";
+  var lockBtn = document.createElement("button");
+  lockBtn.type = "button";
+  lockBtn.id = "hh-btn-kblock";
+  lockBtn.className = "btn-primary btn-sm";
+  lockBtn.textContent = "\uD83D\uDD12 Kunci Penuh F1\u2013F12 & Win";
+  tipBar.appendChild(tipTxt);
+  tipBar.appendChild(lockBtn);
+  kbCard.insertBefore(tipBar, frame);
+
+  var LOCK_KEYS = [
+    "Escape","F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12",
+    "Tab","AltLeft","AltRight","MetaLeft","MetaRight","ContextMenu","Backspace"
+  ];
+  function isFs() {
+    return !!(document.fullscreenElement === kbCard || document.webkitFullscreenElement === kbCard);
+  }
+  function syncLockUi() {
+    var active = isFs();
+    if (active) {
+      lockBtn.textContent = "\uD83D\uDD13 Keluar Mod Kunci (Klik Sini)";
+      lockBtn.style.background = "#dc2626";
+      lockBtn.style.borderColor = "#dc2626";
+      tipTxt.innerHTML = "<strong>\u2713 Mod Kunci Penuh F1\u2013F12 &amp; Win Aktif!</strong> Semua butang F1\u2013F12, Esc, Alt, Tab &amp; Win kini dikunci di dalam ujian ini tanpa membuka tab/menu browser. Klik butang merah di kanan apabila selesai.";
+    } else {
+      lockBtn.textContent = "\uD83D\uDD12 Kunci Penuh F1\u2013F12 & Win";
+      lockBtn.style.background = "";
+      lockBtn.style.borderColor = "";
+      tipTxt.innerHTML = "<strong>\uD83D\uDCA1 Elak F1\u2013F12 Ganggu / Hilang:</strong> Klik <strong>Kunci Penuh F1\u2013F12</strong> sebelum uji baris F1\u2013F12 &amp; Win. <em>(Jika laptop keluar Volume/Cerah, tekan <strong>Fn + F1\u2013F12</strong> atau <strong>Fn + Esc</strong>).</em>";
+      if (navigator.keyboard && navigator.keyboard.unlock) {
+        try { navigator.keyboard.unlock(); } catch (e) {}
+      }
+    }
+  }
+  window.hhToggleKbLock = function() {
+    if (isFs()) {
+      if (navigator.keyboard && navigator.keyboard.unlock) {
+        try { navigator.keyboard.unlock(); } catch (e) {}
+      }
+      if (document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      return;
+    }
+    var req = kbCard.requestFullscreen || kbCard.webkitRequestFullscreen;
+    if (req) {
+      var p = req.call(kbCard);
+      if (p && p.then) {
+        p.then(function() {
+          if (navigator.keyboard && navigator.keyboard.lock) {
+            navigator.keyboard.lock(LOCK_KEYS).catch(function() {});
+          }
+          syncLockUi();
+        }).catch(function() {});
+      } else {
+        setTimeout(syncLockUi, 150);
+      }
+    }
+  };
+  lockBtn.onclick = window.hhToggleKbLock;
+  document.addEventListener("fullscreenchange", syncLockUi);
+  document.addEventListener("webkitfullscreenchange", syncLockUi);
+
+  // 2. Block F1 Help popup in Windows Chromium/Edge/IE
+  window.onhelp = function() { return false; };
+  document.onhelp = function() { return false; };
+
+  // 3. Capture-phase blocker for ALL F1-F12, Enter/Space on focused buttons, Alt/F10 menu steal, Backspace nav, etc.
+  var BLOCK_CODES = {
+    F1:1,F2:1,F3:1,F4:1,F5:1,F6:1,F7:1,F8:1,F9:1,F10:1,F11:1,F12:1,
+    Tab:1,Space:1,Enter:1,NumpadEnter:1,Backspace:1,
+    AltLeft:1,AltRight:1,MetaLeft:1,MetaRight:1,ContextMenu:1,
+    ArrowUp:1,ArrowDown:1,ArrowLeft:1,ArrowRight:1,
+    Home:1,End:1,PageUp:1,PageDown:1,Insert:1,Delete:1,Slash:1,Quote:1,
+    BrowserHelp:1,BrowserRefresh:1,BrowserSearch:1,BrowserHome:1,BrowserBack:1,BrowserForward:1
+  };
+  var FN_MEDIA = {
+    AudioVolumeMute:1,AudioVolumeDown:1,AudioVolumeUp:1,
+    MediaPlayPause:1,MediaStop:1,MediaTrackNext:1,MediaTrackPrevious:1,
+    BrightnessDown:1,BrightnessUp:1,LaunchMail:1,LaunchApp1:1,LaunchApp2:1
+  };
+  function isTypingField(el) {
+    if (!el) return false;
+    var t = (el.tagName || "").toLowerCase();
+    return (t === "input" || t === "textarea" || t === "select" || el.isContentEditable);
+  }
+  function interceptKey(e) {
+    if (isTypingField(e.target)) return;
+    var ov = document.getElementById("pixel-overlay");
+    if (ov && ov.style.display === "flex") return;
+
+    // Prevent Enter or Space from clicking a previously clicked button (e.g. Reset or Numpad On/Off!)
+    var act = document.activeElement;
+    if (act && (act.tagName === "BUTTON" || act.tagName === "A")) {
+      try { act.blur(); } catch (err) {}
+    }
+
+    var c = e.code || "";
+    var kc = e.keyCode || e.which || 0;
+    if (BLOCK_CODES[c] || (kc >= 112 && kc <= 123) || kc === 18 || kc === 9 || kc === 91 || kc === 92 || kc === 93 || kc === 8 || kc === 13 || kc === 32) {
+      e.preventDefault();
+    }
+    if (e.type === "keydown" && FN_MEDIA[c]) {
+      var lk = document.getElementById("kb-last-key");
+      if (lk) lk.textContent = "Fungsi Fn (" + c + ") \u2014 Tahan Fn + F1\u2013F12";
+    }
+  }
+  window.addEventListener("keydown", interceptKey, true);
+  window.addEventListener("keyup", interceptKey, true);
+
+  // 4. Auto-Save & Auto-Restore Tested Green Keys in sessionStorage so accidental refresh NEVER loses progress!
+  var SAVE_KEY = "hh_kb_progress_v1";
+  var restoring = false;
+  function saveKbProgress() {
+    if (restoring) return;
+    try {
+      var testedEls = document.querySelectorAll(".kb-main .kb-key.tested, .kb-numpad .kb-key.tested");
+      var failedEls = document.querySelectorAll(".kb-main .kb-key.failed-key, .kb-numpad .kb-key.failed-key");
+      var tArr = [], fArr = [], seenT = {}, seenF = {};
+      for (var i = 0; i < testedEls.length; i++) {
+        var dc = testedEls[i].getAttribute("data-code");
+        if (dc && !seenT[dc]) { seenT[dc] = 1; tArr.push(dc); }
+      }
+      for (var j = 0; j < failedEls.length; j++) {
+        var fc = failedEls[j].getAttribute("data-code");
+        if (fc && !seenF[fc]) { seenF[fc] = 1; fArr.push(fc); }
+      }
+      sessionStorage.setItem(SAVE_KEY, JSON.stringify({ tested: tArr, failed: fArr }));
+    } catch (e) {}
+  }
+
+  window.addEventListener("keydown", function(e) {
+    if (!isTypingField(e.target)) setTimeout(saveKbProgress, 0);
+  }, false);
+
+  var origFail = window.hhToggleFailKey;
+  if (origFail) {
+    window.hhToggleFailKey = function(c) {
+      var r = origFail(c);
+      saveKbProgress();
+      return r;
+    };
+  }
+  var origReset = window.resetKeyboardTest;
+  if (origReset) {
+    window.resetKeyboardTest = function() {
+      try { sessionStorage.removeItem(SAVE_KEY); } catch (e) {}
+      return origReset();
+    };
+  }
+
+  // Restore saved keys if page was refreshed mid-test
+  try {
+    var raw = sessionStorage.getItem(SAVE_KEY);
+    if (raw) {
+      var saved = JSON.parse(raw);
+      if (saved && ((saved.tested && saved.tested.length) || (saved.failed && saved.failed.length))) {
+        restoring = true;
+        if (saved.tested) {
+          for (var k = 0; k < saved.tested.length; k++) {
+            var code = saved.tested[k];
+            var ev;
+            try {
+              ev = new KeyboardEvent("keydown", { code: code, key: code, bubbles: true });
+            } catch (err) {
+              ev = document.createEvent("Event");
+              ev.initEvent("keydown", true, true);
+              ev.code = code; ev.key = code;
+            }
+            window.dispatchEvent(ev);
+            var keyEl = document.querySelector('.kb-key[data-code="' + code + '"]');
+            if (keyEl) keyEl.classList.remove("active");
+          }
+        }
+        if (saved.failed && window.hhToggleFailKey) {
+          for (var m = 0; m < saved.failed.length; m++) {
+            origFail(saved.failed[m]);
+          }
+        }
+        var lkEl = document.getElementById("kb-last-key");
+        if (lkEl) lkEl.textContent = "Dipulihkan (" + (saved.tested ? saved.tested.length : 0) + " key)";
+        restoring = false;
+      }
+    }
+  } catch (e) { restoring = false; }
+})();
 </script>
 </body>
 </html>
